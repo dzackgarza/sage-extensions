@@ -585,7 +585,15 @@ def run_row(lattice, subgroup, label, cap, route="auto") -> RowOutcome:
         try:
             incidences = tuple(row_relation(subgroup, taken))
             lines = tuple(subgroup.cusps(1))
-            planes = tuple(subgroup.cusps(2))
+            # Both public incidence routes stream the plane split into the
+            # walk and release each consumed lift.  Every plane is required
+            # to contribute an edge before the public call returns, so the
+            # relation itself is the retained plane-cusp row; asking cusps(2)
+            # again here would rebuild and retain all 189720 lifts.
+            planes = tuple({
+                id(incidence.plane_cusp()): incidence.plane_cusp()
+                for incidence in incidences
+            }.values())
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
         log(f"[{label}] the row's calls returned in {time.monotonic() - start:.1f} s")
@@ -597,6 +605,17 @@ def run_row(lattice, subgroup, label, cap, route="auto") -> RowOutcome:
             "isometry that placed it -- not the row's coverings and not its planes' lifts, "
             "which are retained separately"
         )
+        retained_lifts = int(
+            subgroup.finite_character_quotient().retained_isotropic_lift_count()
+        )
+        log(f"[{label}] the quotient retains {retained_lifts} per-plane split lifts")
+        if retained_lifts:
+            return RowOutcome(
+                label,
+                RowStatus.CONTRACT_VIOLATION,
+                f"the incidence walk returned while retaining {retained_lifts} per-plane "
+                "split lifts instead of releasing each consumed plane",
+            )
         return row_contract(lattice, subgroup, label, lines, planes, incidences, taken)
     except RowUndecided:
         return RowOutcome(

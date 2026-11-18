@@ -882,11 +882,13 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             from sage_extensions.categories.isotropic_orbits import (
                 ArithmeticCuspIncidence,
                 IsotropicFlag,
+                _arithmetic_cusp,
                 _span_key,
             )
             from sage_extensions.categories.orthogonal_quotients import (
                 _isotropic_line_image_key,
                 _plane_parabolic_incidence_flags,
+                _yield_subgroup_isotropic_orbit_representatives,
             )
             from sage_extensions.categories.sets.finite_ordered_sets import (
                 _distinct_finite_ordered_set,
@@ -894,7 +896,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
             lattice = self.supergroup().domain()
             line_cusps = self.cusps(1)
-            plane_cusps = self.cusps(2)
+            # Drive the plane split and incidence walk together: exhausting
+            # cusps(2) first retains every plane lift before the first edge is
+            # read, although the walk needs each lift only at its own plane.
+            plane_cusps = []
 
             def matching_cusps(term, cusps):
                 matches = []
@@ -916,7 +921,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             # 189720 planes.  A term that is no representative -- the flag
             # route's planes are not transported from a retained one -- keeps
             # the witness search, which is the only statement available there.
-            plane_cusp_by_span = {cusp.span(): cusp for cusp in plane_cusps}
+            plane_cusp_by_span = {}
             line_cusp_by_span = {cusp.span(): cusp for cusp in line_cusps}
             identity = self.supergroup().one()
 
@@ -1055,14 +1060,16 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             # count -- so the plane's parabolic, its images, its word section
             # and its double cosets are paid once for the row.
             transported_covering = quotient.preserves_conjugation()
-            # The planes of this row are the plane cusps of this row: a cusp's
-            # representative is the plane, so the incidence is computed at each
-            # cusp's own representative and its plane vertex is read from the
-            # cusp, never searched for among the cusps.  Walking the orbit row
-            # again here would also walk and register a second copy of every
-            # plane -- 189720 of them on T_Co.
-            for plane_cusp in plane_cusps:
-                plane = plane_cusp.representative()
+            # Drive the split itself: each yielded plane is wrapped as its cusp
+            # and its incidence is consumed before the next plane is requested.
+            # The plane vertex is read from that cusp, never searched for among
+            # a pre-materialized 189720-element plane row.
+            plane_iterator = iter(_yield_subgroup_isotropic_orbit_representatives(self, 2))
+            for plane in plane_iterator:
+                plane_cusp = _arithmetic_cusp(self, plane)
+                plane_cusps.append(plane_cusp)
+                plane_key = _span_key(plane)
+                plane_cusp_by_span[plane_key] = plane_cusp
                 target_lift = quotient.isotropic_lift_of(plane)
                 covered_here = False
                 plane_flags = []
@@ -1131,18 +1138,40 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     plane_flags.extend(from_parabolic)
                     covered_here = True
                 if not parabolic_routed:
+                    quotient.release_isotropic_lift(plane)
+                    plane_cusp_by_span.pop(plane_key, None)
                     break
                 if not covered_here:
                     parabolic_routed = False
+                    quotient.release_isotropic_lift(plane)
+                    plane_cusp_by_span.pop(plane_key, None)
                     break
+                plane_edge_start = len(incidences)
                 for flag in plane_flags:
                     retain_flag(flag)
+                if len(incidences) == plane_edge_start:
+                    raise ArithmeticError(
+                        f"the plane cusp {plane_cusp} of {self} has no incidence edge: "
+                        "its complete parabolic covering produced no new line endpoint"
+                    )
                 if carried_lines:
                     # The plane's certificates retain their own transporters, so
                     # the carried lines' registered data is spent: released here,
                     # the registry is the row's coverings and not its planes.
                     quotient.release_isotropic_transports(carried_lines)
+                # The covering registry retains its reference lift.  The
+                # target lift has been consumed and must not accumulate with
+                # the 189720 planes of a Coble kernel row.
+                quotient.release_isotropic_lift(plane)
+                plane_cusp_by_span.pop(plane_key, None)
             if not parabolic_routed:
+                # The fallback's flag planes are not the row's representatives,
+                # so it needs the complete cusp row for witness matching.  Finish
+                # the split while immediately releasing each unused plane lift.
+                for plane in plane_iterator:
+                    plane_cusps.append(_arithmetic_cusp(self, plane))
+                    quotient.release_isotropic_lift(plane)
+                plane_cusp_by_span = {cusp.span(): cusp for cusp in plane_cusps}
                 # The flag row's planes are no representatives, so the vertices of
                 # its flags are searched for rather than read, and the whole row is
                 # read at once: two certificates over one endpoint pair there
@@ -1153,6 +1182,15 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     retain_flag(flag)
                     for flag in self.isotropic_orbit_representatives(2, flag=True)
                 )
+                covered_planes = {id(incidence.plane_cusp()) for incidence in incidences}
+                missing_planes = tuple(
+                    cusp for cusp in plane_cusps if id(cusp) not in covered_planes
+                )
+                if missing_planes:
+                    raise ArithmeticError(
+                        f"the flag-orbit fallback for {self} left {len(missing_planes)} "
+                        "plane cusps without an incidence edge"
+                    )
                 for position, first in enumerate(candidate_incidences):
                     for second in candidate_incidences[position + 1:]:
                         if first.line_cusp() is not second.line_cusp() or first.plane_cusp() is not second.plane_cusp():
@@ -1241,8 +1279,11 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             decided it, and no transporter.  A reader who wants a transporter in
             hand asks :meth:`tits_building_incidence`.
             """
+            from itertools import chain
+
             from sage_extensions.categories.isotropic_orbits import (
                 DividedClassCuspIncidence,
+                _arithmetic_cusp,
             )
             from sage_extensions.categories.orthogonal_quotients import (
                 _carried_divided_classes,
@@ -1250,6 +1291,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                 _isotropic_line_class_points,
                 _isotropic_line_image_key,
                 _plane_parabolic_incidence_flags,
+                _yield_subgroup_isotropic_orbit_representatives,
             )
             from sage_extensions.categories.sets.finite_ordered_sets import (
                 FiniteOrderedSets,
@@ -1273,7 +1315,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                 )
             orthogonal_group = self.supergroup()
             line_cusps = self.cusps(1)
-            plane_cusps = self.cusps(2)
+            # The plane split is consumed by this walk, not exhausted into
+            # cusps(2) first: only the small set of planes needed to discover
+            # one covering per ambient flag orbit is buffered.
+            plane_iterator = iter(_yield_subgroup_isotropic_orbit_representatives(self, 2))
             # The line vertices, indexed once by the invariant the row was split
             # by: a key no cusp carries is a line of no cusp, and a key two
             # cusps share leaves the class data unable to choose between them.
@@ -1288,13 +1333,15 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             # then on, and the flags are not read again.
             sources = _incidence_ambient_sources(self, quotient)
             coverings = {}
-            for plane_cusp in plane_cusps:
-                if len(coverings) == len(sources):
-                    break
-                plane = plane_cusp.representative()
+            pending_planes = []
+            for plane in plane_iterator:
+                plane_cusp = _arithmetic_cusp(self, plane)
                 registered = quotient.registered_isotropic_lift(plane)
                 if registered is None:
-                    continue
+                    raise ArithmeticError(
+                        f"the plane {plane} of the cusp {plane_cusp} of {self} has no registered "
+                        "lift, so its divided classes cannot be carried from the row's covering"
+                    )
                 lift, lift_discriminant = registered
                 for position, (ambient_flag, source_lift, source_witness) in enumerate(sources):
                     if position in coverings:
@@ -1328,6 +1375,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                             for flag in covering
                         ),
                     )
+                pending_planes.append((plane_cusp, plane, registered))
+                if len(coverings) == len(sources):
+                    break
             if len(coverings) != len(sources):
                 raise ArithmeticError(
                     f"the incidence of {self} needs one covering per ambient flag orbit and "
@@ -1337,9 +1387,11 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             incidences = []
             endpoint_pairs = set()
             transport_checked = set()
-            for plane_cusp in plane_cusps:
-                plane = plane_cusp.representative()
-                registered = quotient.registered_isotropic_lift(plane)
+            remaining_planes = (
+                (_arithmetic_cusp(self, plane), plane, quotient.registered_isotropic_lift(plane))
+                for plane in plane_iterator
+            )
+            for plane_cusp, plane, registered in chain(pending_planes, remaining_planes):
                 if registered is None:
                     raise ArithmeticError(
                         f"the plane {plane} of the cusp {plane_cusp} of {self} has no registered lift, "
@@ -1347,6 +1399,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         "is what the lift carries, and without it the edges at this plane are undecided"
                     )
                 target_lift, target_discriminant = registered
+                plane_edge_start = len(incidences)
                 for position, (
                     reference_plane,
                     reference_lift,
@@ -1410,6 +1463,12 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         )
                     if plane is not reference_plane:
                         transport_checked.add(position)
+                if len(incidences) == plane_edge_start:
+                    raise ArithmeticError(
+                        f"the plane cusp {plane_cusp} of {self} has no incidence edge: "
+                        "its carried divided-class covering names no line cusp"
+                    )
+                quotient.release_isotropic_lift(plane)
             # The relation is a finite ordered set whose inverse is the walk's
             # own identity index.  A cusp's hash is constant over its universe
             # (``_ArithmeticCuspEngine.__hash__``: a cusp has no cheap canonical

@@ -2766,6 +2766,23 @@ end
         record = self._registered_isotropic_split(plane)
         return None if record is None else record[0]
 
+    def release_isotropic_lift(self, plane) -> None:
+        r"""Drop a consumed plane's split cache while retaining row coverings.
+
+        A row needs a plane's lift only while carrying the reference covering
+        to that plane.  The reference lifts themselves are retained separately
+        by ``_isotropic_covering_registry``; retaining every other lift for all
+        189720 planes adds several GiB without adding information.  Cusp spans
+        and the incidence certificates retain the data needed by readers.
+        """
+        from sage_extensions.categories.isotropic_orbits import _span_key
+
+        self.__dict__.get("_isotropic_lift_registry", {}).pop(_span_key(plane), None)
+
+    def retained_isotropic_lift_count(self):
+        r"""The number of per-plane split records still retained by this quotient."""
+        return cardinal(len(self.__dict__.get("_isotropic_lift_registry", {})))
+
     def isotropic_lift_discriminant_of(self, plane):
         r"""The discriminant image of a plane's registered lift, or ``None``.
 
