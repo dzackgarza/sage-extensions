@@ -1878,8 +1878,29 @@ class _ManifoldTopologyData(SageObject):
         self._chart_box_separators.append((separator, on_charts))
 
     def _separation_providers(self, left, right):
-        return tuple(separator for separator, applies in self._chart_box_separators
-                     if applies is None or applies(left, right))
+        r"""Pull separation certificates back along identity coordinate restrictions.
+
+        A box in a restricted chart represents a subset of the same box
+        in its parent chart. A certified separation of the latter images
+        therefore certifies the former. At each unequal pair of points
+        the parent certificate is locally complete on the restricted
+        coordinate domains as well.
+        """
+        def ancestors(chart):
+            while chart is not None:
+                yield chart
+                chart = chart._coordinate_restriction_of
+
+        providers = []
+        for a in ancestors(left):
+            for b in ancestors(right):
+                if a.manifold() is not b.manifold():
+                    continue
+                topology = a.manifold()._topology_data()
+                for separator, applies in topology._chart_box_separators:
+                    if applies is None or applies(a, b):
+                        providers.append((separator, a, b))
+        return tuple(providers)
 
     def _separates_chart_boxes(self, left, a, right, b, effort):
         left_native, right_native = map(_engine_manifold_chart, (left, right))
@@ -1894,8 +1915,8 @@ class _ManifoldTopologyData(SageObject):
         rational = _owned_rationals()
         a = tuple((rational(lo), rational(hi)) for lo, hi in a)
         b = tuple((rational(lo), rational(hi)) for lo, hi in b)
-        for separator in providers:
-            answer = separator(left, a, right, b, NN(effort))
+        for separator, parent_left, parent_right in providers:
+            answer = separator(parent_left, a, parent_right, b, NN(effort))
             assert answer is True or answer is False
             if answer is True:
                 return True

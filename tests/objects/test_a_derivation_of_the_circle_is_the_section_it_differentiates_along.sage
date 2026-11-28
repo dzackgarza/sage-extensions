@@ -188,3 +188,10 @@ def test_effective_separation_for_a_new_coordinate_presentation():
     point = circle.point((3,), "shifted")
     assert tuple(recovered.components_at(point)) == (RR(10),)
     assert observed[-1] == (RR(0), RR(0), RR(3), RR(10))
+
+    restricted = circle.chart_on_open_subset("shifted_restricted", "w", "shifted",
+                                            (shifted.function_ring().one(),),
+                                            same_coordinates=True)
+    point = circle.point((3,), restricted.label())
+    assert tuple(recovered.components_at(point)) == (RR(10),)
+    assert observed[-1] == (RR(0), RR(0), RR(3), RR(10))
