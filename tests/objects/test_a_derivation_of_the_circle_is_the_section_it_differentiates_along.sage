@@ -195,3 +195,41 @@ def test_effective_separation_for_a_new_coordinate_presentation():
     point = circle.point((3,), restricted.label())
     assert tuple(recovered.components_at(point)) == (RR(10),)
     assert observed[-1] == (RR(0), RR(0), RR(3), RR(10))
+
+
+def test_derivation_reads_extension_between_restrictions_of_the_same_coordinates():
+    r"""A translated circle chart separates its own restricted coordinates.
+
+    In w=x+1, V={w != 0} and W={w != 1} inherit the same injective
+    coordinate map. A bump centered at w=3 with closed radius at most 1
+    vanishes near w=0, without deciding whether a Cauchy name equals zero
+    and without an embedding or a separately registered separator.
+    """
+    circle, north, south, sections, frame = _the_circle_and_its_frame()
+    algebra = circle.smooth_functions()
+    scalar = algebra.from_local_derivatives(
+        lambda chart, point, alpha: RR(0) if any(alpha) else RR(2))
+    field = sections.trivialized_by(frame).trivialization().forward(scalar)
+    shifted = circle.chart_on_open_subset("shifted", "w", "U_N",
+                                        (north.function_ring().one(),))
+    circle.transition_map("shifted", "U_N",
+                          (shifted.coordinate(0)-shifted.function_ring().one(),),
+                          (north.coordinate(0)+north.function_ring().one(),))
+    w = shifted.coordinate(0)
+    v = circle.chart_on_open_subset("V", "v", "shifted", (w,),
+                                    same_coordinates=True)
+    circle.chart_on_open_subset("W", "z", "shifted",
+                                (w-shifted.function_ring().one(),),
+                                same_coordinates=True)
+    zero = RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: QQ(1)/QQ(2)**int(n)))
+    exterior = circle.point((zero,), "W")
+    observed = []
+
+    def derivation(f):
+        result = field(f)
+        observed.append((f(exterior), result(exterior)))
+        return result
+
+    recovered = sections.from_derivation(derivation)
+    assert tuple(recovered.components_at(circle.point((3,), v.label()))) == (RR(10),)
+    assert observed[-1] == (RR(0), RR(0))
