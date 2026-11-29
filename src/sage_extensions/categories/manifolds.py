@@ -407,6 +407,57 @@ class ManifoldAtlasTransition(SageObject):
             self._inverse_transition = inverse
         return self._inverse_transition
 
+    @cached_method
+    def _rational_box_formulas(self):
+        r"""Exact rational coordinate formulas, if this change carries them.
+
+        They are used only to enclose images of boxes on the actual overlap,
+        not to enlarge the domain of the coordinate change.
+        """
+        from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+        from sage.rings.rational_field import QQ as SageQQ
+
+        if self._owned_local_charts is not None:
+            return None
+        variables = tuple(_engine_manifold_chart(self.source())[:])
+        ring = PolynomialRing(SageQQ, names=tuple(str(v) for v in variables))
+        try:
+            return tuple((ring(formula.numerator(normalize=True)),
+                          ring(formula.denominator(normalize=True)))
+                         for formula in (SR(_engine_manifold_expression(entry))
+                                         for entry in self.forward_expressions()))
+        except (TypeError, ValueError, ArithmeticError, NotImplementedError):
+            return None
+
+    def _enclose_coordinate_box(self, box, effort):
+        r"""An outward rational enclosure of the image on the actual overlap.
+
+        Polynomial interval extensions converge locally as the boxes shrink
+        and precision increases. A denominator enclosure containing zero
+        does not permit a quotient at this stage. No domain membership or
+        nonmembership is inferred from this finite computation.
+        """
+        from sage.ext.fast_callable import fast_callable
+        from sage.rings.real_mpfi import RealIntervalField
+
+        formulas = self._rational_box_formulas()
+        assert formulas is not None
+        field = RealIntervalField(64 + 8 * int(effort))
+        arguments = tuple(field(lo, hi) for lo, hi in box)
+        result = []
+        for numerator, denominator in formulas:
+            variables = numerator.parent().gens()
+            n = field(fast_callable(numerator, vars=variables, domain=field)(*arguments))
+            d = field(fast_callable(denominator, vars=variables, domain=field)(*arguments))
+            if d.lower() <= 0 <= d.upper():
+                return None
+            image = n / d
+            try:
+                result.append((image.lower().exact_rational(), image.upper().exact_rational()))
+            except (ValueError, OverflowError):
+                return None
+        return tuple(result)
+
     def then(self, other):
         r"""``other o self``: the coordinate change through the chart both changes go through.
 
@@ -1923,9 +1974,46 @@ class _ManifoldTopologyData(SageObject):
                     return True
         return False
 
-    def _has_chart_box_separation(self, left, right):
+    def _has_direct_chart_box_separation(self, left, right):
         return (self._shares_coordinate_chart(left, right)
                 or bool(self._separation_providers(left, right)))
+
+    @staticmethod
+    def _box_transport_charts(chart):
+        r"""Transport boxes along total coordinate changes in the atlas.
+
+        An actual domain inclusion makes the stated overlap with the
+        larger chart the entire smaller chart. This includes cut charts,
+        but also two coordinate choices on the same open set. Every
+        retained path is a composite of identity restrictions and
+        rational coordinate changes on their full source domains.
+        """
+        pending = [(chart, ())]
+        seen = set()
+        while pending:
+            chart, path = pending.pop()
+            if chart in seen:
+                continue
+            seen.add(chart)
+            yield chart, path
+            if chart._coordinate_restriction_of is not None:
+                pending.append((chart._coordinate_restriction_of, path))
+            source_domain = _engine_manifold_chart(chart).domain()
+            for change in chart.manifold()._preamble_transitions.values():
+                if (change.source() is chart and change.target() not in seen
+                        and source_domain.is_subset(_engine_manifold_chart(change.target()).domain())
+                        and change._rational_box_formulas() is not None):
+                    pending.append((change.target(), path+(change,)))
+
+    def _transported_separation_pairs(self, left, right):
+        for a, a_path in self._box_transport_charts(left):
+            for b, b_path in self._box_transport_charts(right):
+                if (a_path or b_path) and self._has_direct_chart_box_separation(a, b):
+                    yield a, a_path, b, b_path
+
+    def _has_chart_box_separation(self, left, right):
+        return (self._has_direct_chart_box_separation(left, right)
+                or next(self._transported_separation_pairs(left, right), None) is not None)
 
     def _separation_providers(self, left, right):
         r"""Pull separation certificates back along identity coordinate restrictions.
@@ -1947,7 +2035,7 @@ class _ManifoldTopologyData(SageObject):
                         providers.append((separator, a, b))
         return tuple(providers)
 
-    def _separates_chart_boxes(self, left, a, right, b, effort):
+    def _directly_separates_chart_boxes(self, left, a, right, b, effort):
         if self._shares_coordinate_chart(left, right):
             if any(hi < lo2 or hi2 < lo for (lo, hi), (lo2, hi2) in zip(a, b, strict=True)):
                 return True
@@ -1963,6 +2051,26 @@ class _ManifoldTopologyData(SageObject):
             assert answer is True or answer is False
             if answer is True:
                 return True
+        return False
+
+    def _separates_chart_boxes(self, left, a, right, b, effort):
+        if self._has_direct_chart_box_separation(left, right):
+            return self._directly_separates_chart_boxes(left, a, right, b, effort)
+
+        def transport(box, path):
+            for change in path:
+                box = change._enclose_coordinate_box(box, effort)
+                if box is None:
+                    return None
+            return box
+
+        for parent_left, left_path, parent_right, right_path in self._transported_separation_pairs(left, right):
+            left_box = transport(a, left_path)
+            right_box = transport(b, right_path)
+            if left_box is not None and right_box is not None:
+                if self._directly_separates_chart_boxes(parent_left, left_box,
+                                                       parent_right, right_box, effort):
+                    return True
         return False
 
     def _excludes_chart_ball(self, home, center, radius, source, coordinates, effort):
@@ -2567,6 +2675,10 @@ class TopologicalManifolds(OwnedCategory):
                 cut_conditions=cut_conditions,
             )
             self._preamble_charts[label] = chart
+            if domain is not self and label in domain._preamble_charts:
+                local = domain._preamble_charts[label]
+                if _engine_manifold_chart(local) is engine_chart:
+                    local._coordinate_restriction_of = chart
             return chart
 
         def _chart_domain(self, label, engine_chart):

@@ -271,3 +271,42 @@ def test_coordinate_change_transports_the_atlas_separation_certificate():
     point = circle.point((5,), "affine")
     assert tuple(recovered.components_at(point)) == (RR(20),)
     assert observed[-1] == (RR.zero(), RR.zero())
+
+def test_separation_transports_through_composed_rational_coordinate_changes():
+    r"""For w=2x+1, z=1/w on w!=0, the derivative at x=2 is -4/5.
+
+    The z-chart is a proper open subchart of the w-chart. The latter is
+    the whole north domain in new coordinates. The original circle
+    separation datum must therefore separate the south pole from the
+    support of the z-coordinate bump, using both coordinate changes.
+    """
+    circle, north, south, sections, frame = _the_circle_and_its_frame(
+        "Circle with a composed rational chart")
+    scalar = circle.smooth_functions().from_local_derivatives(
+        lambda chart, point, alpha: RR.zero() if any(alpha) else RR(2))
+    field = sections.trivialized_by(frame).trivialization().forward(scalar)
+    shifted = circle.chart_on_open_subset("affine", "w", "U_N",
+                                         (north.function_ring().one(),))
+    one = shifted.function_ring().one()
+    w = shifted.coordinate(0)
+    circle.transition_map("affine", "U_N", ((RR(1)/RR(2))*(w-one),),
+                          (2*north.coordinate(0)+north.function_ring().one(),))
+    reciprocal = circle.chart_on_open_subset("reciprocal", "z", "affine", (w,))
+    z = reciprocal.coordinate(0)
+    circle.transition_map("reciprocal", "affine",
+                          (reciprocal.section_ratio(reciprocal.function_ring().one(), z),),
+                          (shifted.section_ratio(one, w),),
+                          source_overlap=(z,), target_overlap=(w,))
+    zero = RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: QQ(1)/QQ(2)**int(n)))
+    pole = circle.point((zero,), "U_S")
+    observed = []
+
+    def derivation(f):
+        result = field(f)
+        observed.append((f(pole), result(pole)))
+        return result
+
+    recovered = sections.from_derivation(derivation)
+    point = circle.point((RR(1)/RR(5),), "reciprocal")
+    assert tuple(recovered.components_at(point)) == (-RR(4)/RR(5),)
+    assert observed[-1] == (RR.zero(), RR.zero())
