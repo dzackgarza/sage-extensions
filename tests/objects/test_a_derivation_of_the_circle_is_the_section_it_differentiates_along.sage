@@ -15,9 +15,9 @@ $5$ at $x = 2$ and $-5/4$ at $y = 1/2$.
 from sage_extensions.all import *
 
 
-def _the_circle_and_its_frame():
+def _the_circle_and_its_frame(name=None):
     r"""$S^1$, its sections, and the frame $E$ stated on both stereographic charts."""
-    circle = SmoothManifolds().sphere(1)
+    circle = SmoothManifolds().sphere(1, name=name)
     north = circle.atlas()["U_N"]
     south = circle.atlas()["U_S"]
     sections = circle.tangent_bundle().sections()
@@ -205,7 +205,7 @@ def test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
     vanishes near w=0, without deciding whether a Cauchy name equals zero
     and without an embedding or a separately registered separator.
     """
-    circle, north, south, sections, frame = _the_circle_and_its_frame()
+    circle, north, south, sections, frame = _the_circle_and_its_frame("Circle with sibling chart restrictions")
     algebra = circle.smooth_functions()
     scalar = algebra.from_local_derivatives(
         lambda chart, point, alpha: RR(0) if any(alpha) else RR(2))
