@@ -395,3 +395,37 @@ def test_located_cover_without_finite_subcover():
         assert function(p) == RR(t*t)
         assert field(function)(p) == RR(2*t)
     assert {int(n) for n in selected} == {0, 7, 9}
+
+
+def test_exact_point_selects_a_member_of_a_certified_chart_cover():
+    r"""The complements of x=0 and xy=1 cover the entire plane.
+
+    Indeed x=0 implies xy-1=-1. At (a,1/a), a=2^(-5000), the
+    first chart contains the point and the second does not. Regular
+    Cauchy names of these coordinates need not certify either fact at
+    the initial finite precision. Both local functions equal xy+1;
+    applying the global vector field x d/dx gives xy.
+    """
+    plane = SmoothManifolds()(2, "asymptotic chart cover")
+    home = plane.chart("U", "x y")
+    x, y = home.coordinates()
+    first = plane.chart_on_open_subset("V", "v z", "U", (x,), same_coordinates=True)
+    second = plane.chart_on_open_subset("W", "w s", "U", (
+        x*y - home.function_ring().one(),), same_coordinates=True)
+    function = plane.smooth_function({
+        "V": first.coordinate(0)*first.coordinate(1) + first.function_ring().one(),
+        "W": second.coordinate(0)*second.coordinate(1) + second.function_ring().one(),
+    })
+    a = QQ(1) / QQ(2)**5000
+    def name(c):
+        return RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: c+QQ(1)/QQ(2)**int(n)))
+    point = plane.point((name(a), name(QQ(1)/a)), "U")
+    field = plane.tangent_bundle().sections().section(
+        {"U": (x, home.function_ring().zero())})
+    result = function(point)
+    derivative = field(function)(point)
+    assert result.parent() is RR and derivative.parent() is RR
+    assert ask(result > RR(19)/RR(10), max_prec=32768) is True
+    assert ask(result < RR(21)/RR(10), max_prec=32768) is True
+    assert ask(derivative > RR(9)/RR(10), max_prec=32768) is True
+    assert ask(derivative < RR(11)/RR(10), max_prec=32768) is True
