@@ -15,6 +15,7 @@ incidence certificate, without enumerating a line, plane or incidence row.
 """
 
 from sage_extensions.all import *  # noqa: F401,F403
+import pytest
 
 
 def _coble_line_and_plane(lattice):
