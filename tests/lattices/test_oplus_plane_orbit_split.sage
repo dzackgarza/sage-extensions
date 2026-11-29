@@ -94,3 +94,31 @@ def test_the_parabolic_certificate_is_available_on_every_plane_here() -> None:
             certified, obstruction = plane.parabolic_completeness_decision()
             assert certified is True
             assert obstruction is None
+
+
+#: The one lattice found where the cheap witness search is blind on its own plane.
+_BLIND_WITNESS = [[0, 0, 3, 0], [0, 0, 0, 9], [3, 0, -6, -5], [0, 9, -5, -6]]
+
+
+def test_a_plane_with_no_exhibited_odd_element_has_the_parabolic_certificate() -> None:
+    r"""The one lattice found where the cheap route is blind, and the certificate it needs.
+
+    `plane_odd_character_witness` returns `None` on the plane `P = <e1, e2>`: none of the
+    seven plane actions lifts there, `diag(1, -1)` on `P` among them, because the chosen
+    complement `W = <w1, w2>` has `|det B| = 27`, so `P + W` is a proper sublattice of
+    `L` and the integral stabilizer is larger than the block matrices of that complement.
+    A failed search is not the containment `chi(H) <= chi(O^+)`, so the answer has to
+    come from a family certified to be all of `H` -- and `parabolic_completeness_decision`
+    supplies exactly that here.  This is the branch `_plane_orbit_from_odd_stabilizer`
+    sends to the integral parabolic instead of to an uncertified stabilizer family, so it
+    is the specimen that distinguishes a proved two-orbit answer from a guessed one.
+    """
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    labels = tuple(lattice.module_generating_set())
+    plane = lattice.primitive_isotropic_subobject(
+        lattice.module_generator(labels[0]), lattice.module_generator(labels[1])
+    )
+    assert _odd_stabilizer_witness(lattice, plane) is None
+    certified, obstruction = plane.parabolic_completeness_decision()
+    assert certified is True
+    assert obstruction is None
