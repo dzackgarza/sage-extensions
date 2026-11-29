@@ -1,5 +1,9 @@
 r"""Private exact computational realizations for owned lattice constructions."""
 
+import hashlib
+from contextlib import contextmanager
+from itertools import combinations_with_replacement
+
 from sage.arith.misc import gcd as engine_gcd
 from sage.matrix.constructor import matrix as engine_matrix
 from sage.matrix.matrix0 import Matrix
@@ -8,7 +12,6 @@ from sage.rings.integer_ring import ZZ as SageZZ
 from sage.rings.rational_field import QQ as SageQQ
 from sage.modules.free_module_element import vector as sage_vector
 from sage.libs.pari import pari
-from itertools import combinations_with_replacement
 
 from sage_extensions.categories.rings.ring_foundation import (
     _engine_element,
@@ -842,6 +845,41 @@ def _edgewalk_orthogonal_group_generators(lattice):
         *(lattice.reflection(root) for root in report.simple_roots()),
         *report.polyhedron_isometry_generators(),
     )
+
+
+def _source_reduction_seed(lattice):
+    r"""Return the stable seed of the source reduction's randomized restarts.
+
+    The port's ``indefinite_reduced_presentation`` retries its signed LLL
+    loop from ``_random_signed_permutation`` draws of the process-global
+    ``random`` module (``Indefinite_LLL.h:190-213``, ``:215-319``). The
+    reduction is memoized per lattice, so one process is self-consistent,
+    but two fresh processes draw different perturbations; the generator
+    family computed in the chosen presentation then differs in length and
+    elements.  The presentation, not the machine, must choose the seed: the
+    SHA-256 of the Gram's integer rows replays one reduction for one Gram.
+    """
+    gram = _engine_component_matrix(lattice.gram_tensor())
+    rows = tuple(tuple(int(entry) for entry in row) for row in gram.rows())
+    return int.from_bytes(hashlib.sha256(repr(rows).encode("ascii")).digest(), "big")
+
+
+@contextmanager
+def _pinned_source_randomness(lattice):
+    r"""Run one source reduction from the seed of the lattice's presentation.
+
+    ``random.seed`` is process-global, so the caller's stream is saved and
+    restored: the source's randomized restarts are pinned, and no consumer
+    outside this call sees its stream moved.
+    """
+    import random
+
+    state = random.getstate()
+    random.seed(_source_reduction_seed(lattice))
+    try:
+        yield
+    finally:
+        random.setstate(state)
 
 
 def _split_binary_orthogonal_group_generators(lattice):

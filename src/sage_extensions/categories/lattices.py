@@ -10956,10 +10956,18 @@ class Lattices(OwnedCategoryOverBaseRing):
             return functor(self), functor
 
         def indefinite_reduction(self):
-            r"""Return the source's isometric indefinite pre-reduction of this lattice."""
-            from sage_indefinite_port.indefinite.indefinite_reduction import indefinite_reduced_presentation
+            r"""Return the source's isometric indefinite pre-reduction of this lattice.
 
-            return indefinite_reduced_presentation(self)
+            The source's restart perturbation is random
+            (``Indefinite_LLL.h:190-213``, ``:215-319``), so it is pinned to
+            this lattice's presentation here: one Gram has one reduction in
+            every process, and consumers of the memoized reduction agree.
+            """
+            from sage_indefinite_port.indefinite.indefinite_reduction import indefinite_reduced_presentation
+            from sage_extensions.categories import lattice_engines
+
+            with lattice_engines._pinned_source_randomness(self):
+                return indefinite_reduced_presentation(self)
 
         def approximate_canonical_presentation(self):
             r"""Return the source's approximate canonical form as an isometric presentation.

@@ -4870,10 +4870,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 )
 
                 category = Lattices(lattice.base_ring())
-                generators = tuple(
-                    self(generator)
-                    for generator in automorphism_group_generators(category, lattice)
-                )
+                with lattice_engines._pinned_source_randomness(lattice):
+                    computed = tuple(automorphism_group_generators(category, lattice))
+                generators = tuple(self(generator) for generator in computed)
         positions = Sets.Δ[len(generators) - 1]
         return FiniteOrderedSets().from_indexed(
             positions,
