@@ -75,8 +75,19 @@ class _TaylorJet:
         return _TaylorJet(self.field, self.n, self.order, coefficients)
 
     def reciprocal(self):
+        return self._reciprocal_from_constant(self.field.one() / self.value())
 
-        inverse = self.field.one() / self.value()
+    def reciprocal_of_unit(self):
+        r"""Invert this jet under the supplied nonzero-constant hypothesis.
+
+        A jet is a unit exactly when its constant coefficient is nonzero.
+        The real field's protected nonzero division uses that hypothesis,
+        rather than asking a bounded comparison to prove it again.
+        """
+        return self._reciprocal_from_constant(
+            self.field._divide_by_nonzero(self.field.one(), self.value()))
+
+    def _reciprocal_from_constant(self, inverse):
         one = self.constant(self.field, self.n, self.order, self.field.one())
         q = _TaylorJet(self.field, self.n, self.order,
                        {a: -inverse*c for a,c in self.coefficients.items() if any(a)})

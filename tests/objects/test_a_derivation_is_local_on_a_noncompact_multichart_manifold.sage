@@ -511,7 +511,9 @@ def test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant():
     product = coefficients[0](point) * scalar
     assert ask(product > RR(9)/RR(10), max_prec=32768) is True
     assert ask(product < RR(11)/RR(10), max_prec=32768) is True
-    assert coefficients[1](point) == RR(3)
+    other = coefficients[1](point)
+    assert ask(other > RR(29)/RR(10), max_prec=32768) is True
+    assert ask(other < RR(31)/RR(10), max_prec=32768) is True
     recovered = trivialization.forward(coefficients)
     u, v = recovered.components_at(point, "U")
     assert ask(u > RR(9)/RR(10), max_prec=32768) is True

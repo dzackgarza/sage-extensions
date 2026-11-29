@@ -1,0 +1,74 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 2.29 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 15 items / 14 deselected / 1 selected
+Running 1 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant FAILED [100%]
+
+=================================== FAILURES ===================================
+________ test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant ________
+
+    def test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant():
+        r"""A positive constant a=2^(-5000) scales one frame vector.
+    
+        The global frame (a d/dx,d/dy) has determinant a everywhere. The
+        independently stated vector field (1,3) has frame coordinates
+        (1/a,3). Reading the exact Cauchy scalar a must not need a
+        decision of nonvanishing at a fixed finite precision.
+        """
+        plane = SmoothManifolds()(2, "frame with small determinant")
+        chart = plane.chart("U", "x y")
+        ring = plane.smooth_functions()
+        sections = plane.tangent_bundle().sections()
+        a = QQ(1) / QQ(2)**5000
+        scalar = RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: a+QQ(1)/QQ(2)**int(n)))
+        constant = ring.from_local_derivatives(
+            lambda chart, point, alpha: RR.zero() if any(alpha) else scalar)
+        first = constant * sections.coordinate_vector_field(chart, 0)
+        second = sections.coordinate_vector_field(chart, 1)
+        trivialization = sections.trivialized_by((first, second), check=False).trivialization()
+        value = sections.section({"U": (
+            chart.function_ring().one(), 3*chart.function_ring().one())})
+        coefficients = trivialization.inverse(value)
+        point = plane((0, 0), "U")
+        product = coefficients[0](point) * scalar
+        assert ask(product > RR(9)/RR(10), max_prec=32768) is True
+        assert ask(product < RR(11)/RR(10), max_prec=32768) is True
+>       assert coefficients[1](point) == RR(3)
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage:514: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = [-infinity .. +infinity] == 3
+
+    def __bool__(self):
+>       raise TypeError(f"the proposition {self} has no Python truth value, because it may be undecided; call ask(...) on it to get True, False or Unknown")
+E       TypeError: the proposition [-infinity .. +infinity] == 3 has no Python truth value, because it may be undecided; call ask(...) on it to get True, False or Unknown
+
+src/sage_extensions/logic.py:47: TypeError
+------------------------------ Captured log call -------------------------------
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional smooth manifold frame with small determinant, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+8.06s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+=========================== short test summary info ============================
+FAILED tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+====================== 1 failed, 14 deselected in 15.82s =======================
+error: recipe `test` failed on line 135 with exit code 1

@@ -2440,7 +2440,7 @@ class SmoothVectorBundleTrivialization(SageObject):
                     value = _section_jets(section, chart, point, order, frame)
                     determinant = _jet_determinant(columns)
                     replaced = tuple(value if j == index else col for j, col in enumerate(columns))
-                    return _jet_determinant(replaced) * determinant.reciprocal()
+                    return _jet_determinant(replaced) * determinant.reciprocal_of_unit()
                 return manifold.smooth_functions()(_SmoothGermFunction(manifold, provider))
             coordinates = tuple(coordinate(i) for i in range(rank))
             return coordinates[0] if rank == 1 else coordinates
