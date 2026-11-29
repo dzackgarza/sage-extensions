@@ -522,7 +522,7 @@ def test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant():
     assert ask(v < RR(31)/RR(10), max_prec=32768) is True
 
 
-def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover():
+def _integer_interval_atlas(name, *, overlap_effort=0):
     r"""The intervals (k-1,k+1), k in Z, cover R with no finite subcover.
 
     Use the coordinates u=t-k, and encode the signed integer k by a
@@ -543,7 +543,8 @@ def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_
     def overlap_box(left, right, box, effort):
         lo, hi = box[0]
         shift = offset(left)-offset(right)
-        return chart_box(left, box, effort) and -1 < lo+shift and hi+shift < 1
+        return (int(effort) >= overlap_effort and chart_box(left, box, effort)
+                and -1 < lo+shift and hi+shift < 1)
 
     def derivatives(left, right, coordinates, alpha):
         k = sum(alpha)
@@ -557,9 +558,14 @@ def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_
                 or high+offset(right.label()) < lo+offset(left.label()))
 
     line = SmoothManifolds().from_atlas(
-        1, "Line with its integer interval atlas", NN,
+        1, name, NN,
         chart_box=chart_box, overlap_box=overlap_box,
         derivatives=derivatives, separate=separate)
+    return line, offset
+
+
+def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover():
+    line, offset = _integer_interval_atlas("Line with its integer interval atlas")
     atlas = line.atlas()
     assert atlas.index_set() is NN
     center = line.point((0,), NN(39))
@@ -594,3 +600,49 @@ def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_
     assert observed[-1] == (RR.zero(), RR.zero())
     assert recovered(square)(center) == RR(40)
     assert NN(100000) not in line.selected_finite_chart_labels()
+
+def test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates():
+    r"""A positive open name need not certify membership in its first stage."""
+    line, _ = _integer_interval_atlas("Line with delayed overlap certificates", overlap_effort=15)
+    point = line.point((RR(1)/RR(2),), NN(39))
+    assert tuple(line.atlas()[NN(41)](point)) == (-RR(1)/RR(2),)
+
+
+def test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas():
+    r"""The map t -> (t^2,t) pulls back a rank-two bundle to a line.
+
+    The independent section (x+1,y) has frame coordinates (t^2+1,t).
+    At t=20 they are (401,20), not derivatives of the map.
+    The frame consists of the pullbacks of the two standard vectors.
+    """
+    line, offset = _integer_interval_atlas("Countable atlas for a rank-two pullback")
+    atlas = line.atlas()
+    plane = SmoothManifolds()(2, "Target of an indexed smooth map")
+    chart = plane.chart("Z", "x y")
+    x, y = chart.coordinates()
+
+    def local(i):
+        ring = atlas[i].function_ring()
+        t = atlas[i].coordinate(0) + RR(offset(i))*ring.one()
+        return (t*t, t)
+
+    mapping = line.Mor(plane)(
+        Sets().indexed_family(NN, local), local_charts=atlas,
+        target_charts=Sets().indexed_family(NN, lambda i: chart),
+        locate=lambda p: p.chart().label())
+    original = plane.tangent_bundle().sections()
+    bundle = plane.tangent_bundle().pullback_along(mapping)
+    sections = bundle.sections()
+    first = original.coordinate_vector_field(chart, 0)
+    second = original.coordinate_vector_field(chart, 1)
+    frame = tuple(sections.pullback_of(v) for v in (first, second))
+    independent = original.section({"Z": (x+chart.function_ring().one(), y)})
+    pulled = sections.pullback_of(independent)
+    point = line.point((0,), NN(39))
+    assert tuple(mapping(point).coordinates()) == (RR(400), RR(20))
+    assert bundle.rank() == NN(2)
+    assert tuple(pulled.components_at(point, "Z")) == (RR(401), RR(20))
+    trivialization = sections.trivialized_by(frame, check=False).trivialization()
+    coefficients = trivialization.inverse(pulled)
+    assert tuple(f(point) for f in coefficients) == (RR(401), RR(20))
+    assert tuple(trivialization.forward(coefficients).components_at(point, "Z")) == (RR(401), RR(20))
