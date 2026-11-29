@@ -397,6 +397,21 @@ def test_located_cover_without_finite_subcover():
     assert {int(n) for n in selected} == {0, 7, 9}
 
 
+def _asymptotic_chart_cover(name):
+    plane = SmoothManifolds()(2, name)
+    home = plane.chart("U", "x y")
+    x, y = home.coordinates()
+    first = plane.chart_on_open_subset("V", "v z", "U", (x,), same_coordinates=True)
+    second = plane.chart_on_open_subset("W", "w s", "U", (
+        x*y - home.function_ring().one(),), same_coordinates=True)
+    a = QQ(1) / QQ(2)**5000
+
+    def cauchy(c):
+        return RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: c+QQ(1)/QQ(2)**int(n)))
+
+    return plane, home, first, second, plane.point((cauchy(a), cauchy(QQ(1)/a)), "U")
+
+
 def test_exact_point_selects_a_member_of_a_certified_chart_cover():
     r"""The complements of x=0 and xy=1 cover the entire plane.
 
@@ -406,20 +421,12 @@ def test_exact_point_selects_a_member_of_a_certified_chart_cover():
     the initial finite precision. Both local functions equal xy+1;
     applying the global vector field x d/dx gives xy.
     """
-    plane = SmoothManifolds()(2, "asymptotic chart cover")
-    home = plane.chart("U", "x y")
+    plane, home, first, second, point = _asymptotic_chart_cover("asymptotic chart cover")
     x, y = home.coordinates()
-    first = plane.chart_on_open_subset("V", "v z", "U", (x,), same_coordinates=True)
-    second = plane.chart_on_open_subset("W", "w s", "U", (
-        x*y - home.function_ring().one(),), same_coordinates=True)
     function = plane.smooth_function({
         "V": first.coordinate(0)*first.coordinate(1) + first.function_ring().one(),
         "W": second.coordinate(0)*second.coordinate(1) + second.function_ring().one(),
     })
-    a = QQ(1) / QQ(2)**5000
-    def name(c):
-        return RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: c+QQ(1)/QQ(2)**int(n)))
-    point = plane.point((name(a), name(QQ(1)/a)), "U")
     field = plane.tangent_bundle().sections().section(
         {"U": (x, home.function_ring().zero())})
     result = function(point)
@@ -429,3 +436,50 @@ def test_exact_point_selects_a_member_of_a_certified_chart_cover():
     assert ask(result < RR(21)/RR(10), max_prec=32768) is True
     assert ask(derivative > RR(9)/RR(10), max_prec=32768) is True
     assert ask(derivative < RR(11)/RR(10), max_prec=32768) is True
+
+def test_a_section_reads_a_proved_open_cover_at_an_exact_point():
+    r"""On V and W the vector (xy,1) is the global field xy d/dx+d/dy.
+
+    At the Cauchy-presented point (a,1/a) both components are one.
+    Differentiating the global function x along the section gives one,
+    regardless of the chart in which its components were stated.
+    """
+    plane, home, first, second, point = _asymptotic_chart_cover("section on an asymptotic cover")
+    sections = plane.tangent_bundle().sections()
+    field = sections.section({
+        "V": (first.coordinate(0)*first.coordinate(1), first.function_ring().one()),
+        "W": (second.coordinate(0)*second.coordinate(1), second.function_ring().one()),
+    })
+    coefficient, other = field.components_at(point, "U")
+    assert ask(coefficient > RR(9)/RR(10), max_prec=32768) is True
+    assert ask(coefficient < RR(11)/RR(10), max_prec=32768) is True
+    assert other == RR.one()
+    derivative = field(plane.smooth_function({"U": home.coordinate(0)}))(point)
+    assert ask(derivative > RR(9)/RR(10), max_prec=32768) is True
+    assert ask(derivative < RR(11)/RR(10), max_prec=32768) is True
+
+
+def test_a_pullback_reads_a_map_stated_on_an_exact_open_cover():
+    r"""For f(x,y)=xy, pull back the field (1+t)d/dt on the line.
+
+    The original rank-one tangent bundle has a rank-one pullback over
+    the two-dimensional source. At (a,1/a) its section coefficient is
+    two, not a base tangent vector or the differential of f.
+    """
+    plane, home, first, second, point = _asymptotic_chart_cover("map on an asymptotic cover")
+    line = SmoothManifolds()(1, "target of the asymptotic cover")
+    target = line.chart("Z", "t")
+    mapping = plane.Mor(line)({
+        ("V", "Z"): (first.coordinate(0)*first.coordinate(1),),
+        ("W", "Z"): (second.coordinate(0)*second.coordinate(1),),
+    })
+    target_sections = line.tangent_bundle().sections()
+    coefficient = target.function_ring().one() + target.coordinate(0)
+    field = target_sections.section({"Z": (coefficient,)})
+    pulled = line.tangent_bundle().pullback_along(mapping).sections().pullback_of(field)
+    image = mapping(point).coordinates()[0]
+    assert ask(image > RR(9)/RR(10), max_prec=32768) is True
+    assert ask(image < RR(11)/RR(10), max_prec=32768) is True
+    value, = pulled.components_at(point, "Z")
+    assert ask(value > RR(19)/RR(10), max_prec=32768) is True
+    assert ask(value < RR(21)/RR(10), max_prec=32768) is True
