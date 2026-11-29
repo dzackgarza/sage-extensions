@@ -144,3 +144,38 @@ than repairing inside #386.
 (`len(splittings) > 1` with `certified` false). Here it is decided, and in the
 direction that yields two orbits, so the refusal is the wrong outcome for this plane
 and is not taken.
+
+## 7. A second route, which drops the continuity step
+
+Section 3 uses the continuity of `chi` to reach the containment. There is a shorter
+route that does not: on the real stabilizer of a maximal isotropic plane of a
+signature-`(2,2)` space,
+
+  `chi(g) = det(g|_P)`   for every `g` with `g(P) = P`,
+
+so with `det A = 1` from section 2 the containment is immediate and holds for *any*
+lattice, not only this one. This was supplied by a second independent worker on the
+same problem (member m1 of the run recorded at `.ultramath/smx2b5gws`); its proof is
+the `M_2(R)` model `q(X) = det X`, where `P = {X : X e2 = 0}` forces the acting pair
+to be `X -> A X B^{-1}` with `B` upper triangular, `det(g|_P) = det A` up to squares,
+and the two determinant halves are separated by the product `s_I s_v` of the
+reflection in `I` (norm `1`) and in `diag(1,-1)` (norm `-1`).
+
+Verified here, exactly, on eight elements of the real stabilizer built from rational
+`A` with `det A = ±1` (each checked to satisfy `g^T G g = G`; `chi` by an explicit
+Cartan–Dieudonné decomposition, calibrated on products of two reflections):
+
+```
+A [[1,0],[0,-1]]   det A -1   chi -1  (2 reflections)
+A [[1,0],[0,1]]    det A  1   chi  1  (unipotent: a square)
+A [[0,1],[1,0]]    det A -1   chi -1  (2 reflections)
+A [[1,0],[3,1]]    det A  1   chi  1  (2 reflections)
+A [[2,1],[1,1]]    det A  1   chi  1  (4 reflections)
+A [[-1,0],[3,-1]]  det A  1   chi  1  (4 reflections)
+A [[0,1],[-1,0]]   det A  1   chi  1  (4 reflections)
+A [[2,1],[3,2]]    det A  1   chi  1  (4 reflections)
+```
+
+Both halves are hit (`chi = -1` exactly on the two `det A = -1` elements), so this is
+not a vacuous check, and it subsumes the single witness `g1` of section 4. The
+sections above are kept as the proof that does not depend on it.
