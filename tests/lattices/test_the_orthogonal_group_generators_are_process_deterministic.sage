@@ -71,19 +71,26 @@ import sage.all
 from sage_extensions.all import Lattices, ZZ
 L = Lattices(ZZ)(%(gram)r)
 group = L.Aut()
+labels = tuple(L.module_generating_set())
 rows = [
-    tuple(int(entry) for row in group._row_action_matrix(g).rows() for entry in row)
-    for g in group.group_generators()
+    tuple(int(entry) for label in labels for entry in iso(L.module_generator(label)).to_vector())
+    for iso in group.group_generators()
 ]
 print(hashlib.sha256(json.dumps(rows).encode()).hexdigest())
 """
 
 
 def _generator_rows(lattice):
+    r"""The row-action matrices of the selected family, read through the public call."""
     group = lattice.Aut()
+    labels = tuple(lattice.module_generating_set())
     return tuple(
-        tuple(int(entry) for row in group._row_action_matrix(g).rows() for entry in row)
-        for g in group.group_generators()
+        tuple(
+            int(entry)
+            for label in labels
+            for entry in isometry(lattice.module_generator(label)).to_vector()
+        )
+        for isometry in group.group_generators()
     )
 
 
