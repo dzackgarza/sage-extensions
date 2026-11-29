@@ -206,7 +206,10 @@ def _valid_exact_coordinates(chart, coordinates):
     if chart._restrictions:
         bounds.append(relation(chart._restrictions))
     for condition in getattr(chart, "_owned_open_conditions", ()):
-        bounds.append(condition(coordinates))
+        try:
+            bounds.append(condition(coordinates))
+        except _UndecidedRealDivision:
+            bounds.append(None)
     return conjunction(bounds)
 
 
@@ -218,6 +221,8 @@ def _coordinate_germ(source, values, target):
     satisfy their respective restrictions. Restriction/superchart edges
     preserve coordinates. No transition is extrapolated.
     """
+    from sage_extensions.rings.real import _UndecidedRealDivision
+
     if source.domain().manifold() is not target.domain().manifold():
         return None
     symbols = tuple(source[:])
@@ -256,7 +261,10 @@ def _coordinate_germ(source, values, target):
         for (left, right), change in changes.items():
             if left is not chart or right in visited:
                 continue
-            image = evaluate(chart, change, current)
+            try:
+                image = evaluate(chart, change, current)
+            except _UndecidedRealDivision:
+                continue
             if not valid(right, image):
                 continue
             expressions = tuple(SR(f).subs(substitution) for f in change._transf.expr())
@@ -272,6 +280,8 @@ def _coordinate_change_jets(source, values, target, field, order):
     their jets along an actual chain of overlaps instead. Restriction
     edges have identity jets, and no edge is read outside its domain.
     """
+    from sage_extensions.rings.real import _UndecidedRealDivision
+
     if source.domain().manifold() is not target.domain().manifold():
         return None
     values = tuple(field(c) for c in values)
@@ -309,14 +319,54 @@ def _coordinate_change_jets(source, values, target, field, order):
                 pending.append((neighbor, accumulated))
         for (left, right), transition in native_changes.items():
             if left is chart and right not in visited:
-                edge = tuple(_symbolic_jet(field, expression, tuple(chart[:]), current, order)
-                             for expression in transition._transf.expr())
+                try:
+                    edge = tuple(_symbolic_jet(field, expression, tuple(chart[:]), current, order)
+                                 for expression in transition._transf.expr())
+                except _UndecidedRealDivision:
+                    continue
                 pending.append((right, tuple(jet.compose(accumulated) for jet in edge)))
         for right, provider in getattr(chart, "_owned_coordinate_transitions", {}).items():
             if right not in visited:
-                edge = provider(current, order)
+                try:
+                    edge = provider(current, order)
+                except _UndecidedRealDivision:
+                    continue
                 pending.append((right, tuple(jet.compose(accumulated) for jet in edge)))
     return None
+
+
+def _read_on_open_cover(pieces, coordinates, read):
+    r"""Read one compatible local value or jet from a represented open cover.
+
+    The pieces cover the domain of the supplied point. On exact Cauchy
+    coordinates, positive membership of an open chart and evaluation of
+    its transition jets are semidecidable by refinement. Give each piece
+    a finite precision stage, then double the precision: a true open
+    overlap has a finite certificate, so a complete finite presentation
+    eventually returns. No failed attempt proves nonmembership. The
+    caller supplies the covering hypothesis; this is not a membership
+    decision for an arbitrary family of subsets.
+    """
+    from sage_extensions.categories.manifolds import CoverageUndecided
+    from sage_extensions.logic import _comparison_precision_at, _default_comparison_precision
+    from sage_extensions.rings.real import _UndecidedRealDivision
+
+    pieces = tuple(pieces)
+    assert pieces, "a local presentation of a point of a cover is nonempty"
+    precision = _default_comparison_precision.get()
+    exact = _has_cauchy_coordinate(coordinates)
+    while True:
+        with _comparison_precision_at(precision):
+            for piece in pieces:
+                try:
+                    result = read(piece)
+                except _UndecidedRealDivision:
+                    continue
+                if result is not None:
+                    return result
+        if not exact:
+            raise CoverageUndecided("no represented local domain of the cover contains the point")
+        precision *= 2
 
 
 def _coordinates_in_chart(chart, point):
@@ -468,16 +518,19 @@ def _function_jet(function, chart, point, order):
             if result is not None:
                 return result
         if isinstance(definition, _ChartwiseFunction):
-            for label, expression in definition.expressions().items():
+            values = _coordinates_in_chart(chart, point)
+
+            def local_jet(piece):
+                label, expression = piece
                 target = _engine_manifold_chart(definition.manifold().atlas()[label])
                 if target is not source and _coordinate_change_jets(
-                        source, _coordinates_in_chart(chart, point), target, field, 0) is None:
-                    continue
+                        source, values, target, field, 0) is None:
+                    return None
                 if label in definition.formulas():
-                    result = from_formula(definition.formulas()[label], target)
-                    if result is not None:
-                        return result
+                    return from_formula(definition.formulas()[label], target)
                 return read(expression)
+
+            return _read_on_open_cover(definition.expressions().items(), values, local_jet)
         if isinstance(definition, _ConstantMap):
             return _TaylorJet.constant(field, n, order, definition.value())
         if isinstance(definition, _PointwiseValues):

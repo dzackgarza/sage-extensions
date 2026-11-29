@@ -1467,20 +1467,25 @@ class _ChartwiseFunction:
         chart of the cover through the coordinate change the atlas states between
         them (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).
         """
-        from sage_extensions.categories.functions.smooth_germs import _coordinate_change_jets, _point_coordinate_values
+        from sage_extensions.categories.functions.smooth_germs import (
+            _coordinate_change_jets, _point_coordinate_values, _read_on_open_cover,
+        )
 
         manifold = self._manifold
         source = _engine_manifold_chart(point.chart())
         values = _point_coordinate_values(point)
-        for label, expression in self._expressions.items():
+
+        def local_value(piece):
+            label, expression = piece
             chart = manifold.atlas()[label]
             native = _engine_manifold_chart(chart)
             change = _coordinate_change_jets(source, values, native, manifold.coordinate_field(), 0)
             if change is None:
-                continue
+                return None
             local = chart.domain().point(tuple(jet.value() for jet in change), label)
             return expression(local)
-        raise CoverageUndecided("no stated function domain is certified to contain the point")
+
+        return _read_on_open_cover(self._expressions.items(), values, local_value)
 
     def _repr_(self):
         return f"the smooth function with expressions on the charts {tuple(self._formulas)}"
