@@ -131,7 +131,7 @@ def _section_jets(section, chart, point, order, frame=None):
     It is not the differential of the pullback map.
     """
     from sage_extensions.categories.functions.smooth_germs import (
-        _coordinate_change_jets, _coordinates_in_chart, _function_jet, _read_on_open_cover,
+        _coordinate_change_jets, _coordinates_in_chart, _function_jet, _read_on_open_cover, _effective_atlas,
     )
 
     bundle = section.parent().vector_bundle()
@@ -174,7 +174,9 @@ def _section_jets(section, chart, point, order, frame=None):
             for row in rows
         )
     return _read_on_open_cover(section._local_component_pieces(point),
-                               (*values, *image_values), local_germ)
+                               (*values, *image_values), local_germ,
+                               refine=(_effective_atlas(native) is not None
+                                       or _effective_atlas(image_native) is not None))
 
 
 def _jet_determinant(columns):

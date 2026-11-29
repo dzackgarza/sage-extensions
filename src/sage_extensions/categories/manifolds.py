@@ -270,11 +270,12 @@ class ManifoldAtlasChart(SageObject):
         exclusion. A proved exterior point violates that hypothesis.
         """
         from sage_extensions.categories.functions.smooth_germs import (
-            _has_cauchy_coordinate, _valid_exact_coordinates, _read_on_open_cover,
+            _has_cauchy_coordinate, _valid_exact_coordinates, _read_on_open_cover, _effective_atlas,
         )
 
         coordinates = tuple(self.manifold().coordinate_field()(c) for c in coordinates)
-        if not _has_cauchy_coordinate(coordinates):
+        effective = _effective_atlas(self._engine) is not None
+        if not effective and not _has_cauchy_coordinate(coordinates):
             return self.manifold().point(coordinates, self.label())
 
         def attempt(_):
@@ -285,7 +286,7 @@ class ManifoldAtlasChart(SageObject):
                 return self.manifold().point(coordinates, self.label())
             return None
 
-        return _read_on_open_cover((self,), coordinates, attempt)
+        return _read_on_open_cover((self,), coordinates, attempt, refine=effective)
 
     def transition_to(self, other, forward_expressions, inverse_expressions):
         return self.manifold().transition_map(
@@ -981,6 +982,9 @@ def _chart_family_covers(manifold, labels, *, local_domains=None):
     transition-path domains are retained in the covering certificate.
     """
     labels = tuple(labels)
+    if (manifold._preamble_chart_index_set is not None
+            and not Sets().is_provably_finite(manifold.chart_labels())):
+        return None
     if local_domains is None and isinstance(manifold, _StandardSphere):
         if labels == ("U_N",) or labels == ("U_S",):
 
@@ -1544,7 +1548,7 @@ class _ChartwiseFunction:
         them (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).
         """
         from sage_extensions.categories.functions.smooth_germs import (
-            _coordinate_change_jets, _point_coordinate_values, _read_on_open_cover,
+            _coordinate_change_jets, _point_coordinate_values, _read_on_open_cover, _effective_atlas,
         )
 
         manifold = self._manifold
@@ -1561,7 +1565,8 @@ class _ChartwiseFunction:
             local = chart.domain().point(tuple(jet.value() for jet in change), label)
             return expression(local)
 
-        return _read_on_open_cover(self._expressions.items(), values, local_value)
+        return _read_on_open_cover(self._expressions.items(), values, local_value,
+                                   refine=_effective_atlas(source) is not None)
 
     def _repr_(self):
         return f"the smooth function with expressions on the charts {tuple(self._formulas)}"
@@ -1915,6 +1920,117 @@ def _inner_balls_cover(manifold, inner) -> bool:
                 f"{other} outside its ball"
             )
     return True
+
+
+class _EffectiveSmoothAtlas:
+    r"""The uniformly presented chart gluing of an owned smooth manifold.
+
+    The points are chart-coordinate names modulo the stated overlap
+    diffeomorphisms. The input hypotheses are the identity, inverse and
+    cocycle laws on the actual overlaps, with open chart images and a
+    Hausdorff quotient. Sage charts here supply local coordinate
+    realizations, not the gluing relation: the retained atlas data are
+    its authority. Only addressed charts are materialized.
+    """
+
+    def __init__(self, manifold, indices, chart_box, overlap_box, derivatives):
+        self.manifold = manifold
+        self.indices = indices
+        self.chart_box = chart_box
+        self.overlap_box = overlap_box
+        self.derivatives = derivatives
+
+    def chart(self, label):
+        from uuid import uuid4
+
+        engine = _engine_manifold(self.manifold)
+        native = engine.open_subset("atlas_" + uuid4().hex).chart(
+            " ".join(f"u{i}" for i in range(int(self.manifold.dimension()))))
+        native._owned_atlas_label = label
+        native._owned_local_radius = lambda values: self.local_radius(label, values)
+        return self.manifold._register_chart(label, native)
+
+    @staticmethod
+    def label(native):
+        if hasattr(native, "_owned_atlas_label"):
+            return native._owned_atlas_label
+        labels = tuple(c._owned_atlas_label for c in native._supercharts
+                       if hasattr(c, "_owned_atlas_label"))
+        assert labels and all(label == labels[0] for label in labels)
+        return labels[0]
+
+    @staticmethod
+    def _box(coordinates, precision, radius=0):
+        from sage.rings.real_arb import RealBallField
+        from sage_extensions.categories.rings.ring_foundation import _owned_rationals
+
+        rational = _owned_rationals()
+        field = RealBallField(precision)
+        return tuple((rational(lo.exact_rational()-radius),
+                      rational(hi.exact_rational()+radius))
+                     for coordinate in coordinates
+                     for lo, hi in (RR(coordinate)._arb_(field).endpoints(),))
+
+    @staticmethod
+    def _certified(predicate, *args):
+        answer = predicate(*args)
+        assert answer is True or answer is False, "an open-box certificate is a finite-stage Boolean"
+        return answer
+
+    def point_membership(self, native, values):
+        from sage_extensions.logic import _default_comparison_precision
+
+        precision = _default_comparison_precision.get()
+        effort = NN(int(precision).bit_length())
+        if self._certified(self.chart_box, self.label(native),
+                           self._box(values, precision), effort):
+            return True
+        return None
+
+    def local_radius(self, label, values):
+        from itertools import count
+        from sage.rings.rational_field import QQ as SageQQ
+
+        for effort in count():
+            radius = SageQQ(1)/2**effort
+            if self._certified(self.chart_box, label,
+                    self._box(values, 64+8*effort, radius), NN(effort)):
+                from sage_extensions.categories.rings.ring_foundation import _owned_rationals
+                return _owned_rationals()(radius)
+
+    def change_jets(self, source, values, target, field, order):
+        from sage_extensions.categories.functions.smooth_germs import (
+            _TaylorJet, _indices, _valid_exact_coordinates,
+        )
+        from sage_extensions.logic import _default_comparison_precision
+        from sage_extensions.rings.real import _UndecidedRealDivision
+
+        if _valid_exact_coordinates(source, values) is not True:
+            return None
+        left, right = self.label(source), self.label(target)
+        dimension = len(values)
+        if left == right:
+            result = tuple(_TaylorJet.derivatives(field, dimension, order,
+                lambda alpha, i=i: values[i] if not any(alpha) else
+                field.one() if sum(alpha) == 1 and alpha[i] == 1 else field.zero())
+                for i in range(dimension))
+        else:
+            precision = _default_comparison_precision.get()
+            if not self._certified(self.overlap_box, left, right,
+                    self._box(values, precision), NN(int(precision).bit_length())):
+                return None
+            try:
+                entries = {alpha: tuple(self.derivatives(left, right, values, alpha))
+                           for alpha in _indices(dimension, order)}
+            except _UndecidedRealDivision:
+                return None
+            assert all(len(row) == dimension for row in entries.values())
+            result = tuple(_TaylorJet.derivatives(field, dimension, order,
+                lambda alpha, i=i: entries[alpha][i]) for i in range(dimension))
+        if _valid_exact_coordinates(target, tuple(jet.value() for jet in result)) is not True:
+            return None
+        return result
+
 
 
 class _ManifoldTopologyData(SageObject):
@@ -2323,10 +2439,18 @@ class TopologicalManifolds(OwnedCategory):
             )
             self._chart_label = chart_label
             from sage_extensions.categories.functions.smooth_germs import (
-                _has_cauchy_coordinate, _valid_exact_coordinates,
+                _has_cauchy_coordinate, _valid_exact_coordinates, _effective_atlas, _read_on_open_cover,
             )
 
             native = _engine_manifold_chart(parent.atlas()[chart_label])
+            if _effective_atlas(native) is not None:
+                def certified(_):
+                    verdict = _valid_exact_coordinates(native, tuple(self._coordinates))
+                    if verdict is False:
+                        raise ValueError("the exact coordinates lie outside the stated chart")
+                    return True if verdict is True else None
+                _read_on_open_cover((native,), tuple(self._coordinates), certified, refine=True)
+                return
             if (_has_cauchy_coordinate(tuple(self._coordinates))
                     or getattr(native, "_owned_open_conditions", ())):
                 valid = _valid_exact_coordinates(native, tuple(self._coordinates))
@@ -2749,13 +2873,13 @@ class TopologicalManifolds(OwnedCategory):
             r"""The chart label a point's coordinates are read in, defaulting to the atlas' first chart."""
             match chart_label:
                 case None:
-                    labels = tuple(self.chart_labels())
-                    if not labels:
+                    label = next(iter(self.chart_labels()), None)
+                    if label is None:
                         raise ValueError(
                             f"cannot give a point of {self} by its coordinates: the manifold has "
                             f"no chart to read them in"
                         )
-                    return labels[0]
+                    return label
                 case _:
                     return chart_label
 
@@ -3232,7 +3356,7 @@ class SmoothManifoldMor(CategoricalMor):
             certificate when the caller has supplied a false covering claim.
             """
             from sage_extensions.categories.functions.smooth_germs import (
-                _coordinate_change_jets, _coordinates_in_chart, _read_on_open_cover,
+                _coordinate_change_jets, _coordinates_in_chart, _read_on_open_cover, _effective_atlas,
             )
             from sage_extensions.rings.real import _UndecidedRealDivision
 
@@ -3257,7 +3381,8 @@ class SmoothManifoldMor(CategoricalMor):
                         raise AssertionError(f"the stated coordinate domains exclude {point}")
 
             return _read_on_open_cover(self._local_keys(point), values, attempt,
-                                       check_exclusion=check_exclusion)
+                                       check_exclusion=check_exclusion,
+                                       refine=_effective_atlas(source) is not None)
 
         def _evaluate_point(self, point):
             r"""Evaluate the local coordinate representation containing the point."""
@@ -3913,6 +4038,48 @@ class SmoothManifolds(OwnedCategory):
             differentiability_degree=Infinity,
             manifold_field="real",
         )
+
+    def from_atlas(self, dimension, name, indices, *, chart_box, overlap_box,
+                   derivatives, separate):
+        r"""Glue a uniformly presented finite or countable smooth atlas.
+
+        The enumerated index set is retained, never exhausted. For each
+        label i, chart_box(i, B, n) is a finite-stage certificate that the
+        closed rational coordinate box B lies in an open image W_i.
+        For each ordered pair i,j, overlap_box(i,j,B,n) is the analogous
+        certificate for the actual source overlap. True is sound; each
+        interior point has a neighborhood on whose closed boxes all
+        sufficiently large stages succeed. False is not nonmembership.
+
+        derivatives(i,j,x,alpha) supplies the tuple of actual partial
+        derivatives of the coordinate change at x in that overlap, for
+        every multi-index alpha, including the value at order zero. The
+        charts, inverse transitions and cocycles are defining hypotheses
+        of the gluing, not properties decided by finite samples.
+        separate is the uniform complete chart-box separation certificate
+        of declare_chart_box_separation. It presents the open complement
+        of the diagonal of the glued Hausdorff manifold.
+
+        This is a smooth atlas with effective (or oracle-presented) open
+        sets and jets, not a symbolic-formula or compactness restriction.
+        Only addressed charts are realized. The quotient of the disjoint
+        union of the W_i by the actual transition equivalence is the
+        underlying manifold. A valid point name includes membership of
+        its coordinates in its chart image.
+        """
+        from sage_extensions.categories.sets.set_categories import EnumeratedSets
+
+        assert indices in EnumeratedSets(), "the atlas has an enumerated chart index set"
+        assert all(callable(f) for f in (chart_box, overlap_box, derivatives, separate))
+        manifold = self(dimension, name)
+        datum = _EffectiveSmoothAtlas(manifold, indices, chart_box, overlap_box, derivatives)
+        manifold._preamble_chart_index_set = indices
+        manifold._preamble_chart_provider = datum.chart
+        engine = _engine_manifold(manifold)
+        engine._owned_effective_atlas = datum
+        engine._owned_coordinate_data = True
+        manifold.declare_chart_box_separation(separate)
+        return manifold
 
     @cached_method
     def sphere(self, dimension, name=None):

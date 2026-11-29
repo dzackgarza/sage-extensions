@@ -163,6 +163,11 @@ def _point_coordinate_values(point):
     return tuple(_engine_manifold_expression(value) for value in coordinates)
 
 
+def _effective_atlas(native):
+    """The defining uniform atlas of the private local chart realization."""
+    return getattr(native.domain().manifold(), "_owned_effective_atlas", None)
+
+
 def _valid_exact_coordinates(chart, coordinates):
     r"""Decide represented chart membership in the owned exact real field.
 
@@ -221,6 +226,9 @@ def _valid_exact_coordinates(chart, coordinates):
             bounds.append(condition(coordinates))
         except _UndecidedRealDivision:
             bounds.append(None)
+    effective = _effective_atlas(chart)
+    if effective is not None:
+        bounds.append(effective.point_membership(chart, coordinates))
     return conjunction(bounds)
 
 
@@ -297,6 +305,9 @@ def _coordinate_change_jets(source, values, target, field, order):
         return None
     values = tuple(field(c) for c in values)
     dimension = len(values)
+    effective = _effective_atlas(source)
+    if effective is not None:
+        return effective.change_jets(source, values, target, field, order)
     if source is target:
         if _valid_exact_coordinates(source, values) is not True:
             return None
@@ -346,7 +357,7 @@ def _coordinate_change_jets(source, values, target, field, order):
     return None
 
 
-def _read_on_open_cover(pieces, coordinates, read, *, check_exclusion=None):
+def _read_on_open_cover(pieces, coordinates, read, *, check_exclusion=None, refine=False):
     r"""Read one compatible local value or jet from a represented open cover.
 
     The pieces cover the domain of the supplied point. On exact Cauchy
@@ -365,7 +376,7 @@ def _read_on_open_cover(pieces, coordinates, read, *, check_exclusion=None):
     pieces = tuple(pieces)
     assert pieces, "a local presentation of a point of a cover is nonempty"
     precision = _default_comparison_precision.get()
-    exact = _has_cauchy_coordinate(coordinates)
+    exact = refine or _has_cauchy_coordinate(coordinates)
     while True:
         with _comparison_precision_at(precision):
             for piece in pieces:
@@ -392,7 +403,12 @@ def _coordinates_in_chart(chart, point):
     if start is target:
         return tuple(point.coordinates())
     field = chart.manifold().coordinate_field()
-    change = _coordinate_change_jets(start, values, target, field, 0)
+    if _effective_atlas(start) is not None:
+        change = _read_on_open_cover((target,), values,
+            lambda native: _coordinate_change_jets(start, values, native, field, 0),
+            refine=True)
+    else:
+        change = _coordinate_change_jets(start, values, target, field, 0)
     if change is None:
         raise CoverageUndecided(f"no represented coordinate germ places {point} in {chart.label()}")
     return tuple(jet.value() for jet in change)
@@ -466,19 +482,21 @@ class _SmoothGermFunction:
                     local_point = self.manifold.point(point.coordinates(), local.label())
                     return self.provider(local, local_point, order)
         values = _coordinates_in_chart(chart, point)
-        for local in sorted(locals, key=lambda item: _engine_manifold_chart(item) is not source):
+        def local_jet(local):
             engine = _engine_manifold_chart(local)
             field = self.manifold.coordinate_field()
             change = _coordinate_change_jets(source, values, engine, field, order)
             if change is None:
-                continue
+                return None
             coordinates = tuple(jet.value() for jet in change)
             local_point = self.manifold.point(coordinates, local.label())
             germ = self.provider(local, local_point, order)
             if engine is source:
                 return germ
             return germ.compose(change)
-        raise CoverageUndecided("no local presentation of the smooth map contains the point")
+        return _read_on_open_cover(
+            sorted(locals, key=lambda item: _engine_manifold_chart(item) is not source),
+            values, local_jet, refine=_effective_atlas(source) is not None)
 
 
 def _function_jet(function, chart, point, order):
@@ -543,7 +561,8 @@ def _function_jet(function, chart, point, order):
                     return from_formula(definition.formulas()[label], target)
                 return read(expression)
 
-            return _read_on_open_cover(definition.expressions().items(), values, local_jet)
+            return _read_on_open_cover(definition.expressions().items(), values, local_jet,
+                                       refine=_effective_atlas(source) is not None)
         if isinstance(definition, _ConstantMap):
             return _TaylorJet.constant(field, n, order, definition.value())
         if isinstance(definition, _PointwiseValues):
