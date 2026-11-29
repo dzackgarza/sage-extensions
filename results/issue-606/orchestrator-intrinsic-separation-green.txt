@@ -1,0 +1,36 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 10.09 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 8 items / 7 deselected / 1 selected
+Running 1 items in this shard: tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
+
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
+  /sage/.venv/lib/python3.14/site-packages/sage/manifolds/chart.py:2309: DeprecationWarning: Chart.add_restrictions is deprecated; provide the restrictions at the time of creating the chart
+  See https://github.com/sagemath/sage/issues/32102 for details.
+    super().add_restrictions(restrictions)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+=============================== time-gate report ===============================
+session star import took 10.09 s; the measured ceiling is 3 s
+collection took 9.00 s; the measured ceiling is 6 s
+============================== slowest durations ===============================
+18.85s call     tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
+0.00s teardown tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
+0.00s setup    tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
+================= 1 passed, 7 deselected, 2 warnings in 28.65s =================
+error: recipe `test` failed on line 135 with exit code 1

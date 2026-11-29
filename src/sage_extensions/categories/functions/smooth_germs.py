@@ -717,7 +717,7 @@ def _bump_extended_coordinate(manifold, home, center, index):
                 if excluded:
                     return _TaylorJet.constant(field, len(values), order, field.zero())
         topology = manifold._topology_data()
-        if topology._separation_providers(chart, home):
+        if topology._has_chart_box_separation(chart, home):
             from itertools import count
             for effort in count():
                 if topology._excludes_chart_ball(home, center, radius, chart, values, effort):

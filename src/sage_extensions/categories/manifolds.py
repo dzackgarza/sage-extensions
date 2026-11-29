@@ -1877,6 +1877,26 @@ class _ManifoldTopologyData(SageObject):
         assert on_charts is None or callable(on_charts)
         self._chart_box_separators.append((separator, on_charts))
 
+    @staticmethod
+    def _coordinate_ancestors(chart):
+        while chart is not None:
+            yield chart
+            chart = chart._coordinate_restriction_of
+
+    def _shares_coordinate_chart(self, left, right):
+        r"""Whether both coordinate maps restrict a common injective chart."""
+        for a in self._coordinate_ancestors(left):
+            for b in self._coordinate_ancestors(right):
+                native_a, native_b = map(_engine_manifold_chart, (a, b))
+                if (native_a is native_b or native_a in native_b._subcharts
+                        or native_a in native_b._supercharts):
+                    return True
+        return False
+
+    def _has_chart_box_separation(self, left, right):
+        return (self._shares_coordinate_chart(left, right)
+                or bool(self._separation_providers(left, right)))
+
     def _separation_providers(self, left, right):
         r"""Pull separation certificates back along identity coordinate restrictions.
 
@@ -1886,14 +1906,9 @@ class _ManifoldTopologyData(SageObject):
         the parent certificate is locally complete on the restricted
         coordinate domains as well.
         """
-        def ancestors(chart):
-            while chart is not None:
-                yield chart
-                chart = chart._coordinate_restriction_of
-
         providers = []
-        for a in ancestors(left):
-            for b in ancestors(right):
+        for a in self._coordinate_ancestors(left):
+            for b in self._coordinate_ancestors(right):
                 if a.manifold() is not b.manifold():
                     continue
                 topology = a.manifold()._topology_data()
@@ -1903,9 +1918,7 @@ class _ManifoldTopologyData(SageObject):
         return tuple(providers)
 
     def _separates_chart_boxes(self, left, a, right, b, effort):
-        left_native, right_native = map(_engine_manifold_chart, (left, right))
-        if (left_native is right_native or left_native in right_native._subcharts
-                or left_native in right_native._supercharts):
+        if self._shares_coordinate_chart(left, right):
             if any(hi < lo2 or hi2 < lo for (lo, hi), (lo2, hi2) in zip(a, b, strict=True)):
                 return True
         providers = self._separation_providers(left, right)
