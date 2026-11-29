@@ -520,3 +520,77 @@ def test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant():
     assert ask(u < RR(11)/RR(10), max_prec=32768) is True
     assert ask(v > RR(29)/RR(10), max_prec=32768) is True
     assert ask(v < RR(31)/RR(10), max_prec=32768) is True
+
+
+def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover():
+    r"""The intervals (k-1,k+1), k in Z, cover R with no finite subcover.
+
+    Use the coordinates u=t-k, and encode the signed integer k by a
+    natural-number chart index. The open images and actual overlaps
+    have rational box certificates. All coordinate derivatives are
+    those of u -> u+k-l, and the negative diagonal is certified by
+    separating translated boxes in R. There is no global chart.
+    """
+
+    def offset(label):
+        n = int(label)
+        return QQ(((n+1)//2) * (1 if n % 2 else -1))
+
+    def chart_box(label, box, effort):
+        lo, hi = box[0]
+        return -1 < lo and hi < 1
+
+    def overlap_box(left, right, box, effort):
+        lo, hi = box[0]
+        shift = offset(left)-offset(right)
+        return chart_box(left, box, effort) and -1 < lo+shift and hi+shift < 1
+
+    def derivatives(left, right, coordinates, alpha):
+        k = sum(alpha)
+        return (coordinates[0]+RR(offset(left)-offset(right)) if k == 0
+                else RR.one() if k == 1 else RR.zero(),)
+
+    def separate(left, a, right, b, effort):
+        lo, hi = a[0]
+        low, high = b[0]
+        return (hi+offset(left.label()) < low+offset(right.label())
+                or high+offset(right.label()) < lo+offset(left.label()))
+
+    line = SmoothManifolds().from_atlas(
+        1, "Line with its integer interval atlas", NN,
+        chart_box=chart_box, overlap_box=overlap_box,
+        derivatives=derivatives, separate=separate)
+    atlas = line.atlas()
+    assert atlas.index_set() is NN
+    center = line.point((0,), NN(39))
+    near = line.point((RR(1)/RR(2),), NN(39))
+    assert tuple(atlas[NN(41)](near)) == (-RR(1)/RR(2),)
+    zero = RR.of_cauchy(Sets().Mor(NN, QQ)(
+        lambda n: QQ(1)/QQ(2)**int(n)))
+    exterior = line.point((zero,), NN(40))
+    sections = line.tangent_bundle().sections()
+    field = sections.section(Sets().indexed_family(
+        NN, lambda i: (atlas[i].function_ring().one(),)),
+        check=False, local_charts=atlas, locate=lambda point: point.chart().label())
+    algebra = line.smooth_functions()
+
+    def square_jet(chart, point, alpha):
+        t = point.coordinates()[0]+RR(offset(chart.label()))
+        k = sum(alpha)
+        return t*t if k == 0 else 2*t if k == 1 else RR(2) if k == 2 else RR.zero()
+
+    square = algebra.from_local_derivatives(square_jet)
+    assert square(center) == RR(400)
+    assert field(square)(center) == RR(40)
+    observed = []
+
+    def derivation(f):
+        result = field(f)
+        observed.append((f(exterior), result(exterior)))
+        return result
+
+    recovered = sections.from_derivation(derivation)
+    assert tuple(recovered.components_at(center)) == (RR.one(),)
+    assert observed[-1] == (RR.zero(), RR.zero())
+    assert recovered(square)(center) == RR(40)
+    assert NN(100000) not in line.selected_finite_chart_labels()
