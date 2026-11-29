@@ -233,3 +233,41 @@ def test_derivation_reads_extension_between_restrictions_of_the_same_coordinates
     recovered = sections.from_derivation(derivation)
     assert tuple(recovered.components_at(circle.point((3,), v.label()))) == (RR(10),)
     assert observed[-1] == (RR(0), RR(0))
+
+
+def test_coordinate_change_transports_the_atlas_separation_certificate():
+    r"""Use the existing circle topology in a different smooth coordinate.
+
+    The chart w=2x+1 has the north chart's entire domain. A bump centered
+    at w=5 agrees with w near x=2, and vanishes near the south pole.
+    Its derivative along twice the standard frame is 20 at the center
+    and zero at the pole. No separate pair certificate should be needed:
+    the actual coordinate change carries w-boxes to x-boxes.
+    """
+    circle, north, south, sections, frame = _the_circle_and_its_frame(
+        "Circle with a reparameterized north chart")
+    scalar = circle.smooth_functions().from_local_derivatives(
+        lambda chart, point, alpha: RR.zero() if any(alpha) else RR(2))
+    field = sections.trivialized_by(frame).trivialization().forward(scalar)
+    shifted = circle.chart_on_open_subset("affine", "w", "U_N",
+                                         (north.function_ring().one(),))
+    one = shifted.function_ring().one()
+    w = shifted.coordinate(0)
+    x = north.coordinate(0)
+    circle.transition_map("affine", "U_N",
+                          ((RR(1)/RR(2))*(w-one),),
+                          (2*x+north.function_ring().one(),))
+    zero = RR.of_cauchy(Sets().Mor(NN, QQ)(
+        lambda n: QQ(1)/QQ(2)**int(n)))
+    pole = circle.point((zero,), "U_S")
+    observed = []
+
+    def derivation(f):
+        result = field(f)
+        observed.append((f(pole), result(pole)))
+        return result
+
+    recovered = sections.from_derivation(derivation)
+    point = circle.point((5,), "affine")
+    assert tuple(recovered.components_at(point)) == (RR(20),)
+    assert observed[-1] == (RR.zero(), RR.zero())
