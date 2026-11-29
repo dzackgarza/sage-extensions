@@ -4430,6 +4430,22 @@ def _plane_orbit_from_odd_stabilizer(subgroup, representative):
     single `Gamma`-orbit. If the witness search is inconclusive, use the exact
     stabilizer character image and the finite double-coset construction.
     In particular a failed search is never evidence of two orbits.
+
+    **A one-orbit answer needs one element, a two-orbit answer needs all of `H`.**
+    A family `S` that generates a subgroup of `H` in place of `H` supplies the
+    smaller right-hand group `chi(<S>) <= chi(H)` for the double cosets, and the
+    double cosets of a smaller right-hand group are a quotient of those of `H`:
+    the count computed from `S` is never *below* the count computed from `H`.  Since
+    `[chi(G) : chi(Gamma)] = 2` the true count is one or two, so a computed one
+    is the answer whatever `S` is, and only a computed two needs `S` to generate
+    `H`.  A two-orbit answer is therefore returned only from a family certified
+    to be all of `H`, which for the maximal isotropic plane is the integral
+    parabolic under
+    :meth:`...PrimitiveIsotropicSubobjects.ParentMethods.parabolic_completeness_decision`
+    (D. Dutour Sikirić and K. Hulek, arXiv:2302.01679v2, Theorem 4.9, printed
+    pp. 33--34, whose three computed indices are the certificate); an uncertified
+    family's two refuses, because the containment `chi(H) <= chi(Gamma)` that a
+    two-orbit answer asserts was never proved.
     """
     quotient = subgroup.finite_character_quotient()
     if not (
@@ -4441,10 +4457,30 @@ def _plane_orbit_from_odd_stabilizer(subgroup, representative):
     witness = quotient.plane_odd_character_witness(representative)
     if witness is not None:
         return (representative,)
-    stabilizer = quotient.exact_isotropic_stabilizer_generators(representative)
+    if quotient.index() != 2:
+        return None
+    certified, obstruction = representative.parabolic_completeness_decision()
+    stabilizer = (
+        tuple(
+            generator
+            for generator in representative.parabolic_stabilizer_generators()
+            if generator in subgroup.supergroup()
+            and representative.stabilizes(generator) is True
+        )
+        if certified
+        else quotient.exact_isotropic_stabilizer_generators(representative)
+    )
+    splittings = tuple(quotient.splitting_isometries(stabilizer))
+    if len(splittings) > 1 and not certified:
+        raise NotImplementedError(
+            f"the O^+ plane orbits inside the O(L)-orbit of {representative!r} are not "
+            f"decided: no element of its stabilizer was exhibited outside the subgroup, "
+            f"and the stabilizer family used here is not certified to be all of it "
+            f"({obstruction}), so the containment chi(Stab(P)) <= chi(O^+) that a "
+            f"two-orbit answer asserts is unproved"
+        )
     return tuple(
-        splitting.transport_isotropic_object(representative)
-        for splitting in quotient.splitting_isometries(stabilizer)
+        splitting.transport_isotropic_object(representative) for splitting in splittings
     )
 
 
