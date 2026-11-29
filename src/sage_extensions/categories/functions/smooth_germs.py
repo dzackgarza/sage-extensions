@@ -654,6 +654,7 @@ def _local_radius(chart, values):
     from sage.rings.infinity import Infinity
     from sage.rings.real_mpfi import RealIntervalField
     from sage.rings.rational_field import QQ
+    from sage_extensions.categories.sets.set_categories import NN
     from sage_extensions.categories.manifolds import (
         _engine_manifold_chart, _engine_manifold_expression, CoverageUndecided,
     )
@@ -665,6 +666,7 @@ def _local_radius(chart, values):
             tuple(chart.manifold().coordinate_field()(c) for c in values))))
         assert radius > 0, "a chart's selected closed-ball radius is positive"
         return radius
+    effective = _effective_atlas(native)
     symbols = tuple(native[:])
     bounds = tuple(native.coord_bounds())
     restrictions = list(native._restrictions or ())
@@ -681,7 +683,7 @@ def _local_radius(chart, values):
             SR(_engine_manifold_expression(c)).subs(substitutions) != 0
             for c in change.target_overlap()
         )
-    if not restrictions and all(low[0] == -Infinity and high[0] == Infinity
+    if effective is None and not restrictions and all(low[0] == -Infinity and high[0] == Infinity
                                 for low, high in bounds):
         return QQ.one()
     if any(callable(item) and not hasattr(item, "operator") and not isinstance(item, (list, tuple))
@@ -721,7 +723,15 @@ def _local_radius(chart, values):
             lower, upper = enclosure.endpoints()
             return field(lower.exact_rational(), upper.exact_rational())
 
-        box = tuple(enclosing_interval(value) + field(-radius, radius) for value in values)
+        if effective is not None:
+            represented_box = effective._box(values, field.precision(), radius)
+            if represented_box is None or not effective._certified(
+                    effective.chart_box, effective.label(native), represented_box, NN(exponent)):
+                continue
+        try:
+            box = tuple(enclosing_interval(value) + field(-radius, radius) for value in values)
+        except (ValueError, OverflowError):
+            continue
         if any((low[0] != -Infinity and not interval.lower() > field(low[0]).upper())
                or (high[0] != Infinity and not interval.upper() < field(high[0]).lower())
                for interval, (low, high) in zip(box, bounds, strict=True)):

@@ -635,7 +635,7 @@ class _ChartExpression:
 
     def __call__(self, point):
         r"""The value of the formula at ``point``, in the coordinate field."""
-        coordinates = _point_coordinates_in_engine_chart(point, self._engine_chart)
+        coordinates = _point_coordinates_in_engine_chart(point, self._engine_chart, on_domain=True)
         from sage_extensions.rings.real import RR
 
         if self._field is RR:
@@ -1353,18 +1353,30 @@ def _engine_manifold_point(point):
     return point._engine_manifold_point()
 
 
-def _point_coordinates_in_engine_chart(point, target):
-    r"""Read actual chart coordinates without requiring a symbolic real presentation."""
+def _point_coordinates_in_engine_chart(point, target, *, on_domain=False):
+    r"""Read actual chart coordinates without requiring symbolic realization.
+
+    On the stated domain of a chart function, positive overlap
+    membership is a hypothesis. Uniformly presented atlases refine
+    there; a query without that hypothesis remains finite-stage.
+    """
     from sage_extensions.categories.functions.smooth_germs import (
         _has_cauchy_coordinate, _coordinate_change_jets, _point_coordinate_values,
+        _effective_atlas, _read_on_open_cover,
     )
 
     source = _engine_manifold_chart(point.chart())
     if (not _has_cauchy_coordinate(tuple(point.coordinates()))
             and not getattr(source.domain().manifold(), "_owned_coordinate_data", False)):
         return tuple(target(_engine_manifold_point(point)))
-    change = _coordinate_change_jets(source, _point_coordinate_values(point), target,
-                                     point.manifold().coordinate_field(), 0)
+    values = _point_coordinate_values(point)
+    field = point.manifold().coordinate_field()
+    if on_domain and _effective_atlas(source) is not None:
+        change = _read_on_open_cover((target,), values,
+            lambda native: _coordinate_change_jets(source, values, native, field, 0),
+            refine=True)
+    else:
+        change = _coordinate_change_jets(source, values, target, field, 0)
     if change is None:
         raise CoverageUndecided("no represented chart change certifies the point's membership")
     return tuple(jet.value() for jet in change)
@@ -1966,10 +1978,13 @@ class _EffectiveSmoothAtlas:
 
         rational = _owned_rationals()
         field = RealBallField(precision)
-        return tuple((rational(lo.exact_rational()-radius),
-                      rational(hi.exact_rational()+radius))
-                     for coordinate in coordinates
-                     for lo, hi in (RR(coordinate)._arb_(field).endpoints(),))
+        try:
+            return tuple((rational(lo.exact_rational()-radius),
+                          rational(hi.exact_rational()+radius))
+                         for coordinate in coordinates
+                         for lo, hi in (RR(coordinate)._arb_(field).endpoints(),))
+        except (ValueError, OverflowError):
+            return None
 
     @staticmethod
     def _certified(predicate, *args):
@@ -1982,8 +1997,8 @@ class _EffectiveSmoothAtlas:
 
         precision = _default_comparison_precision.get()
         effort = NN(int(precision).bit_length())
-        if self._certified(self.chart_box, self.label(native),
-                           self._box(values, precision), effort):
+        box = self._box(values, precision)
+        if box is not None and self._certified(self.chart_box, self.label(native), box, effort):
             return True
         return None
 
@@ -1993,8 +2008,8 @@ class _EffectiveSmoothAtlas:
 
         for effort in count():
             radius = SageQQ(1)/2**effort
-            if self._certified(self.chart_box, label,
-                    self._box(values, 64+8*effort, radius), NN(effort)):
+            box = self._box(values, 64+8*effort, radius)
+            if box is not None and self._certified(self.chart_box, label, box, NN(effort)):
                 from sage_extensions.categories.rings.ring_foundation import _owned_rationals
                 return _owned_rationals()(radius)
 
@@ -2016,8 +2031,9 @@ class _EffectiveSmoothAtlas:
                 for i in range(dimension))
         else:
             precision = _default_comparison_precision.get()
-            if not self._certified(self.overlap_box, left, right,
-                    self._box(values, precision), NN(int(precision).bit_length())):
+            box = self._box(values, precision)
+            if box is None or not self._certified(
+                    self.overlap_box, left, right, box, NN(int(precision).bit_length())):
                 return None
             try:
                 entries = {alpha: tuple(self.derivatives(left, right, values, alpha))
@@ -2322,7 +2338,7 @@ class _ChartDomainRealization:
                 return self._element_constructor_(
                     tuple(
                         field(value)
-                        for value in _point_coordinates_in_engine_chart(datum, engine_chart)
+                        for value in _point_coordinates_in_engine_chart(datum, engine_chart, on_domain=True)
                     ),
                     label,
                 )

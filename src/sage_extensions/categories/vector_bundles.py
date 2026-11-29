@@ -1513,6 +1513,7 @@ class SmoothSectionModules(OwnedParameterizedCategory):
             """The tangent section specified by compatible local coefficient germs."""
             from sage_extensions.categories.functions.smooth_germs import (
                 _SmoothGermFunction, _coordinate_change_jets, _coordinates_in_chart,
+                _effective_atlas, _read_on_open_cover,
             )
 
             manifold = self.base_manifold()
@@ -1530,7 +1531,12 @@ class SmoothSectionModules(OwnedParameterizedCategory):
                     return provider(chart, point, order)
                 values = _coordinates_in_chart(chart, point)
                 field = manifold.coordinate_field()
-                args = _coordinate_change_jets(native, values, target, field, order)
+                if _effective_atlas(native) is not None:
+                    args = _read_on_open_cover((target,), values,
+                        lambda frame_chart: _coordinate_change_jets(
+                            native, values, frame_chart, field, order), refine=True)
+                else:
+                    args = _coordinate_change_jets(native, values, target, field, order)
                 if args is None:
                     raise CoverageUndecided("the requested tangent frame does not contain the point")
                 local_point = frame.domain().point(tuple(jet.value() for jet in args), frame.label())
