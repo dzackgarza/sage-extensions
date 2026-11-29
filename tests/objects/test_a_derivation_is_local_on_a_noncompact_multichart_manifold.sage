@@ -483,3 +483,38 @@ def test_a_pullback_reads_a_map_stated_on_an_exact_open_cover():
     value, = pulled.components_at(point, "Z")
     assert ask(value > RR(19)/RR(10), max_prec=32768) is True
     assert ask(value < RR(21)/RR(10), max_prec=32768) is True
+
+
+def test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant():
+    r"""A positive constant a=2^(-5000) scales one frame vector.
+
+    The global frame (a d/dx,d/dy) has determinant a everywhere. The
+    independently stated vector field (1,3) has frame coordinates
+    (1/a,3). Reading the exact Cauchy scalar a must not need a
+    decision of nonvanishing at a fixed finite precision.
+    """
+    plane = SmoothManifolds()(2, "frame with small determinant")
+    chart = plane.chart("U", "x y")
+    ring = plane.smooth_functions()
+    sections = plane.tangent_bundle().sections()
+    a = QQ(1) / QQ(2)**5000
+    scalar = RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: a+QQ(1)/QQ(2)**int(n)))
+    constant = ring.from_local_derivatives(
+        lambda chart, point, alpha: RR.zero() if any(alpha) else scalar)
+    first = constant * sections.coordinate_vector_field(chart, 0)
+    second = sections.coordinate_vector_field(chart, 1)
+    trivialization = sections.trivialized_by((first, second), check=False).trivialization()
+    value = sections.section({"U": (
+        chart.function_ring().one(), 3*chart.function_ring().one())})
+    coefficients = trivialization.inverse(value)
+    point = plane((0, 0), "U")
+    product = coefficients[0](point) * scalar
+    assert ask(product > RR(9)/RR(10), max_prec=32768) is True
+    assert ask(product < RR(11)/RR(10), max_prec=32768) is True
+    assert coefficients[1](point) == RR(3)
+    recovered = trivialization.forward(coefficients)
+    u, v = recovered.components_at(point, "U")
+    assert ask(u > RR(9)/RR(10), max_prec=32768) is True
+    assert ask(u < RR(11)/RR(10), max_prec=32768) is True
+    assert ask(v > RR(29)/RR(10), max_prec=32768) is True
+    assert ask(v < RR(31)/RR(10), max_prec=32768) is True
