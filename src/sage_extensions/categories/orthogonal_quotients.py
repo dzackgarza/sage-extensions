@@ -1949,6 +1949,16 @@ class OrthogonalCharacterQuotient:
                     families[key] = result
                 return result
 
+        if not flag and int(representative.module_rank()) == 2:
+            certified = self.certified_parabolic_generators(representative)
+            if certified is not None:
+                # This is already a generating family of the whole integral
+                # stabilizer, so its character image is exact by homomorphism.
+                # Do not reconstruct that fact through the joint product's
+                # restricted projection, which is the large-group bottleneck
+                # for a subgroup with a sign factor.
+                return certified
+
         ambient = self.supergroup
         if flag and int(representative.top().module_rank()) == 2:
             in_ambient = tuple(
@@ -2747,10 +2757,17 @@ end
                 self._discriminant_group, self.image(witness)["discriminant"]
             )
             engine = _gap_model(self._discriminant_group)
+            left_image = self._joint_discriminant_image_gap()
+            if int(libgap.Size(left_image)) == 1:
+                # A double coset of the trivial group and the identity is the
+                # right-hand subgroup itself.  Asking GAP for that DoubleCoset
+                # enumerates the large stabilizer instead of deciding
+                # membership in its already constructed image.
+                return not bool(witness_image in stabilizer_image)
             return not bool(
                 witness_image
                 in libgap.DoubleCoset(
-                    self._joint_discriminant_image_gap(),
+                    left_image,
                     libgap.One(engine),
                     stabilizer_image,
                 )
