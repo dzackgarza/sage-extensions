@@ -95,28 +95,21 @@ def _tangent_section_jets(section, chart, point, order):
 
 def _mapping_germ(mapping, chart, point, order):
     """The smooth map's germ in a target chart that actually contains its image."""
-    from sage_extensions.categories.functions.smooth_germs import (
-        _coordinate_change_jets, _coordinates_in_chart, _function_jet,
-    )
+    from sage_extensions.categories.functions.smooth_germs import _function_jet
 
-    native = _engine_manifold_chart(chart)
     composition = getattr(mapping, "_defining_composition", None)
     if composition is not None:
         outer, inner = composition
         middle, image, arguments = _mapping_germ(inner, chart, point, order)
         target, result, expressions = _mapping_germ(outer, middle, image, order)
         return target, result, tuple(entry.compose(arguments) for entry in expressions)
-    for key in mapping._local_keys(point):
-        local, target, entries = mapping.local_representation(key)
-        local_native = _engine_manifold_chart(local)
-        if not (local_native is native and _engine_manifold_chart(point.chart()) is native):
-            if _coordinate_change_jets(native, _coordinates_in_chart(chart, point),
-                    local_native, chart.manifold().coordinate_field(), 0) is None:
-                continue
+
+    def local_germ(local, target, entries, change):
         arguments = tuple(_function_jet(entry, chart, point, order) for entry in entries)
-        image = mapping.codomain().point(tuple(argument.value() for argument in arguments), target.label())
+        image = target._point_of_local_image(tuple(argument.value() for argument in arguments))
         return target, image, arguments
-    raise CoverageUndecided("no actual local representation of the map contains the point")
+
+    return mapping._read_local_representation(chart, point, local_germ)
 
 
 def _bundle_image_germ(bundle, chart, point, order):
@@ -138,7 +131,7 @@ def _section_jets(section, chart, point, order, frame=None):
     It is not the differential of the pullback map.
     """
     from sage_extensions.categories.functions.smooth_germs import (
-        _coordinate_change_jets, _coordinates_in_chart, _function_jet,
+        _coordinate_change_jets, _coordinates_in_chart, _function_jet, _read_on_open_cover,
     )
 
     bundle = section.parent().vector_bundle()
@@ -151,24 +144,27 @@ def _section_jets(section, chart, point, order, frame=None):
     image_native = _engine_manifold_chart(root)
     target = _engine_manifold_chart(frame)
     field = chart.manifold().coordinate_field()
-    for local_chart, original_chart, component in section._local_component_pieces(point):
+    values = _coordinates_in_chart(chart, point)
+    image_values = _coordinates_in_chart(root, image)
+
+    def local_germ(piece):
+        local_chart, original_chart, component = piece
         local = _engine_manifold_chart(local_chart)
         if not (local is native and _engine_manifold_chart(point.chart()) is native):
-            if _coordinate_change_jets(native, _coordinates_in_chart(chart, point),
+            if _coordinate_change_jets(native, values,
                     local, field, 0) is None:
-                continue
+                return None
         original = _engine_manifold_chart(original_chart)
         coeffs = tuple(_function_jet(entry, chart, point, order) for entry in component)
         if original is target:
             return coeffs
-        image_values = _coordinates_in_chart(root, image)
         forward = _coordinate_change_jets(image_native, image_values, original, field, order)
         if forward is None:
-            continue
+            return None
         backward = _coordinate_change_jets(original, tuple(jet.value() for jet in forward),
                                            target, field, order + 1)
         if backward is None:
-            continue
+            return None
         original_jets = tuple(entry.compose(image_jets) for entry in forward)
         rows = tuple(tuple(entry.partial(i).compose(original_jets)
                            for i in range(len(forward))) for entry in backward)
@@ -177,7 +173,8 @@ def _section_jets(section, chart, point, order, frame=None):
                 row[0].scale(field.zero()))
             for row in rows
         )
-    raise CoverageUndecided("no actual section domain and fibre-frame transition contains the point")
+    return _read_on_open_cover(section._local_component_pieces(point),
+                               (*values, *image_values), local_germ)
 
 
 def _jet_determinant(columns):
@@ -1165,9 +1162,12 @@ class SmoothSectionModules(OwnedParameterizedCategory):
             Fibre transitions are evaluated at the image point, with no
             differential of the pullback map (Tu, Proposition 20.7).
             """
+            from sage_extensions.categories.functions.smooth_germs import _has_cauchy_coordinate
+
             manifold = self.parent().base_manifold()
             point = manifold(point)
             if (self._jet_evaluation is not None or self._local_cover is not None
+                    or _has_cauchy_coordinate(tuple(point.coordinates()))
                     or getattr(_engine_manifold_chart(point.chart()).domain().manifold(),
                                "_owned_coordinate_data", False)):
                 bundle = self.parent().vector_bundle()

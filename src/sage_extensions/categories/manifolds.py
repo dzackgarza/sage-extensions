@@ -262,6 +262,31 @@ class ManifoldAtlasChart(SageObject):
     def _engine_chart(self):
         return self._engine
 
+    def _point_of_local_image(self, coordinates):
+        r"""Read the image of a local map into this chart.
+
+        The image-containment hypothesis of the coordinate representation
+        ensures positive membership; a finite comparison failure is not
+        exclusion. A proved exterior point violates that hypothesis.
+        """
+        from sage_extensions.categories.functions.smooth_germs import (
+            _has_cauchy_coordinate, _valid_exact_coordinates, _read_on_open_cover,
+        )
+
+        coordinates = tuple(self.manifold().coordinate_field()(c) for c in coordinates)
+        if not _has_cauchy_coordinate(coordinates):
+            return self.manifold().point(coordinates, self.label())
+
+        def attempt(_):
+            verdict = _valid_exact_coordinates(self._engine, coordinates)
+            if verdict is False:
+                raise ValueError("the represented local image lies outside its target chart")
+            if verdict is True:
+                return self.manifold().point(coordinates, self.label())
+            return None
+
+        return _read_on_open_cover((self,), coordinates, attempt)
+
     def transition_to(self, other, forward_expressions, inverse_expressions):
         return self.manifold().transition_map(
             self.label(),
@@ -3086,36 +3111,53 @@ class SmoothManifoldMor(CategoricalMor):
                         )
             return result
 
-        def _evaluate_point(self, point):
-            r"""The point of the codomain that a point of the domain maps to.
+        def _read_local_representation(self, chart, point, read):
+            r"""Read a local representation on the supplied covering family.
 
-            The point is read in the chart it is given in, which is the source
-            chart of the map's representation there; each of that
-            representation's sections is a coordinate of the target chart, so
-            the values of the sections at the point are the coordinates of the
-            image, and the image is the codomain's point with them in that
-            target chart.
+            The source point belongs to chart; every admitted representation
+            is valid on its actual local domain. Both value and jet readers
+            use the same positive selection, retaining the finite exclusion
+            certificate when the caller has supplied a false covering claim.
             """
-            source_point = self.domain()(point)
-            if self._defining_evaluation is not None:
-                return self._defining_evaluation(source_point)
-            from sage_extensions.categories.functions.smooth_germs import _coordinate_change_jets, _point_coordinate_values
+            from sage_extensions.categories.functions.smooth_germs import (
+                _coordinate_change_jets, _coordinates_in_chart, _read_on_open_cover,
+            )
+            from sage_extensions.rings.real import _UndecidedRealDivision
 
             field = self.domain().coordinate_field()
-            source = _engine_manifold_chart(source_point.chart())
-            values = _point_coordinate_values(source_point)
-            for key in self._local_keys(source_point):
+            source = _engine_manifold_chart(chart)
+            values = _coordinates_in_chart(chart, point)
+
+            def attempt(key):
                 local, target, entries = self.local_representation(key)
                 change = _coordinate_change_jets(source, values, _engine_manifold_chart(local), field, 0)
                 if change is None:
-                    continue
+                    return None
+                return read(local, target, entries, change)
+
+            def check_exclusion():
+                if self._locate_representation is None:
+                    try:
+                        excluded = self._all_stated_domains_exclude(point)
+                    except (_UndecidedRealDivision, CoverageUndecided):
+                        return
+                    if excluded:
+                        raise AssertionError(f"the stated coordinate domains exclude {point}")
+
+            return _read_on_open_cover(self._local_keys(point), values, attempt,
+                                       check_exclusion=check_exclusion)
+
+        def _evaluate_point(self, point):
+            r"""Evaluate the local coordinate representation containing the point."""
+            source_point = self.domain()(point)
+            if self._defining_evaluation is not None:
+                return self._defining_evaluation(source_point)
+
+            def value(local, target, entries, change):
                 local_point = local.domain().point(tuple(jet.value() for jet in change), local.label())
-                return self.codomain().point(tuple(entry(local_point) for entry in entries), target.label())
-            if self._locate_representation is None and self._all_stated_domains_exclude(source_point):
-                raise AssertionError(f"the stated coordinate domains exclude {source_point}")
-            raise CoverageUndecided(
-                f"no represented local domain of {self} is known to contain {source_point}"
-            )
+                return target._point_of_local_image(tuple(entry(local_point) for entry in entries))
+
+            return self._read_local_representation(source_point.chart(), source_point, value)
 
         def _all_stated_domains_exclude(self, point):
             r"""Prove exclusion from every stated local domain by an exact zero guard.

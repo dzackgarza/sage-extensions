@@ -335,7 +335,7 @@ def _coordinate_change_jets(source, values, target, field, order):
     return None
 
 
-def _read_on_open_cover(pieces, coordinates, read):
+def _read_on_open_cover(pieces, coordinates, read, *, check_exclusion=None):
     r"""Read one compatible local value or jet from a represented open cover.
 
     The pieces cover the domain of the supplied point. On exact Cauchy
@@ -364,6 +364,8 @@ def _read_on_open_cover(pieces, coordinates, read):
                     continue
                 if result is not None:
                     return result
+            if check_exclusion is not None:
+                check_exclusion()
         if not exact:
             raise CoverageUndecided("no represented local domain of the cover contains the point")
         precision *= 2
