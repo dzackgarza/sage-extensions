@@ -2030,7 +2030,11 @@ class OrthogonalCharacterQuotient:
                 if generator in ambient
                 and all(term.stabilizes(generator) for term in representative.terms())
             )
-        elif not flag and int(representative.module_rank()) == 2:
+        elif (
+            not flag
+            and int(representative.module_rank()) == 2
+            and representative.is_parabolic_complete() is True
+        ):
             in_ambient = tuple(
                 generator
                 for generator in representative.parabolic_stabilizer_generators()

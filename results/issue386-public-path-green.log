@@ -1,0 +1,3 @@
+bwrap: Only the last --chdir option will take effect
+PASSED test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits 0.880s
+PASSED test_the_blind_lattice_has_another_ambient_plane_orbit 1.297s

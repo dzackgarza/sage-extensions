@@ -136,3 +136,122 @@ def test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits() -> None:
     assert len(family) > 0
     outside = [generator for generator in family if generator not in lattice.O_plus()]
     assert outside == []
+
+
+def test_the_blind_lattice_has_another_ambient_plane_orbit() -> None:
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    e0, e1, e2, e3 = tuple(lattice.module_generators())
+    named_plane = lattice.primitive_isotropic_subobject(e0, e1)
+    other_vectors = (e0 + 2 * e1, 9 * e1 - 6 * e2 + e3)
+    other_plane = lattice.primitive_isotropic_subobject(*other_vectors)
+    assert all(vector.q() == lattice.base_ring().zero() for vector in other_vectors)
+    assert lattice.b(*other_vectors) == lattice.base_ring().zero()
+    assert other_plane.is_primitive() is True
+    automorphisms = lattice.Aut()
+    assert automorphisms.isotropic_equivalence_witness(named_plane, other_plane) is None
+    assert automorphisms.isotropic_equivalence_witness(other_plane, named_plane) is None
+
+
+def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
+    r"""The blind plane's ambient `O(L)`-orbit is two `O^+`-orbits, from the public call.
+
+    `H = Stab_{O(L)}(P)` has its certified integral parabolic `S` of 15 generators,
+    and every one of them lies in `O^+(L)`, so `chi(H) <= chi(O^+)` and Dutour
+    Sikirić--Hulek, Lemma 3.6, printed p. 22, gives exactly two `O^+`-orbits inside
+    `O(L).P`.  The public plane-orbit operation is asked for the orbits inside that
+    one ambient orbit, which is the argument it takes; both are returned as planes
+    of `L`, both `O(L)`-equivalent to `P`, and they are not `O^+`-equivalent to each
+    other, which is what two orbits means.
+    """
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    labels = tuple(lattice.module_generating_set())
+    plane = lattice.primitive_isotropic_subobject(
+        lattice.module_generator(labels[0]), lattice.module_generator(labels[1])
+    )
+    group = lattice.O_plus()
+    certified, obstruction = plane.parabolic_completeness_decision()
+    assert certified is True
+    assert obstruction is None
+    family = plane.parabolic_stabilizer_generators()
+    assert len(family) == 15
+    assert [generator for generator in family if generator not in group] == []
+    orbits = group.isotropic_plane_orbits([plane])
+    assert int(orbits.cardinality()) == 2
+    representatives = [orbit.representative() for orbit in orbits]
+    automorphisms = lattice.Aut()
+    for representative in representatives:
+        assert representative.is_primitive() is True
+        assert all(vector.q() == lattice.base_ring().zero() for vector in representative.inclusion().domain().module_generators())
+        assert automorphisms.isotropic_equivalence_witness(plane, representative) is not None
+    assert group.isotropic_equivalence_witness(representatives[0], representatives[1]) is None
+
+
+def test_the_exact_plane_stabilizer_family_survives_an_indefinite_quotient() -> None:
+    r"""The exact stabilizer family of a plane whose quotient is indefinite.
+
+    `L = U + U + U` has signature `(3,3)` and the plane `P = <e1,e2>` of its first
+    hyperbolic plane is primitive and totally isotropic but not maximal, so
+    `P^perp / P = U` is indefinite and the block equations of Dutour Sikirić--Hulek,
+    Theorem 4.9, printed pp. 33--34, have no completeness certificate here:
+    `parabolic_completeness_decision` returns `False` with that obstruction, not a
+    family that fails to generate.  The operation that owns the exact integral
+    stabilizer image must then fall back to the marked-lattice stabilizer
+    construction, which is the full setwise stabilizer `H` -- not call the plane's
+    parabolic, whose construction asserts on an indefinite quotient.
+
+    The family is what a containment proof reads: if every one of its elements lies
+    in `O^+(L)` then `chi(H) <= chi(O^+)`, and by Dutour Sikirić--Hulek, Lemma 3.6,
+    printed p. 22, the ambient orbit is two `O^+`-orbits.
+    """
+    gram = [[0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0]]
+    lattice = Lattices(ZZ)(gram)
+    labels = tuple(lattice.module_generating_set())
+    first, second = lattice.module_generator(labels[0]), lattice.module_generator(labels[2])
+    assert first.q() == lattice.base_ring().zero()
+    assert second.q() == lattice.base_ring().zero()
+    assert lattice.b(first, second) == lattice.base_ring().zero()
+    plane = lattice.primitive_isotropic_subobject(first, second)
+    assert plane.is_primitive() is True
+    certified, obstruction = plane.parabolic_completeness_decision()
+    assert certified is False
+    assert obstruction is not None
+    automorphisms = lattice.Aut()
+    family = lattice.O_plus().finite_character_quotient().exact_isotropic_stabilizer_generators(plane)
+    assert len(family) > 0
+    for generator in family:
+        assert generator in automorphisms
+        assert plane.stabilizes(generator) is True
+
+
+def test_the_marked_stabilizer_family_decides_a_plane_without_a_parabolic_certificate() -> None:
+    r"""Containment decided on a plane whose parabolic has no certificate.
+
+    On `L = U + U + U` and `P = <e1,e2>` the parabolic certifies nothing
+    (`P^perp / P = U` is indefinite), and the exact stabilizer family is the
+    marked-lattice stabilizer construction's ten generators.  Four of them lie
+    outside `O^+(L)` -- an exhibited odd element of the full integral stabilizer,
+    not a determinant read separately -- so `chi(H)` is not contained in
+    `chi(O^+)` and the double cosets `chi(O^+) \ chi(O(L)) / chi(H)` of Dutour
+    Sikirić--Hulek, Lemma 3.6, printed p. 22, are one: the ambient orbit is a
+    single `O^+`-orbit.  The split count is read from the same family, so the
+    one-class answer is computed and not inferred from a missing witness.
+    """
+    gram = [[0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0]]
+    lattice = Lattices(ZZ)(gram)
+    labels = tuple(lattice.module_generating_set())
+    plane = lattice.primitive_isotropic_subobject(
+        lattice.module_generator(labels[0]), lattice.module_generator(labels[2])
+    )
+    group = lattice.O_plus()
+    quotient = group.finite_character_quotient()
+    family = quotient.exact_isotropic_stabilizer_generators(plane)
+    marked = tuple(lattice.Aut().isotropic_stabilizer_generators(plane))
+    assert len(family) == len(marked) == 10
+    assert family == marked
+    outside = [generator for generator in family if generator not in group]
+    assert len(outside) == 4
+    assert all(plane.stabilizes(generator) is True for generator in outside)
+    assert len(quotient.splitting_isometries(family)) == 1
+    assert int(group.isotropic_plane_orbits([plane]).cardinality()) == 1
