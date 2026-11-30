@@ -184,3 +184,41 @@ def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
         assert all(vector.q() == lattice.base_ring().zero() for vector in representative.inclusion().domain().module_generators())
         assert automorphisms.isotropic_equivalence_witness(plane, representative) is not None
     assert group.isotropic_equivalence_witness(representatives[0], representatives[1]) is None
+
+
+def test_the_exact_plane_stabilizer_family_survives_an_indefinite_quotient() -> None:
+    r"""The exact stabilizer family of a plane whose quotient is indefinite.
+
+    `L = U + U + U` has signature `(3,3)` and the plane `P = <e1,e2>` of its first
+    hyperbolic plane is primitive and totally isotropic but not maximal, so
+    `P^perp / P = U` is indefinite and the block equations of Dutour Sikirić--Hulek,
+    Theorem 4.9, printed pp. 33--34, have no completeness certificate here:
+    `parabolic_completeness_decision` returns `False` with that obstruction, not a
+    family that fails to generate.  The operation that owns the exact integral
+    stabilizer image must then fall back to the marked-lattice stabilizer
+    construction, which is the full setwise stabilizer `H` -- not call the plane's
+    parabolic, whose construction asserts on an indefinite quotient.
+
+    The family is what a containment proof reads: if every one of its elements lies
+    in `O^+(L)` then `chi(H) <= chi(O^+)`, and by Dutour Sikirić--Hulek, Lemma 3.6,
+    printed p. 22, the ambient orbit is two `O^+`-orbits.
+    """
+    gram = [[0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0]]
+    lattice = Lattices(ZZ)(gram)
+    labels = tuple(lattice.module_generating_set())
+    first, second = lattice.module_generator(labels[0]), lattice.module_generator(labels[2])
+    assert first.q() == lattice.base_ring().zero()
+    assert second.q() == lattice.base_ring().zero()
+    assert lattice.b(first, second) == lattice.base_ring().zero()
+    plane = lattice.primitive_isotropic_subobject(first, second)
+    assert plane.is_primitive() is True
+    certified, obstruction = plane.parabolic_completeness_decision()
+    assert certified is False
+    assert obstruction is not None
+    automorphisms = lattice.Aut()
+    family = lattice.O_plus().finite_character_quotient().exact_isotropic_stabilizer_generators(plane)
+    assert len(family) > 0
+    for generator in family:
+        assert generator in automorphisms
+        assert plane.stabilizes(generator) is True
