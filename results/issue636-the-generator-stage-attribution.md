@@ -58,6 +58,9 @@ own leaves of `pointed_automorphism_generators`:
 | 3 covering transporters | `pointed_isometry` (`recursive.py:4202`) | 6 | **15.615** | 16 % |
 | 2 pointed automorphisms | `pointed_automorphism_generators` + `approximate_generators` + `covering_vectors` residual | — | **5.415** | 5 % |
 
+The 5.415 s row is a residual of the three measured rows, not a separate profile
+line: 46.442 + 30.971 + 15.615 + 5.415 = 98.443 s.
+
 Inside stage 4: `stabilizer_of_lattice` (`eichler.py:470`, `@cached_method`)
 10.986 s **+** `right_cosets` (`rational_integral_stabilizers.py:514`, `@cached_method`)
 18.529 s = 29.515 s against `right_coset_transversal`'s 30.543 s, so the
@@ -83,9 +86,13 @@ discriminant-only branch of `image_order` (`:960`) is the one that reaches
   substitutes when no finite family is retained (`orthogonal_quotients.py:684`),
   and `index()` refuses a non-dividing pair (`:1214`). Nothing on the path returns
   a group or order it did not compute.
-- **No forbidden construction-time computation.** The 46.4 s constructor is
-  `OrbitCoverModel`, a private engine object of `sage_indefinite_port`, not a
-  preamble object; the preamble's instant-construction rule does not reach it.
+- **No forbidden construction-time computation.** `finite_character_quotient`
+  is `@cached_method` (`categories/group/predicate_subgroups.py:545`) and its body
+  only returns `OrthogonalCharacterQuotient(self)`; the quotient object therefore
+  builds for free and the whole 101.583 s is charged to the explicitly requested
+  `index()`. The 46.4 s constructor is `OrbitCoverModel`, a private engine object
+  of `sage_indefinite_port`, not a preamble object; the preamble's
+  instant-construction rule does not reach it.
 - **No rising per-object cost from a named shared mechanism.** Every expensive
   stage is memoized once per lattice: `_model`'s `if lattice not in self._models`
   (`recursive.py:3037`), and `@cached_method` at `eichler.py:469`, `eichler.py:499`,
