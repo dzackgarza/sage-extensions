@@ -1325,7 +1325,7 @@ def _engine_block_general_linear_row_actions(sizes, engine_ring):
         for generator in GL(size, engine_ring).gens():
             blocks = [_sage_matrix.identity(engine_ring, other) for other in sizes]
             blocks[index] = generator.matrix()
-            actions.append(block_diagonal_matrix(blocks))
+            actions.append(block_diagonal_matrix(blocks, subdivide=False))
     return tuple(actions)
 
 

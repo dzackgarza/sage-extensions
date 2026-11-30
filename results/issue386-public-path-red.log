@@ -1,0 +1,56 @@
+bwrap: Only the last --chdir option will take effect
+PASSED test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits 0.892s
+Traceback (most recent call last):
+  File "/host/repo/.scratch/issue386-drive-tests.py", line 12, in <module>
+    namespace[name]()
+    ~~~~~~~~~~~~~~~^^
+  File "/repo/tests/lattices/test_oplus_plane_orbit_split.sage", line 151, in test_the_blind_lattice_has_another_ambient_plane_orbit
+    assert automorphisms.isotropic_equivalence_witness(named_plane, other_plane) is None
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/categories/lattice_morphisms.py", line 5693, in isotropic_equivalence_witness
+    return _isotropic_equivalence_witness(self, left, right, flag=flag)
+  File "/repo/src/sage_extensions/categories/isotropic_orbits.py", line 2114, in _isotropic_equivalence_witness
+    return isometry(
+        category,
+        _marked_isotropic_object(left, flag=flag),
+        _marked_isotropic_object(right, flag=flag),
+    )
+  File "/work/src/sage_indefinite_port/indefinite/marked_lattices.py", line 1387, in isometry
+    if INDUCTION.flag_invariant(source.arrow().codomain(), INDUCTION.plane_vectors(source_sublattice), (source_rank,)) != INDUCTION.flag_invariant(
+       ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 566, in flag_invariant
+    return self._reduced_flag_invariant(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        reduction.reduced, tuple(inverse(point) for point in basis), dimensions
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 575, in _reduced_flag_invariant
+    adapted, images = self.basis_flag_action(lattice, basis, dimensions)
+                      ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 483, in basis_flag_action
+    return self.flag_action_data(space, terms)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 1283, in flag_action_data
+    group = domain.general_linear_group().flag_stabilizer(standard_terms)
+  File "/repo/src/sage_extensions/categories/modules/module_morphisms/module_morphisms.py", line 4291, in flag_stabilizer
+    change, sizes, block_generators = _flag_stabilizer_engine_data(self, terms)
+                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/categories/modules/module_morphisms/module_morphisms.py", line 4048, in _flag_stabilizer_engine_data
+    for action in _engine_block_general_linear_row_actions(sizes, engine_ring)
+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/tensors/tensor.py", line 1328, in _engine_block_general_linear_row_actions
+    actions.append(block_diagonal_matrix(blocks))
+                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/sage/.venv/lib/python3.14/site-packages/sage/matrix/special.py", line 2255, in block_diagonal_matrix
+    return block_matrix(n, n, entries, **kwds)
+  File "/sage/.venv/lib/python3.14/site-packages/sage/matrix/special.py", line 2215, in block_matrix
+    big.subdivide(running_total(row_heights[:-1]),
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                  running_total(col_widths[:-1]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "sage/matrix/matrix2.pyx", line 9754, in sage.matrix.matrix2.Matrix.subdivide
+    self.check_mutability()
+  File "sage/matrix/matrix0.pyx", line 589, in sage.matrix.matrix0.Matrix.check_mutability
+    raise ValueError("matrix is immutable; please change a copy instead (i.e., use copy(M) to change a copy of M).")
+ValueError: matrix is immutable; please change a copy instead (i.e., use copy(M) to change a copy of M).
