@@ -30,6 +30,12 @@ RAW = "https://raw.githubusercontent.com/dzackgarza/lattice-database/{ref}/{path
 # The two card paths, as the database lays them out.
 ARITHMETIC_GROUP_PATH = "arithmetic-groups/{slug}.md"
 
+# The arithmetic-group cards that are not one of the 87 numerical polarizations:
+# the group card of $\widetilde O^+(T_{\mathrm{En}})$, which states the two rows
+# that are also ``029J``'s ``Otilde+`` row.  A row read from this card and from
+# ``029J`` is one row of one group, and the acceptance reads it from both cards.
+FIXED_ARITHMETIC_GROUP_SLUGS = ("otilde-plus-t-en",)
+
 # The lattice cards whose primitive-isotropic-plane rows are read: the two
 # Scattone rank-21 cards, and the Enriques period lattice 029J whose two
 # O(N)-orbits of primitive isotropic planes (#295, #316) are Sterk's.
@@ -54,7 +60,14 @@ PARABOLIC_SUBDIAGRAM_TAGS = ("0125",)
 # The catalogued lattices whose primitive-orbit rows #345 reads: the hyperbolic
 # plane and U + D4(-1) + A1(-1), and the positive definite A2 that the
 # lattice-database certify run of #375 certifies beside the hyperbolic plane.
-PRIMITIVE_ORBIT_TAGS = ("0016", "026E", "0012")
+#
+# The five cards of U + U + <-2d>, d in {1, 2, 4, 9, 36}, carry the rows a
+# rank-five line count is compared with: the database's certify run minted them
+# under integral.primitive_orbits, with no published source to cite, so their
+# constant term is the computed count and its certification is the stamp it was
+# computed under.
+RANK_FIVE_LINE_TAGS = ("6JRS", "6JRT", "6JRU", "6JRV", "6JRW")
+PRIMITIVE_ORBIT_TAGS = ("0016", "026E", "0012") + RANK_FIVE_LINE_TAGS
 
 # The catalogued lattice whose certified reflection verdict #344 reads.
 REFLECTIVITY_TAGS = ("0026",)
@@ -79,6 +92,13 @@ def front_matter(text: str, path: str) -> dict:
 
 
 def arithmetic_group(ref: str, slug: str) -> dict:
+    r"""One arithmetic-group card's rows.
+
+    A card states the rows it has: the 87 polarization cards state all three, and
+    the group card of $\widetilde O^+(T_{\mathrm{En}})$ states its line and plane
+    rows and no flag row.  A row the card does not state is kept as null, so a
+    reader meets the card's silence rather than a number from somewhere else.
+    """
     path = ARITHMETIC_GROUP_PATH.format(slug=slug)
     card = front_matter(fetch(ref, path), path)
     data = card["data"]
@@ -91,9 +111,9 @@ def arithmetic_group(ref: str, slug: str) -> dict:
         "parent_group": card.get("parent_group"),
         "cardinality": data["cardinality"],
         "abstract_structure": data.get("abstract_structure"),
-        "line_orbits": data["line_orbits"],
-        "plane_orbits": data["plane_orbits"],
-        "flag_orbits": data["flag_orbits"],
+        "line_orbits": data.get("line_orbits"),
+        "plane_orbits": data.get("plane_orbits"),
+        "flag_orbits": data.get("flag_orbits"),
         "citation": data["reference"]["citation"],
     }
 
@@ -128,7 +148,7 @@ def plane_orbits(ref: str, tag: str) -> dict:
     sizes of the plane orbits and not only how many there are.  ``029J``'s
     ``Otilde+`` row states all three -- 528 lines, 24242 planes and their split
     527 + 23715 -- and names ``Otilde^+(N)`` acting on ``N = U + U(2) + E8(-2)``
-    for them (Dutour Sikirić--Hulek, arXiv:2302.01679v2, section 3.6, p. 22), so a
+    for them (Dutour Sikirić--Hulek, arXiv:2302.01679v2, Section 3.6), so a
     line count is read from the card by tag here and the ``constant`` key is
     renamed to the ``lines`` it states, and the per-orbit lengths are kept as the
     list the card states, in its citation's order.  A row keeping only some of them
@@ -412,6 +432,9 @@ def main(argv: list[str]) -> int:
         f"gamma-h-{index}": arithmetic_group(ref, f"gamma-h-{index}")
         for index in range(1, 88)
     }
+    groups.update(
+        {slug: arithmetic_group(ref, slug) for slug in FIXED_ARITHMETIC_GROUP_SLUGS}
+    )
     digest = {
         "_provenance": {
             "repository": "dzackgarza/lattice-database",

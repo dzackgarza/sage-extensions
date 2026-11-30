@@ -1,0 +1,28 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 2.15 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 10 items / 8 deselected / 2 selected
+Running 2 items in this shard: tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate, tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_separation_transports_through_composed_rational_coordinate_changes
+
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate PASSED [ 50%]
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_separation_transports_through_composed_rational_coordinate_changes PASSED [100%]
+
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+12.65s call     tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+4.56s call     tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_separation_transports_through_composed_rational_coordinate_changes
+0.00s setup    tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+0.00s teardown tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+0.00s setup    tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_separation_transports_through_composed_rational_coordinate_changes
+0.00s teardown tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_separation_transports_through_composed_rational_coordinate_changes
+======================= 2 passed, 8 deselected in 21.85s =======================

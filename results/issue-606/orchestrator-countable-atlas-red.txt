@@ -1,0 +1,91 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 3.14 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 16 items / 15 deselected / 1 selected
+Running 1 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover _
+
+>   return self._cached_methods[name]
+E   KeyError: 'from_atlas'
+
+sage/structure/category_object.pyx:858: KeyError
+
+During handling of the above exception, another exception occurred:
+
+    def test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover():
+        r"""The intervals (k-1,k+1), k in Z, cover R with no finite subcover.
+    
+        Use the coordinates u=t-k, and encode the signed integer k by a
+        natural-number chart index. The open images and actual overlaps
+        have rational box certificates. All coordinate derivatives are
+        those of u -> u+k-l, and the negative diagonal is certified by
+        separating translated boxes in R. There is no global chart.
+        """
+    
+        def offset(label):
+            n = int(label)
+            return QQ(((n+1)//2) * (1 if n % 2 else -1))
+    
+        def chart_box(label, box, effort):
+            lo, hi = box[0]
+            return -1 < lo and hi < 1
+    
+        def overlap_box(left, right, box, effort):
+            lo, hi = box[0]
+            shift = offset(left)-offset(right)
+            return chart_box(left, box, effort) and -1 < lo+shift and hi+shift < 1
+    
+        def derivatives(left, right, coordinates, alpha):
+            k = sum(alpha)
+            return (coordinates[0]+RR(offset(left)-offset(right)) if k == 0
+                    else RR.one() if k == 1 else RR.zero(),)
+    
+        def separate(left, a, right, b, effort):
+            lo, hi = a[0]
+            low, high = b[0]
+            return (hi+offset(left.label()) < low+offset(right.label())
+                    or high+offset(right.label()) < lo+offset(left.label()))
+    
+>       line = SmoothManifolds().from_atlas(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            1, "Line with its integer interval atlas", NN,
+            chart_box=chart_box, overlap_box=overlap_box,
+            derivatives=derivatives, separate=separate)
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage:559: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sage/structure/category_object.pyx:852: in sage.structure.category_object.CategoryObject.__getattr__
+    ???
+sage/structure/category_object.pyx:867: in sage.structure.category_object.CategoryObject.getattr_from_category
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   AttributeError: 'SmoothManifolds_with_category' object has no attribute 'from_atlas'
+
+sage/cpython/getattr.pyx:362: AttributeError
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+=============================== time-gate report ===============================
+session star import took 3.14 s; the measured ceiling is 3 s
+============================== slowest durations ===============================
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+0.00s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+=========================== short test summary info ============================
+FAILED tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+======================= 1 failed, 15 deselected in 8.26s =======================
+error: recipe `test` failed on line 135 with exit code 1

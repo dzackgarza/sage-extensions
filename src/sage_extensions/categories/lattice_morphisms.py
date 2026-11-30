@@ -1605,9 +1605,6 @@ class LatticeIsometryMethods:
             extension = source.Isom(target)._isometry_from_column_matrix(
                 _engine_column_matrix_from_row_action(coisotropic)
             )
-            # The engine solution satisfies the pairing equations with the
-            # partial isometry exactly, so it is a point of the locus by
-            # construction; ``extension in points`` remains the explicit check.
             points = locus.object()
             return points.inclusion()(points._retain_admitted_member(extension))
         for inclusion in (source_inclusion, target_inclusion):
@@ -1744,28 +1741,12 @@ class LatticeIsometryMethods:
             and source.module_rank() == target.module_rank()
             and ring is _owned_integers()
         ):
-            # The lattice frame carried by each base change is the integral
-            # basis itself, so integral membership of the forward map is read
-            # directly from rational coordinates against that frame, and the
-            # same rows feed the unimodular gate: a square integral matrix
-            # has an integral two-sided inverse exactly when its determinant
-            # is +-1, and that inverse's coordinates are what the general
-            # route computes as the second rational preimage.  The whole
-            # per-element factor/preimage machinery of the general route is
-            # thereby answered from one coordinate pass per conversion: the
-            # general route runs one element preimage and one solve per
-            # conversion, and this pass computes the same data once.
-            # The framed matrix of the rational map is read in one engine
-            # call: column s is the coordinate vector of the image of e_s.
             rational_matrix = _engine_matrix(_module_matrix(self))
             if any(not entry.is_integer() for entry in rational_matrix.list()):
                 return None
             coordinates = rational_matrix.change_ring(SageZZ)
             if int(coordinates.determinant()) not in (1, -1):
                 return None
-            # Both factors are raised from their framed matrices; the backward
-            # factor is the integral inverse matrix (columns are the images
-            # of the target generators).
             forward = _morphism_from_engine_matrix(source.module_category().Mor(source, target), coordinates)
             backward = _morphism_from_engine_matrix(
                 source.module_category().Mor(target, source), coordinates.inverse().change_ring(SageZZ)
@@ -1906,9 +1887,6 @@ class LatticeIsometryMethods:
             and other.codomain() is self.codomain()
         ):
             return False
-        # The complete type-(1,1) coordinate tensor determines this linear
-        # map in the selected endpoint framings. Retain that same value used
-        # by hashing instead of reevaluating each generator image per query.
         return other._engine_coordinate_matrix() == self._engine_coordinate_matrix()
 
     def __ne__(self, other) -> bool:
@@ -1956,8 +1934,6 @@ class LatticeIsometryMethods:
 
     def __mul__(self, other):
         if isinstance(other, LatticeIsometryMethods) and other.codomain() is self.domain():
-            # Every composable pair, endomorphism or not, composes as the
-            # product of its endpoint-framed matrices.
             return self.parent().compose(self, other)
         return super().__mul__(other)
 
@@ -1974,16 +1950,6 @@ class LatticeIsometryMethods:
 
         match obj in ModuleSubobjects(self.codomain().base_ring()):
             case True:
-                # The image of a primitive isotropic subobject under an
-                # isometry is again one, and ``primitive_isotropic_subobject``
-                # re-verifies both facts and places the result in the category
-                # that owns the parabolic and reduction methods, which the bare
-                # module image does not.
-                #
-                # The plane's image is therefore computed there and nowhere
-                # else: the images of the plane's basis are carried by this
-                # isometry, one matrix product a vector, and their span is the
-                # image plane.
                 inclusion = obj.inclusion()
                 domain = inclusion.domain()
                 basis = tuple(
@@ -2056,8 +2022,6 @@ class LatticeIsometryMethods:
 
         lattice = self.domain()
         ring = lattice.base_ring()
-        # Sage chooses a sparse exponent dictionary by default for orders
-        # such as 4.  This evaluation iterates consecutive powers of f.
         coefficients = cyclotomic_coeffs(int(order), sparse=False)
 
         def image(label):
@@ -2114,8 +2078,6 @@ class LatticeIsometryMethods:
         if empty is True:
             return None
         if target.module_rank().is_finite() and target.is_definite():
-            # The search runs over the finite group O(L) of a definite lattice over ZZ
-            # (orthogonalGroup_finite); over QQ they form O(V), not finite in rank at least 2.
             assert target.base_ring() is _owned_integers(), (
                 f"cannot find an isometry h: {source} -> {target} with h*{self} = {other}*h: "
                 f"the search runs over the finite orthogonal group of a definite lattice over ZZ, "
@@ -2399,9 +2361,6 @@ def _hermitian_miranda_morrison_image(isometry, action):
             label: sum((int(entry) * image for entry, image in zip(row, classes, strict=True)), form.zero())
             for label, row in zip(form.module_generating_set(), matrix.rows(), strict=True)
         })
-        # The native kernel acts by isometries on the dual-basis classes.
-        # Retain the inverse on that finite module before the form owner's
-        # normalization transports this isometry into its orthogonal group.
         isometry_on_form = _torsion_form_isometry(
             forward, forward.inverse(), quadratic=True,
         )
@@ -3336,7 +3295,6 @@ def _summandwise_isometry(source, target):
                 break
         else:
             return False
-    # W sends the source summand basis to the matched target images.
     source_change = engine_matrix(SageZZ, source_columns).transpose()
     target_change = engine_matrix(SageZZ, target_columns).transpose()
     return target_change * source_change.inverse()
@@ -3365,31 +3323,35 @@ def _definite_isometry_matrix(domain_gram, codomain_gram, sign):
 
     The search depends only on the two immutable Gram matrices, so it is run
     once per pair for every lattice object carrying them.
+
+    Both Grams are divided by their scalar content before the search.  An
+    integral change of basis preserves that content: every entry of
+    ``W~ G W`` is an integral combination of the entries of ``G``, and ``W``
+    is unimodular, so each content divides the other, and isometric forms
+    have equal content.  Unequal contents therefore decide non-isometry.  For
+    equal nonzero content ``c`` the equation
+    ``W~ (codomain/c) W == domain/c`` is ``W~ codomain W == domain`` over
+    ``ZZ``, so the witness of the normalized pair is already the witness of
+    the supplied pair, on the supplied bases.  The division is what lets the
+    search run at all: PARI's ``qfisom`` converts its arguments to machine
+    integers (``t_INT-->long``), so a Gram with a large minimal vector has no
+    decided isometry until its content is removed.
     """
     from sage.quadratic_forms.quadratic_form import QuadraticForm
 
-    # The isometry search runs on LLL-reduced grams: PARI's qfisom
-    # enumerates the vectors of norm up to the maximal diagonal
-    # entry of the form it is given (The PARI Group, *PARI/GP*,
-    # qfisominit), so a search on reduced grams keeps that
-    # enumeration small; the reduction of each gram is PARI's
-    # qflllgram (The PARI Group, *PARI/GP*, qflllgram: the
-    # unimodular transformation matrix T with x*T an LLL-reduced
-    # basis for the gram
-    # G = x~*x).  When the two reduced grams coincide no search is
-    # needed at all: the equation
-    # Ts~ source Ts == Tt~ target Tt solves for the column action
-    # W = Tt Ts^-1, which satisfies W~ target W == source.  When
-    # they differ, the search runs on the reduced grams as well:
-    # the equation
-    # U~ Tt~ target Tt U == Ts~ source Ts solves for the column
-    # action U on the reduced pair, and the conjugation
-    # W = Tt U Ts^-1 carries it back, still satisfying
-    # W~ target W == source.
     from sage.libs.pari import pari
 
-    source_pari = pari(2 * sign * domain_gram)
-    target_pari = pari(2 * sign * codomain_gram)
+    content = domain_gram.gcd()
+    if content != codomain_gram.gcd():
+        return False
+    if content == 0:
+        source_form = domain_gram
+        target_form = codomain_gram
+    else:
+        source_form = (domain_gram / content).change_ring(SageZZ)
+        target_form = (codomain_gram / content).change_ring(SageZZ)
+    source_pari = pari(2 * sign * source_form)
+    target_pari = pari(2 * sign * target_form)
     source_transformation = source_pari.qflllgram()
     target_transformation = target_pari.qflllgram()
     reduced_source = (source_transformation.mattranspose() * source_pari * source_transformation).sage()
@@ -3428,24 +3390,29 @@ def _definite_automorphisms(gram):
     products ``O(B) wr S_k``: generated by each block's ``qfauto``
     generators and, for isometric blocks, the swaps by a ``qfisom``
     witness. When the summands are not decided, or there is one, a single
-    ``qfauto`` call on the whole Gram decides it.
+    ``qfauto`` call on the whole Gram decides it. The single-summand result
+    may retain the original basis; this case reduces the Gram explicitly and
+    conjugates the generators back: ``U^t G U = G_red`` identifies an
+    automorphism ``h`` of ``G_red`` with ``U h U^-1`` of ``G``.
     Generators act on columns in PARI and are transposed to row actions.
     The group depends only on the Gram matrix, so it is computed once per
     Gram for every lattice object carrying it.
     """
     from sage.arith.misc import factorial
 
-    # M^t (c G) M = c G is equivalent to M^t G M = G for c != 0.
-    # Remove the scalar content before PARI converts entries to machine integers.
+    if gram.nrows() == 0:
+        return SageZZ.one(), ()
     gram = (gram / gram.gcd()).change_ring(SageZZ)
     summands = indecomposable_summand_bases(gram)
     if summands is None or len(summands) == 1:
-        order_and_generators = pari(gram).qfauto()
+        change = pari(gram).qflllgram().sage()
+        reduced = change.transpose() * gram * change
+        change_inverse = change.inverse()
+        order_and_generators = pari(reduced).qfauto()
         return SageZZ(order_and_generators[0]), tuple(
-            engine_matrix(SageZZ, generator.sage()).transpose()
+            engine_matrix(SageZZ, change * generator.sage() * change_inverse).transpose()
             for generator in order_and_generators[1]
         )
-    # Column action in the basis adapted to the summands.
     change = engine_matrix(SageZZ, [row for basis in summands for row in basis.rows()]).transpose()
     reduced = change.transpose() * gram * change
     blocks = []
@@ -3571,16 +3538,15 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def _morphism_from_images(self, images):
         if isinstance(images, LatticeIsometryMethods):
-            if images.domain() is not self.domain() or images.codomain() is not self.codomain():
-                raise ValueError(
-                    f"the isometry {images} goes from {images.domain()} to {images.codomain()}, so it is not an isometry from {self.domain()} to {self.codomain()}"
-                )
-            if images.parent() is self:
+            same_lattices = (
+                images.domain() is self.domain() and images.codomain() is self.codomain()
+            )
+            if same_lattices and images.parent() is self:
                 return images
-            _refuse_foreign_arrow(self, images, "use the functor between the source and target categories")
+            if same_lattices:
+                _refuse_foreign_arrow(self, images, "use the functor between the source and target categories")
+            images = self._generator_images_of_an_equal_copy(images)
         if isinstance(images, (Map, CategoricalArrow)):
-            # A module isomorphism or automorphism, a lattice endomorphism or a
-            # set map: almost none is an isometry (``CON-17``).
             _refuse_foreign_arrow(
                 self, images, "an isometry is given by its generator images, a function on elements or a "
                 "matrix; the scalar extension of an isometry is its base_change"
@@ -3588,6 +3554,52 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if isinstance(images, dict):
             images = _labelled_generator_images(self.domain(), images)
         return self.element_class(self, images)
+
+    def _generator_images_of_an_equal_copy(self, isometry):
+        r"""Read an isometry of an equal copy of this arrow's lattices as generator images here.
+
+        Two lattices with the same Gram matrix have the same coordinates for the same
+        vector, so an isometry written in one names the same isometry of the other: its
+        images of the framing's generators, read coordinate-wise, are the generator images
+        this arrow is posed by.  That is the reading a caller of
+        :meth:`discriminant_representation` is promised --- an isometry of ``L``, its
+        matrix, or a form-preserving morphism of an equal copy --- and the reading
+        ``IsotropicVectorReductionImage._coerced`` performs for a single vector.
+
+        The equality of the Gram matrices is what makes the reading an isometry rather
+        than a guess, and it is checked here: an isometry of a lattice with a different
+        Gram matrix has coordinates that are not this lattice's, and is refused.
+        """
+        domain = self.domain()
+        codomain = self.codomain()
+        for lattice, other in (
+            (domain, isometry.domain()),
+            (codomain, isometry.codomain()),
+        ):
+            if other is lattice:
+                continue
+            if other.gram_tensor() != lattice.gram_tensor():
+                raise ValueError(
+                    f"the isometry {isometry} goes from {isometry.domain()} to "
+                    f"{isometry.codomain()}, and {other} has a different Gram matrix from "
+                    f"{lattice}: its coordinates are not an isometry of {lattice}, so it is "
+                    f"not an isometry from {domain} to {codomain}"
+                )
+        source_labels = tuple(isometry.domain().module_generating_set())
+        labels = tuple(domain.module_generating_set())
+        if len(source_labels) != len(labels):
+            raise ValueError(
+                f"the isometry {isometry} is written over {len(source_labels)} generators of "
+                f"{isometry.domain()}, and {domain} has {len(labels)}: their coordinates do "
+                f"not correspond"
+            )
+        images = {}
+        for source_label, label in zip(source_labels, labels, strict=True):
+            image = isometry(isometry.domain().module_generator(source_label))
+            images[domain.module_generator(label)] = codomain(
+                [int(entry) for entry in image.to_vector()]
+            )
+        return images
 
     def super_categories(self):
         packet = self.base_category().category_packet()
@@ -3703,12 +3715,94 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         codomain = self.codomain()
         return self.acting_group()(lambda label: target(source.lift(codomain.module_generator(label))))
 
+    @cached_method
+    def discriminant_image_reflection_lifts(self, fixed_vector=None):
+        r"""Exhibit integral reflection lifts of an entire certified finite image.
+
+        For an integral lattice of the form ``L=B(2)`` with ``B`` unimodular
+        of odd rank and both signature indices at least two, use the
+        square-four reflection vectors among the selected generators and
+        their pairwise sums and differences. Every such reflection is
+        integral: the pairing takes values in 2 ZZ, so 2 b(x,r)/b(r,r)
+        is integral. The reflection constructor checks this admission.
+
+        With no fixed vector the upper bound is O(A_L). With a primitive
+        isotropic vector v it is the setwise stabilizer of {c,-c}, where
+        c=[v/div(v)]. Retain only reflections orthogonal to v in that
+        case; they fix v integrally. Their image is therefore contained
+        in the actual unoriented line stabilizer image, which is contained
+        in the upper bound by equivariance. Equality of the generated
+        subgroup with the upper bound certifies the entire required image.
+        No complement-extension or finite-image surjectivity is assumed.
+
+        Return the integral lifts as an owned finite ordered set if
+        equality is attained, and None otherwise. The latter leaves the
+        original full integral construction in charge. This certificate
+        is about the discriminant image, never generation of O(L) or
+        its joint sign image.
+        """
+        from itertools import chain, combinations
+        from sage.libs.gap.libgap import libgap
+        from sage_extensions.categories.group.groups import _element_to_engine, _gap_model
+
+        lattice = self.domain()
+        if (self.codomain() is not lattice or self is not lattice.O()
+                or lattice.base_ring() is not _owned_integers()):
+            return None
+        rank = int(lattice.module_rank())
+        if (rank % 2 != 1 or lattice.form_content() != 2
+                or abs(lattice.determinant()) != 2 ** rank):
+            return None
+        signature = lattice.signature_pair()
+        if min(int(signature.first()), int(signature.second())) < 2:
+            return None
+        orthogonal = lattice.discriminant_group().O()
+        engine = _gap_model(orthogonal)
+        if fixed_vector is None:
+            upper = engine
+        else:
+            assert fixed_vector.parent() is lattice
+            assert fixed_vector.is_primitive() is True and fixed_vector.q() == 0
+            c = lattice.divided_discriminant_class(fixed_vector)
+            datum = libgap.Set([orthogonal._engine_abelian_element(c),
+                                orthogonal._engine_abelian_element(-c)])
+            upper = libgap.Stabilizer(engine, datum, libgap.OnSets)
+        generated = libgap.TrivialSubgroup(engine)
+        if generated == upper:
+            return finite_ordered_set((self.one(),))
+        basis = tuple(lattice.module_generators())
+        lifts = []
+        for root in chain(basis,
+                          (a + b for a, b in combinations(basis, 2)),
+                          (a - b for a, b in combinations(basis, 2))):
+            if abs(root.q()) != 4 or (fixed_vector is not None
+                                     and lattice.b(root, fixed_vector) != 0):
+                continue
+            reflection = lattice.reflection(root)
+            image = _element_to_engine(orthogonal, reflection.discriminant_morphism())
+            assert image in upper
+            if image in generated:
+                continue
+            lifts.append(reflection)
+            generated = libgap.ClosureGroup(generated, image)
+            if generated == upper:
+                return finite_ordered_set(tuple(lifts))
+        return None
+
+    @cached_method
+    def discriminant_image_lifts(self):
+        r"""Integral isometries generating the exact discriminant image, not necessarily O(L)."""
+        certified = self.discriminant_image_reflection_lifts()
+        if certified is not None:
+            return certified
+        return finite_ordered_set(tuple(self.group_generators()))
+
     def discriminant_image(self):
-        r"""Return the subgroup of ``O(A_L)`` generated by the known ``O(L)`` generators."""
+        r"""Return the subgroup of O(A_L) that is the actual image of O(L)."""
         if self.domain() is not self.codomain():
             raise ValueError(f"the isometries {self.domain()} -> {self.codomain()} form no group, so they have no image in the orthogonal group of a discriminant form")
-        generating_subgroup = self.subgroup(tuple(self.group_generators()))
-        return generating_subgroup.image_under(self.discriminant_representation())
+        target = self.domain().discriminant_group().O()
+        return target.subgroup(tuple(g.discriminant_morphism() for g in self.discriminant_image_lifts()))
 
     def discriminant_lift(self, automorphism):
         r"""Return ``g in O(L)`` inducing ``automorphism`` on ``A_L``, or ``None``.
@@ -3741,7 +3835,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         lattice = self.domain()
         target = lattice.discriminant_group().orthogonal_group()
         automorphism = target(automorphism)
-        generators = tuple(self.group_generators())
+        generators = tuple(self.discriminant_image_lifts())
         section = self._discriminant_word_section()
         probe = _element_to_engine(target, automorphism)
         if probe not in section.gap_group:
@@ -3765,7 +3859,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         r"""The generated discriminant image of ``O(L)`` with its word section.
 
         The section's factorization answers words in the positions of this
-        group's selected group generators; retaining it avoids recomputing
+        group's selected exact discriminant-image lifts; retaining it avoids recomputing
         the stabilizer chain of the image subgroup on every lift.
         """
         from sage_extensions.categories.group.groups import (
@@ -3778,7 +3872,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         target = lattice.discriminant_group().orthogonal_group()
         images = [
             _element_to_engine(target, generator.discriminant_morphism())
-            for generator in self.group_generators()
+            for generator in self.discriminant_image_lifts()
         ]
         return _GapWordSection(images, parent=_gap_model(target))
 
@@ -4018,7 +4112,11 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         This is the form the lattice database can store: the Schreier family
         of the orbit has ``|S| * |orbit|`` members, and a card row needs a
-        generating set of ``P``'s preimage part, not that family.
+        generating set of ``P``'s preimage part, not that family.  The family is
+        therefore read one member at a time, in its own order
+        (``_discriminant_point_stabilizer_members``): realizing it in order to
+        select from it would cost ``|S| * |orbit|`` group elements whether or not
+        the selection reaches them.
         """
         from sage.libs.gap.libgap import libgap
         from sage_extensions.categories.group.groups import _element_to_engine, _gap_model
@@ -4027,8 +4125,8 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         form = self.domain().discriminant_group()
         orthogonal = form.orthogonal_group()
         point = frozenset(point)
-        orbit = self.discriminant_point_orbit(point)
-        orbit_size = int(orbit.cardinality())
+        orbit_points, orbit_words, augmentation = self._discriminant_point_orbit_and_section(point)
+        orbit_size = int(len(orbit_points))
         order = int(orthogonal.cardinality())
         if order % orbit_size != 0:
             raise ArithmeticError(
@@ -4038,14 +4136,17 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             )
         target_order = order // orbit_size
         preimage = self.discriminant_point_stabilizer(point)
-        family = preimage.group_generators()
         image_of = preimage.preimage_morphism()
         ambient = _gap_model(orthogonal)
+        one = self.one()
         selected = []
         images = []
         subgroup = None
-        for label in range(int(family.cardinality())):
-            candidate = family.value(label)
+        for candidate in self._discriminant_point_stabilizer_members(
+            preimage, orbit_points, orbit_words, augmentation
+        ):
+            if candidate == one:
+                continue
             image = _element_to_engine(orthogonal, image_of(candidate))
             if subgroup is not None and image in subgroup:
                 continue
@@ -4110,10 +4211,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         by_identity = {
             id(isometry): permutation for isometry, permutation in zip(generators, permutations)
         }
-        # The table is keyed by object identity, so the elements in it must stay
-        # alive: an id is reused once its object is collected, and a reused id
-        # would hand this action a different element's permutation --- which
-        # silently shrinks the orbit.  ``retained`` is that ownership.
         retained = list(generators)
 
         def action(element, point):
@@ -4127,6 +4224,59 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             )
 
         return action
+
+    def _discriminant_point_orbit_and_section(self, point):
+        r"""Return the orbit of ``point``, one transversal word per point, and the free cover.
+
+        ``point`` is a finite set of classes of ``A_L``, and the walk is the group
+        layer's one orbit search (``FiniteGSets._orbit_words``) in the ``F_2``
+        model's action (:meth:`_discriminant_class_action`).  It records each
+        reached point's word in the selected free cover and, without a transition
+        table, nothing else.
+
+        The table is what this leaves out, and it is the expensive part: one
+        entry per (point, letter) pair, ``342 * 67 456 = 2.3e7`` of them on
+        ``T_{Co}``.  A caller that reads a prefix of the Schreier family needs the
+        points and their words; a letter's image at a point is evaluated when a
+        member asks for it (:meth:`_discriminant_point_stabilizer_members`).
+        """
+        from sage_extensions.categories.group.g_sets import FiniteGSets
+
+        augmentation = self.selected_group_resolution().augmentation()
+        points, words = FiniteGSets(self)._orbit_words(
+            (point,), self._discriminant_class_action(), augmentation
+        )
+        return tuple(points), tuple(words), augmentation
+
+    def _discriminant_point_stabilizer_members(
+        self, preimage, orbit_points, orbit_words, augmentation
+    ):
+        r"""Yield the members of the Schreier family that presents ``preimage``, in its order.
+
+        ``preimage`` is ``rho_L^{-1}(H)`` for ``H`` the stabilizer of a finite set
+        of classes of ``A_L``, ``orbit_points`` and ``orbit_words`` its orbit and
+        the transversal ``p |-> t_p`` of each point
+        (:meth:`_discriminant_point_orbit_and_section`), and the family presenting
+        it is the Schreier family ``t_(s.p)^-1 s t_p`` of that orbit.
+
+        The order is the family's: orbit position outer, the free cover's letters
+        inner.  Each member evaluates one action -- ``s.p``, which the section
+        word is then read at -- so a consumer that selects a subfamily pays only
+        for the members it reaches.  Trivial members, the pairs whose word first
+        reaches their point, are yielded too: the selection skips them by their
+        image.
+        """
+        free = augmentation.domain()
+        letter_words = tuple(free.group_generators())
+        letters = tuple(augmentation(letter) for letter in letter_words)
+        action = self._discriminant_class_action()
+        word_of = dict(zip(orbit_points, orbit_words))
+        for position, current in enumerate(orbit_points):
+            for letter_word, letter in zip(letter_words, letters):
+                moved = action(letter, current)
+                yield augmentation(
+                    (~word_of[moved]) * letter_word * orbit_words[position]
+                )
 
     def _discriminant_point_stabilizer_morphism(self, preimage, point):
         r"""The Schreier generating morphism of ``rho_L^{-1}(H)`` as the stabilizer of ``point``.
@@ -4536,6 +4686,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         of a definite lattice of finite rank over ``ZZ``
         (``orthogonalGroup_finite``); its matrices act on row vectors, hence
         are transposed when converted to this Mor's column-image convention.
+        At rank zero the empty basis determines a unique automorphism. Represent
+        this trivial group privately by the one-dimensional identity matrix;
+        the engine crossing below identifies it with the unique isometry of
+        the zero lattice, not with a rank-one lattice isometry.
         In integral or rational rank one, exact roots of the defining isometry equation
         supply the finite matrix group. In higher rational rank, clearing
         denominators presents only the integral span of the chosen basis,
@@ -4544,16 +4698,13 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         lattice = self.domain()
         if lattice is not self.codomain():
             raise ValueError(f"the isometries {lattice} -> {self.codomain()} are not an orthogonal group O(L): domain and codomain are different lattices")
+        if lattice.module_rank() == 0:
+            return MatrixGroup((identity_matrix(SageZZ, 1),)).subgroup(())
         if (
             lattice.base_ring() in (_owned_integers(), _owned_rationals())
             and lattice.module_rank() == 1
             and lattice.is_definite()
         ):
-            # BilinModuleCat.orthogonalSubgroup in
-            # LeanCategories/Modules/Bilinear/Valued/OrthogonalGroup.lean
-            # requires b(gx, gy)=b(x,y). In one coordinate its defining
-            # equation is a*u^2=a. Sage's exact polynomial roots supply all
-            # solutions in the base ring; GAP retains their generated matrix group.
             from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 
             ring = _engine_ring(lattice.base_ring())
@@ -4569,12 +4720,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         signature = lattice.signature_pair()
         if signature.first() == lattice.base_ring().zero() and signature.second() != lattice.base_ring().zero():
             gram = -gram
-        # Sage IntegralLattice.orthogonal_group uses this same PARI qfauto
-        # computation and transposes its column-action generators. Retain
-        # PARI's full order as well as the generators in the private engine.
-        # https://doc.sagemath.org/html/en/reference/modules/sage/modules/free_quadratic_module_integer_symmetric.html
-        # One PARI qfauto call returns |O(L)| and generators acting on
-        # columns (PARI 2.17 manual, qfauto); transpose them to row actions.
         gram.set_immutable()
         order, generators = _definite_automorphisms(gram)
         engine = IntegralLattice(gram).orthogonal_group(gens=list(generators), is_finite=True)
@@ -4584,7 +4729,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     def _from_engine(self, _engine_element):
         r"""Transport one backend row-action isometry to a live automorphism."""
         engine = self._engine_group()
-        return self._from_backend_row_action(engine(_engine_element).matrix())
+        return self._from_subgroup_engine(engine(_engine_element))
 
     def _from_backend_row_action(self, row_action_matrix):
         r"""Cross a private row-action matrix into this live isometry Mor."""
@@ -4614,9 +4759,17 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             raise ValueError(f"{automorphism} has no matrix in {self}: it lies in {element_parent(automorphism)}")
         return _engine_row_action_matrix(automorphism)
 
+    def _engine_action_matrix(self, automorphism):
+        r"""Encode an owned isometry in the selected private matrix group."""
+        row_action = self._row_action_matrix(automorphism)
+        if self.domain().module_rank() == 0:
+            assert row_action.nrows() == row_action.ncols() == 0
+            return identity_matrix(SageZZ, 1)
+        return row_action
+
     def _to_engine(self, automorphism):
         r"""Transport one live automorphism to the full private engine."""
-        return self._engine_group()(self._row_action_matrix(automorphism))
+        return self._engine_group()(self._engine_action_matrix(automorphism))
 
     def _engine_subgroup_from_generators(self, generators):
         r"""Build only the matrix group generated by the selected isometries.
@@ -4626,8 +4779,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         computation can generate their represented subgroup even when Sage has
         no engine for all of ``O(L)``.
         """
-        matrices = tuple(self._row_action_matrix(generator) for generator in generators)
+        matrices = tuple(self._engine_action_matrix(generator) for generator in generators)
         lattice = self.domain()
+        if lattice.module_rank() == 0:
+            return self._engine_group().subgroup(())
         if lattice.base_ring() is _owned_integers() and lattice.is_definite():
             from sage_extensions.categories.group.groups import _engine_generated_subgroup
 
@@ -4642,14 +4797,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def _to_subgroup_engine(self, automorphism, engine_subgroup):
         r"""Cross a live isometry directly into a generated matrix subgroup."""
-        return engine_subgroup(self._row_action_matrix(automorphism))
+        return engine_subgroup(self._engine_action_matrix(automorphism))
 
     def _engine_subgroup_contains(self, automorphism, engine_subgroup):
-        matrix = self._row_action_matrix(automorphism)
-        # The selected generator and its inverse are members by the
-        # definition of generated subgroup, independently of whether Sage's
-        # matrix-group membership algorithm decides an infinite subgroup.
-        # Orbit-span closure needs precisely these two directions.
+        matrix = self._engine_action_matrix(automorphism)
         if any(matrix == generator.matrix() or matrix == generator.matrix().inverse()
                for generator in engine_subgroup.gens()):
             return True
@@ -4657,7 +4808,13 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def _from_subgroup_engine(self, engine_element):
         r"""Raise an element of a generated matrix subgroup to a live isometry."""
-        return self._from_backend_row_action(engine_element.matrix())
+        row_action = engine_element.matrix()
+        if self.domain().module_rank() == 0:
+            assert row_action == identity_matrix(SageZZ, 1), (
+                "the private group of the zero lattice contains only the identity"
+            )
+            return self.identity()
+        return self._from_backend_row_action(row_action)
 
     @cached_method
     def _computed_group_generators(self):
@@ -4672,16 +4829,17 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         exact isometry-equation roots in the same engine boundary; other
         definite base-ring regimes reach the stated frontier. For a split nondegenerate binary
         lattice, the complete finite group is read from its two finite square
-        fibres. For every other indefinite ``L``, ``sage_indefinite_port``
-        computes generators. All answers are untrusted
-        engine output: each computed isometry is constructed through ``O(L)``
-        into an element of ``O(L)``, and the family becomes one finite ordered
-        set of ``O(L)``.
+        fibres. For an indefinite ``L`` whose edgewalk completes a fundamental
+        chamber, the wall reflections and chamber symmetries generate ``O(L)``
+        (Vinberg's normalizer theorem; Belolipetsky, arXiv:1506.03111v4,
+        Lemma 2.3, printed p. 7). Every other indefinite ``L`` keeps
+        ``sage_indefinite_port``'s computation, whose generating claim remains
+        untrusted engine output. In every case each computed isometry is
+        constructed through ``O(L)`` into an element of ``O(L)``, and the
+        family becomes one finite ordered set of ``O(L)``.
         """
         lattice = self.domain()
         if lattice.module_rank() == 0:
-            # O(0) is trivial, generated by the empty family (TRAPS.md: Sage's
-            # GroupOfIsometries cannot be formed on an empty generating family).
             generators = ()
         elif (
             lattice.base_ring() is _owned_integers()
@@ -4702,16 +4860,19 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 f"integral lattices over ZZ, but {lattice} is over "
                 f"{lattice.base_ring()}"
             )
-            from sage_extensions.categories.lattices import Lattices
-            from sage_indefinite_port.indefinite.marked_lattices import (
-                automorphism_group_generators,
-            )
+            chamber = lattice_engines._edgewalk_orthogonal_group_generators(lattice)
+            if chamber is not None:
+                generators = tuple(self(generator) for generator in chamber)
+            else:
+                from sage_extensions.categories.lattices import Lattices
+                from sage_indefinite_port.indefinite.marked_lattices import (
+                    automorphism_group_generators,
+                )
 
-            category = Lattices(lattice.base_ring())
-            generators = tuple(
-                self(generator)
-                for generator in automorphism_group_generators(category, lattice)
-            )
+                category = Lattices(lattice.base_ring())
+                with lattice_engines._pinned_source_randomness(lattice):
+                    computed = tuple(automorphism_group_generators(category, lattice))
+                generators = tuple(self(generator) for generator in computed)
         positions = Sets.Δ[len(generators) - 1]
         return FiniteOrderedSets().from_indexed(
             positions,
@@ -4736,7 +4897,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         A definite lattice has finite ``O(L)`` and uses Sage's exact finite
         group.  For higher-real-index integral lattices of rational Witt index
-        zero or one (#40), the indefinite port supplies a fair exhaustive
+        zero or one, the indefinite port supplies a fair exhaustive
         enumeration by integral coordinate height. Every returned isometry is
         an element of *this* owned orthogonal group, and each element occurs
         after finitely many predecessors. It is an infinite, lazy enumeration,
@@ -4819,11 +4980,13 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         The apex stabilizer is read from the category only where it is the
         answer: for definite ``L`` over ``ZZ`` it is a subgroup of the finite
         ``O(L)`` and :meth:`_marking_stabilizer_generators` reduces it.  For
-        indefinite ``L`` the generators are the marked-diagram decision's own
-        (``sage-indefinite-port``), and the apex stabilizer is discarded, so it
-        is not constructed: forming it costs a pointwise stabilizer of the
-        pointed marking's arrow, and an indefinite lattice has no finite
-        ``O(L)`` to list that stabilizer in.
+        indefinite ``L`` the apex stabilizer is discarded and the generators are
+        the marked-diagram decision's: the lattice category constructs them
+        itself for a primitive isotropic vector
+        (:meth:`...Lattices._pointed_vector_stabilizer_generators`) and for a
+        primitive isotropic line or plane, and hands every other marking -- a
+        non-isotropic vector, a sublattice of higher rank, another base ring --
+        to ``sage-indefinite-port``.
         """
         lattice = self.domain()
         element = element if element_parent(element) is lattice else lattice(element)
@@ -4863,8 +5026,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             print(f"[se-stage] _marked_automorphism_generators start t={_time.monotonic():.1f}", flush=True)
         _t = _time.monotonic()
         result = lattice.lattice_category()._marked_automorphism_generators(category, marked)
-        # Materialize the returned family once, so the debug count below
-        # never consumes a one-shot iterator ahead of the real consumer.
         counted = list(result)
         if _os.environ.get("SE_DEBUG_STAGES"):
             print(f"[se-stage] _marked_automorphism_generators done in {_time.monotonic()-_t:.1f}s: {len(counted)} gens", flush=True)
@@ -4957,9 +5118,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                     if arrow.domain().module_rank() == 1:
                         images = tuple(arrow(point) for point in arrow.domain().module_generators())
                         if len(images) == 1 and images[0].is_primitive() and images[0].q() == lattice.base_ring().zero():
-                            # The existing Eichler certificate computes the image of
-                            # the setwise line stabilizer, including its sign factor.
-                            # A coslice fixes its source generator and cannot use it.
                             line_image = quotient.isotropic_line_stabilizer_image(lattice.subobject_on(images))
                             if line_image == "NOSPLIT":
                                 return finite_ordered_set((marked,))
@@ -4986,7 +5144,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             and subgroup.supergroup() is self
             and subgroup.preimage_morphism().codomain().is_finite() is True
         ):
-            # H \\ G / P = K \\ F / rho(P), using the finite image F of rho.
             representation = subgroup.preimage_morphism()
             image = representation.codomain()
             stabilizer_image = image.subgroup(tuple(
@@ -5026,6 +5183,39 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         representation = self.Mor(general_linear)(reduce).image_factorization()[0]
         assert representation.codomain().is_finite() is True, f"the image of {self} in Aut(L/{modulus}L) is finite"
         return representation
+
+    def joint_arithmetic_representation(self, *, determinant=False, real_spinor=False,
+                                        field_spinor=False, positive_cone=False,
+                                        field_map=None, form_multiplier=None,
+                                        level_modulus=None, ambient_generators=None):
+        r"""The *actual* finite image of the joint orthogonal arithmetic characters.
+
+        Return an owned group morphism ``G ->> F``, where ``G`` is this
+        ``O(L)`` or the subgroup generated by ``ambient_generators``. The
+        target is the genuine image of the simultaneous discriminant,
+        determinant, normalized real spinor, selected field-spinor square
+        class, positive-cone (signature (1,n) only) and level reduction
+        maps. It is **not** the independent product of their target groups.
+
+        Every subgroup of ``F`` therefore has its exact integral preimage,
+        kernel, image section, relative index and complete Schreier
+        generators through the existing owned-group operations. Finite
+        marked orbit splitting and transporter consumers use this same
+        morphism; they never work with raw residue matrices or a surrogate
+        subgroup of the full symmetric group on the image keys.
+
+        The indefinite arithmetic computation lives at the port owner;
+        this method is the public orthogonal-group entry point and returns
+        only a preamble group morphism.
+        """
+        from sage_indefinite_port.indefinite.recursive import EichlerRecursion
+
+        return EichlerRecursion().joint_discriminant_character_representation(
+            self.lattice(), determinant=determinant, real_spinor=real_spinor,
+            field_spinor=field_spinor, positive_cone=positive_cone,
+            field_map=field_map, form_multiplier=form_multiplier,
+            level_modulus=level_modulus, ambient_generators=ambient_generators,
+        )
 
     def congruence_preimage(self, modulus, target=None):
         r"""Return the preimage in ``O(L)`` of a subgroup of the actual image in ``Aut(L/mL)``.
@@ -5542,14 +5732,8 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             modules = domain.module_category()
             matrices = MatrixSpaces(ring)
             if modules.Mor(domain, middle) in matrices and modules.Mor(middle, codomain) in matrices:
-                # In the actual endpoint framings, second after first has
-                # column matrix B*A. The module owner's existing adapters
-                # retain those framings and immediately raise the product.
                 product = _engine_matrix(second.module_morphism()) * _engine_matrix(first.module_morphism())
                 linear = _morphism_from_engine_matrix(modules.Mor(domain, codomain), product)
-                # The two supplied isometries establish form preservation.
-                # Retain their linear composite as this owner's constructor
-                # datum, including its selected module realization.
                 parent = domain.Isom(codomain)
                 return parent.element_class(parent, linear)
         return first.domain().Isom(second.codomain())(lambda label: second(first(first.domain().module_generator(label))))
@@ -5590,8 +5774,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         from sage_extensions.categories.modules.pure.modules import _linear_arrow_from_engine_matrix
         from sage_extensions.categories.rings.ring_foundation import _linear_algebra_ring
 
-        # Columns are generator images of a free module, so their linear
-        # extensions are linear: no relation is checked.
         def framed(mor, matrix):
             snapshot = matrix.change_ring(_linear_algebra_ring(mor.base_ring()))
             snapshot.set_immutable()
@@ -5715,8 +5897,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                     return (True, None)
                 return (False, "equivalent in the cycle classification of binary forms [CS99, Ch. 15, §3.3]")
             case True, _:
-                # Cardinality parents are not scalar elements of the base ring;
-                # coerce their finite integer value before entering the fraction field.
                 order = int(domain.orthogonal_group().cardinality())
                 if domain.genus().mass() * domain.base_ring().fraction_field()(order) == 1:
                     return (False, "a genus of mass 1/|O(L)| is one class [Conway--Sloane, Low-dimensional lattices IV, eq. (1)]")
@@ -5822,17 +6002,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             return None
         if int(domain.module_rank()) != int(codomain.module_rank()):
             return None
-        # The route serves indefinite pairs; a definite pair (one signature
-        # part zero) is the definite route's, and the port only receives
-        # what no route of this library decided.
         signature = domain.signature_pair()
         if signature.first() == 0 or signature.second() == 0:
             return None
 
-        # The represented U + U + K decompositions, with the two hyperbolic
-        # planes first and the even unimodular definite complement last.
-        # A lattice not constructed as a biproduct has no represented
-        # decomposition, so the pair is outside this route's scope.
         from sage_extensions.categories.modules.pure.modules import BiproductModules
 
         if domain not in BiproductModules(domain.base_ring()) or codomain not in BiproductModules(codomain.base_ring()):
@@ -5858,10 +6031,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if int(domain_complement.module_rank()) != int(codomain_complement.module_rank()):
             return None
 
-        # The E8(-1)^2 side: its complement splits as two rank-8 unimodular
-        # even definite factors.  The route constructs from that side
-        # towards the other; when the codomain is that side, the constructed
-        # column matrix is inverted for the forward witness.
         def _splits_as_two_e8_sums(complement):
             try:
                 factors = (complement.biproduct_factor(0), complement.biproduct_factor(1))
@@ -5888,15 +6057,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         target_gram = _engine_component_matrix(target.gram_tensor()).change_ring(SageZZ)
         rank = int(source.module_rank())
         gram8 = source_gram.matrix_from_rows_and_columns(range(4, 12), range(4, 12))
-        # The complement K of the source's own 2U-splitting: the neighbour is
-        # constructed on K's Gram matrix, and the E8(-1) summand shells live
-        # in it.
         complement_gram = source_gram.matrix_from_rows_and_columns(range(4, rank), range(4, rank))
         target_complement_gram = target_gram.matrix_from_rows_and_columns(range(4, rank), range(4, rank))
         target_order = QuadraticForm(SageZZ, -target_complement_gram).number_of_automorphisms()
 
-        # The neighbour search: the diagonal w = v + v over the norm-(-4),
-        # divisibility-one shell of one E8(-1) summand, in the shell's order.
         shell = QuadraticForm(SageZZ, -gram8).short_vector_list_up_to_length(4)[2]
         chosen = None
         for coordinates in shell:
@@ -5922,14 +6086,11 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             return None
         w, coefficient = chosen
 
-        # The isotropic vector u = 2f + w + ce in the first U + K; its
-        # divisibility and isotropy are decided by computation.
         u = engine_vector(SageZZ, [coefficient, 2, 0, 0] + list(w))
         pairings = source_gram * u
         if int(pairings * u) != 0 or gcd(*(int(entry) for entry in pairings)) != 1:
             return None
 
-        # z with u.z = 1, isotropic, from the Smith form of the pairing row.
         system = engine_matrix(SageZZ, [list(pairings)])
         _, _, V = system.smith_form()
         z0 = V.column(0)
@@ -5944,8 +6105,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if int(z * source_gram * u) != 1 or int(z * source_gram * z) != 0:
             return None
 
-        # M1 = u^perp cap z^perp within the first U + K: the second plane's
-        # coordinates are pinned to zero by the last two selector rows.
         conditions = engine_matrix(
             SageZZ,
             [
@@ -5960,8 +6119,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             return None
         member_gram = member * source_gram * member.transpose()
 
-        # The definite isometry M1 -> the target complement, by the
-        # library's own exact route; its row matrix is verified exactly.
         member_lattice = Lattices(SageZZ)([list(row) for row in member_gram])
         target_lattice = Lattices(SageZZ)([list(row) for row in target_complement_gram])
         witness = member_lattice.Isom(target_lattice).an_element()
@@ -5973,8 +6130,6 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if definite * target_complement_gram * definite.transpose() != member_gram:
             return None
 
-        # The new basis (u, z, M1, e_b, f_b) of the source and the images
-        # (e_a', f_a', T16, e_b', f_b'); the change of basis is unimodular.
         new_basis = [list(u), list(z)] + [list(row) for row in member.rows()]
         new_basis += [[0, 0, 1, 0] + [0] * (rank - 4), [0, 0, 0, 1] + [0] * (rank - 4)]
         change = engine_matrix(SageZZ, [list(column) for column in zip(*new_basis)])

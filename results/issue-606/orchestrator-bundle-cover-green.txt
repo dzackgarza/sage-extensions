@@ -1,0 +1,38 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 1.45 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 14 items / 12 deselected / 2 selected
+Running 2 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point, tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point PASSED [ 50%]
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+  /sage/.venv/lib/python3.14/site-packages/sage/manifolds/chart.py:2309: DeprecationWarning: Chart.add_restrictions is deprecated; provide the restrictions at the time of creating the chart
+  See https://github.com/sagemath/sage/issues/32102 for details.
+    super().add_restrictions(restrictions)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+11.92s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+4.51s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+================ 2 passed, 12 deselected, 4 warnings in 19.77s =================

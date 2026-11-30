@@ -1,0 +1,300 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 2.30 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 14 items / 12 deselected / 2 selected
+Running 2 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point, tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point FAILED [ 50%]
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover FAILED [100%]
+
+=================================== FAILURES ===================================
+__________ test_a_section_reads_a_proved_open_cover_at_an_exact_point __________
+
+    def test_a_section_reads_a_proved_open_cover_at_an_exact_point():
+        r"""On V and W the vector (xy,1) is the global field xy d/dx+d/dy.
+    
+        At the Cauchy-presented point (a,1/a) both components are one.
+        Differentiating the global function x along the section gives one,
+        regardless of the chart in which its components were stated.
+        """
+        plane, home, first, second, point = _asymptotic_chart_cover("section on an asymptotic cover")
+        sections = plane.tangent_bundle().sections()
+        field = sections.section({
+            "V": (first.coordinate(0)*first.coordinate(1), first.function_ring().one()),
+            "W": (second.coordinate(0)*second.coordinate(1), second.function_ring().one()),
+        })
+>       coefficient, other = field.components_at(point, "U")
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage:453: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = a section of rank-2 smooth real vector bundle on 2-dimensional smooth manifold section on an asymptotic cover
+point = Point (Limit of Generic morphism:
+  From: NN = {0, 1, 2, ...}
+  To:   Fraction Field of Integer Ring, Limit of Generic...
+  To:   Fraction Field of Integer Ring) in the chart U of 2-dimensional smooth manifold section on an asymptotic cover
+frame_label = 'U'
+
+    def components_at(self, point, frame_label=None):
+        r"""Fibre coordinates at a point, in the requested coordinate frame.
+    
+        Select an actual local domain before evaluating a coefficient.
+        Fibre transitions are evaluated at the image point, with no
+        differential of the pullback map (Tu, Proposition 20.7).
+        """
+        manifold = self.parent().base_manifold()
+        point = manifold(point)
+        if (self._jet_evaluation is not None or self._local_cover is not None
+                or getattr(_engine_manifold_chart(point.chart()).domain().manifold(),
+                           "_owned_coordinate_data", False)):
+            bundle = self.parent().vector_bundle()
+            root, _image, _jets = _bundle_image_germ(bundle, point.chart(), point, 0)
+            frame = root if frame_label is None else root.manifold().atlas()[frame_label]
+            return finite_family(tuple(jet.value() for jet in
+                _section_jets(self, point.chart(), point, 0, frame)),
+                name="Fibre coordinates of a smooth section")
+        if self._section_evaluation is not None:
+            return self._section_evaluation(point, frame_label)
+        bundle = self.parent().vector_bundle()
+        image = point
+        while bundle.is_pullback():
+            image = bundle.mapping()(image)
+            bundle = bundle.underlying_bundle()
+        target_label = image.chart().label() if frame_label is None else frame_label
+        source_label = point.chart().label()
+        field = manifold.coordinate_field()
+        for key, component in self._components.items():
+            source = self._component_charts[key]
+            changes = (None,) if source.label() == source_label else tuple(
+                manifold.coordinate_changes(source_label, source.label()).values()
+            )
+            for change in changes:
+                if change is None:
+                    local_point = point
+                else:
+                    if not all(ask(c(point) != field.zero()) is True for c in change.source_overlap()):
+                        continue
+                    local_point = manifold.point(tuple(c(point) for c in change.forward_expressions()), source.label())
+                if not all(ask(c(local_point) != field.zero()) is True for c in self._component_domains[key]):
+                    continue
+                values = tuple(entry(local_point) for entry in component)
+                frame = self._component_frames[key]
+                if frame.label() == target_label:
+                    return finite_family(values, name="Fibre coordinates of a smooth section")
+                frame_points = []
+                if bundle is self.parent().vector_bundle() and frame is source:
+                    frame_points.append(local_point)
+                elif image.chart().label() == frame.label():
+                    frame_points.append(image)
+                else:
+                    for image_change in frame.manifold().coordinate_changes(image.chart().label(), frame.label()).values():
+                        if all(ask(c(image) != field.zero()) is True for c in image_change.source_overlap()):
+                            frame_points.append(frame.manifold().point(
+                                tuple(c(image) for c in image_change.forward_expressions()), frame.label()))
+                for frame_change in frame.manifold().coordinate_changes(frame.label(), target_label).values():
+                    for frame_point in frame_points:
+                        if not all(ask(c(frame_point) != field.zero()) is True for c in frame_change.source_overlap()):
+                            continue
+                        variables = tuple(_engine_manifold_chart(frame)[:])
+                        substitution = dict(zip(variables,
+                            tuple(_engine_manifold_expression(c) for c in frame_point.coordinates()), strict=True))
+                        entries = tuple(
+                            sum((
+                                field(SR(_engine_manifold_expression(formula)).diff(variable).subs(substitution)) * value
+                                for variable, value in zip(variables, values, strict=True)
+                            ), field.zero())
+                            for formula in frame_change.forward_expressions()
+                        )
+                        return finite_family(entries, name="Fibre coordinates of a smooth section")
+>       raise CoverageUndecided(f"no represented section domain and frame transition contains {point}")
+E       sage_extensions.categories.manifolds.CoverageUndecided: no represented section domain and frame transition contains Point (Limit of Generic morphism:
+E         From: NN = {0, 1, 2, ...}
+E         To:   Fraction Field of Integer Ring, Limit of Generic morphism:
+E         From: NN = {0, 1, 2, ...}
+E         To:   Fraction Field of Integer Ring) in the chart U of 2-dimensional smooth manifold section on an asymptotic cover
+
+src/sage_extensions/categories/vector_bundles.py:1232: CoverageUndecided
+------------------------------ Captured log call -------------------------------
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional smooth manifold section on an asymptotic cover, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold V of 2-dimensional smooth manifold section on an asymptotic cover, the domain of its chart V, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold U of 2-dimensional smooth manifold section on an asymptotic cover, the domain of its chart U, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold W of 2-dimensional smooth manifold section on an asymptotic cover, the domain of its chart W, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold U of 2-dimensional smooth manifold section on an asymptotic cover, the domain of its chart U, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold V of 2-dimensional smooth manifold section on an asymptotic cover, the domain of its chart V, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold W of 2-dimensional smooth manifold section on an asymptotic cover, the domain of its chart W, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+__________ test_a_pullback_reads_a_map_stated_on_an_exact_open_cover ___________
+
+    def test_a_pullback_reads_a_map_stated_on_an_exact_open_cover():
+        r"""For f(x,y)=xy, pull back the field (1+t)d/dt on the line.
+    
+        The original rank-one tangent bundle has a rank-one pullback over
+        the two-dimensional source. At (a,1/a) its section coefficient is
+        two, not a base tangent vector or the differential of f.
+        """
+        plane, home, first, second, point = _asymptotic_chart_cover("map on an asymptotic cover")
+        line = SmoothManifolds()(1, "target of the asymptotic cover")
+        target = line.chart("Z", "t")
+        mapping = plane.Mor(line)({
+            ("V", "Z"): (first.coordinate(0)*first.coordinate(1),),
+            ("W", "Z"): (second.coordinate(0)*second.coordinate(1),),
+        })
+        target_sections = line.tangent_bundle().sections()
+        coefficient = target.function_ring().one() + target.coordinate(0)
+        field = target_sections.section({"Z": (coefficient,)})
+        pulled = line.tangent_bundle().pullback_along(mapping).sections().pullback_of(field)
+>       image = mapping(point).coordinates()[0]
+                ^^^^^^^^^^^^^^
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage:480: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/sage_extensions/categories/sets/set_categories.py:810: in __call__
+    return function(element, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:822: in __call__
+    image = function(point, *args, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/manifolds.py:2989: in <lambda>
+    lambda point: self._evaluate_point(point)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Generic morphism:
+  From: 2-dimensional smooth manifold map on an asymptotic cover
+  To:   1-dimensional smooth manifold target of the asymptotic cover
+point = Point (Limit of Generic morphism:
+  From: NN = {0, 1, 2, ...}
+  To:   Fraction Field of Integer Ring, Limit of Generic......}
+  To:   Fraction Field of Integer Ring) in the chart U of 2-dimensional smooth manifold map on an asymptotic cover
+
+    def _evaluate_point(self, point):
+        r"""The point of the codomain that a point of the domain maps to.
+    
+        The point is read in the chart it is given in, which is the source
+        chart of the map's representation there; each of that
+        representation's sections is a coordinate of the target chart, so
+        the values of the sections at the point are the coordinates of the
+        image, and the image is the codomain's point with them in that
+        target chart.
+        """
+        source_point = self.domain()(point)
+        if self._defining_evaluation is not None:
+            return self._defining_evaluation(source_point)
+        from sage_extensions.categories.functions.smooth_germs import _coordinate_change_jets, _point_coordinate_values
+    
+        field = self.domain().coordinate_field()
+        source = _engine_manifold_chart(source_point.chart())
+        values = _point_coordinate_values(source_point)
+        for key in self._local_keys(source_point):
+            local, target, entries = self.local_representation(key)
+            change = _coordinate_change_jets(source, values, _engine_manifold_chart(local), field, 0)
+            if change is None:
+                continue
+            local_point = local.domain().point(tuple(jet.value() for jet in change), local.label())
+            return self.codomain().point(tuple(entry(local_point) for entry in entries), target.label())
+        if self._locate_representation is None and self._all_stated_domains_exclude(source_point):
+            raise AssertionError(f"the stated coordinate domains exclude {source_point}")
+>       raise CoverageUndecided(
+            f"no represented local domain of {self} is known to contain {source_point}"
+        )
+E       sage_extensions.categories.manifolds.CoverageUndecided: no represented local domain of Generic morphism:
+E         From: 2-dimensional smooth manifold map on an asymptotic cover
+E         To:   1-dimensional smooth manifold target of the asymptotic cover is known to contain Point (Limit of Generic morphism:
+E         From: NN = {0, 1, 2, ...}
+E         To:   Fraction Field of Integer Ring, Limit of Generic morphism:
+E         From: NN = {0, 1, 2, ...}
+E         To:   Fraction Field of Integer Ring) in the chart U of 2-dimensional smooth manifold map on an asymptotic cover
+
+src/sage_extensions/categories/manifolds.py:3116: CoverageUndecided
+------------------------------ Captured log call -------------------------------
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional smooth manifold map on an asymptotic cover, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold V of 2-dimensional smooth manifold map on an asymptotic cover, the domain of its chart V, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold U of 2-dimensional smooth manifold map on an asymptotic cover, the domain of its chart U, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold W of 2-dimensional smooth manifold map on an asymptotic cover, the domain of its chart W, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold U of 2-dimensional smooth manifold map on an asymptotic cover, the domain of its chart U, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional smooth manifold target of the asymptotic cover, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+=============================== warnings summary ===============================
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+  /sage/.venv/lib/python3.14/site-packages/sage/manifolds/chart.py:2309: DeprecationWarning: Chart.add_restrictions is deprecated; provide the restrictions at the time of creating the chart
+  See https://github.com/sagemath/sage/issues/32102 for details.
+    super().add_restrictions(restrictions)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+10.44s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+1.41s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+=========================== short test summary info ============================
+FAILED tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_section_reads_a_proved_open_cover_at_an_exact_point
+FAILED tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_reads_a_map_stated_on_an_exact_open_cover
+================ 2 failed, 12 deselected, 4 warnings in 19.32s =================
+error: recipe `test` failed on line 135 with exit code 1

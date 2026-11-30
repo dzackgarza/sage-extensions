@@ -1,0 +1,32 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 1.38 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 18 items / 15 deselected / 3 selected
+Running 3 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover, tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates, tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover PASSED [ 33%]
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates PASSED [ 66%]
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas PASSED [100%]
+
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+5.37s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+4.56s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+0.09s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_countable_effective_atlas_admits_derivations_without_materializing_a_cover
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+====================== 3 passed, 15 deselected in 13.64s =======================

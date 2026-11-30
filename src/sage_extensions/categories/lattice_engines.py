@@ -1,5 +1,9 @@
 r"""Private exact computational realizations for owned lattice constructions."""
 
+import hashlib
+from contextlib import contextmanager
+from itertools import combinations_with_replacement
+
 from sage.arith.misc import gcd as engine_gcd
 from sage.matrix.constructor import matrix as engine_matrix
 from sage.matrix.matrix0 import Matrix
@@ -8,7 +12,6 @@ from sage.rings.integer_ring import ZZ as SageZZ
 from sage.rings.rational_field import QQ as SageQQ
 from sage.modules.free_module_element import vector as sage_vector
 from sage.libs.pari import pari
-from itertools import combinations_with_replacement
 
 from sage_extensions.categories.rings.ring_foundation import (
     _engine_element,
@@ -803,6 +806,82 @@ def _binary_primitive_isotropic_vectors(lattice):
     return tuple(vector for point in primitive for vector in (point, -point))
 
 
+def _edgewalk_orthogonal_group_generators(lattice):
+    r"""Return the chamber's presentation of ``O(L)``, or ``None`` when it has none.
+
+    Allcock's edgewalk returns a completed fundamental chamber for the full
+    reflection group ``W(L)``, together with generators of its symmetry group.
+    On a nonreflective lattice it returns no such chamber and this function
+    declines.  On a reflective one, the walls and the symmetry generators
+    generate the subgroup preserving the chosen sheet of the timelike cone:
+    each spacelike root reflection fixes a timelike vector, and a chamber
+    symmetry preserves that sheet.  Conjugation by any integral isometry
+    permutes integral root reflections, making ``W(L)`` normal in ``O(L)``.
+    A sheet-preserving isometry carries the chamber to another chamber in
+    that sheet; an element of ``W(L)`` carries that image back.  Thus every
+    sheet-preserving isometry is a wall word followed by a chamber symmetry.
+    This is the integral part of Vinberg's normalizer
+    statement, stated as M. Belolipetsky, *Arithmetic hyperbolic reflection
+    groups*, arXiv:1506.03111v4, Lemma 2.3, printed p. 7: the reflective
+    quotient in the sheet-preserving group is the symmetry group of the
+    Coxeter polyhedron.  Negation exchanges the two sheets and is central in
+    ``O(L)``; composing any sheet-exchanging isometry with negation preserves
+    the chosen sheet.  Adjoining negation therefore generates the full
+    integral ``O(L)``, not merely its index-two sheet-preserving subgroup.
+    """
+    from sage_extensions.categories.hyperbolic_lattices import HyperbolicLattices
+    from sage_extensions.categories.rings.ring_foundation import _owned_integers
+
+    if lattice.base_ring() is not _owned_integers() or lattice.is_nondegenerate() is not True:
+        return None
+    signature = lattice.signature_pair()
+    if min(int(signature.first()), int(signature.second())) != 1:
+        return None
+    report = HyperbolicLattices(lattice.base_ring())(lattice).allcock_edgewalk()
+    if report.is_reflective() is not True:
+        return None
+    return (
+        lattice.Aut()(lambda label: -lattice.module_generator(label)),
+        *(lattice.reflection(root) for root in report.simple_roots()),
+        *report.polyhedron_isometry_generators(),
+    )
+
+
+def _source_reduction_seed(lattice):
+    r"""Return the stable seed of the source reduction's randomized restarts.
+
+    The port's ``indefinite_reduced_presentation`` retries its signed LLL
+    loop from ``_random_signed_permutation`` draws of the process-global
+    ``random`` module (``Indefinite_LLL.h:190-213``, ``:215-319``). The
+    reduction is memoized per lattice, so one process is self-consistent,
+    but two fresh processes draw different perturbations; the generator
+    family computed in the chosen presentation then differs in length and
+    elements.  The presentation, not the machine, must choose the seed: the
+    SHA-256 of the Gram's integer rows replays one reduction for one Gram.
+    """
+    gram = _engine_component_matrix(lattice.gram_tensor())
+    rows = tuple(tuple(int(entry) for entry in row) for row in gram.rows())
+    return int.from_bytes(hashlib.sha256(repr(rows).encode("ascii")).digest(), "big")
+
+
+@contextmanager
+def _pinned_source_randomness(lattice):
+    r"""Run one source reduction from the seed of the lattice's presentation.
+
+    ``random.seed`` is process-global, so the caller's stream is saved and
+    restored: the source's randomized restarts are pinned, and no consumer
+    outside this call sees its stream moved.
+    """
+    import random
+
+    state = random.getstate()
+    random.seed(_source_reduction_seed(lattice))
+    try:
+        yield
+    finally:
+        random.setstate(state)
+
+
 def _split_binary_orthogonal_group_generators(lattice):
     r"""Generators of the integral orthogonal group of a nondegenerate split binary lattice.
 
@@ -947,6 +1026,43 @@ def _rational_engine_matrix(value):
     return _engine_component_matrix(value).change_ring(SageQQ)
 
 
+def _gap_spinor_norm_class(gram, isometry, engine_field):
+    r"""Compute the spinor class representative by GAP's Wall form over an exact field.
+
+    The field has characteristic different from two and the Gram form is
+    nondegenerate there. Over any such field the nondegenerate Wall form on
+    ``im(1-g)`` has discriminant equal to the ordinary Cartan--Dieudonne
+    reflection-product spinor norm (Taylor, *The Geometry of the Classical
+    Groups*, p. 163). GAP's ``WallForm`` in ``grp/classic.gi`` computes the
+    form from the same row action used by the lattice engine. Its determinant
+    is a *representative*, not a canonical element of the square-class group.
+    The owning spinor morphism applies the selected multiplier ``c`` once
+    for every odd reflection parity (equivalently determinant ``-1``).
+
+    The double Gram tensor follows the existing rational adapter's row/
+    quadratic-form normalization. This is exact arithmetic in the selected
+    field: no real approximation, enumeration of the whole square-class
+    group, or characteristic-zero lifting of a finite-field isometry.
+    """
+    if engine_field.characteristic() == 2:
+        raise ValueError("the Wall spinor norm requires characteristic different from two")
+    form = _engine_component_matrix(gram).change_ring(engine_field)
+    row_action = _engine_row_action_matrix(isometry).change_ring(engine_field)
+    if form.det() == 0 or row_action * form * row_action.transpose() != form:
+        raise ValueError("the spinor norm needs an isometry of a nondegenerate form over the target field")
+    if row_action.is_one():
+        return engine_field.one()
+    from sage.libs.gap.libgap import libgap
+
+    wall_form = libgap.WallForm(libgap(2 * form), libgap(row_action))
+    value = engine_field(libgap.DeterminantMat(wall_form["form"]).sage())
+    if value == 0:
+        raise ArithmeticError(
+            f"GAP computed a degenerate Wall form for the isometry {isometry} of {gram} over {engine_field}"
+        )
+    return value
+
+
 def _gap_rational_spinor_norm_class(gram, isometry):
     r"""Return a representative in \(\mathbb Q^\times\) of the spinor norm of ``isometry`` on \((\mathbb Q^n, b)\), ``gram`` the Gram tensor of \(b\).
 
@@ -960,16 +1076,23 @@ def _gap_rational_spinor_norm_class(gram, isometry):
     For \(g=1\), \(W=0\) and the class is \(1\).  The route and its
     measurement are the ``TRAPS.md`` row on the rational spinor norm.
     """
-    row_action = _engine_row_action_matrix(isometry).change_ring(SageQQ)
-    if row_action.is_one():
-        return SageQQ.one()
-    from sage.libs.gap.libgap import libgap
+    return _gap_spinor_norm_class(gram, isometry, SageQQ)
 
-    wall_form = libgap.WallForm(libgap(2 * _rational_engine_matrix(gram)), libgap(row_action))
-    value = SageQQ(libgap.DeterminantMat(wall_form["form"]).sage())
-    if value == 0:
-        raise ArithmeticError(f"GAP computed a degenerate Wall form for the isometry {isometry} of the form {gram}, but the Wall form of an isometry of a nondegenerate space is nondegenerate")
-    return value
+
+def _gap_finite_field_spinor_norm_class(gram, isometry):
+    r"""An owned representative of the spinor norm over an odd finite field.
+
+    GAP computes the same exact Wall-form discriminant as over QQ, now in
+    the actual represented finite coefficient field. The public character
+    maps its representative to the *owned* square-class group of that field.
+    """
+    from sage.categories.finite_fields import FiniteFields as SageFiniteFields
+
+    field = isometry.domain().base_ring()
+    engine = _engine_ring(field)
+    if engine not in SageFiniteFields() or engine.characteristic() == 2:
+        raise ValueError(f"the finite-field spinor norm requires an odd finite field, not {field}")
+    return _owned_engine_element(field, _gap_spinor_norm_class(gram, isometry, engine))
 
 
 def _owned_embedding_from_row_action(ring, row_action):

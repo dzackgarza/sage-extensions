@@ -8,7 +8,7 @@ the orthogonal group of the trace lattice.
 """
 
 from copy import copy
-from itertools import product
+from itertools import permutations, product
 
 from sage.arith.functions import lcm
 from sage.matrix.constructor import matrix
@@ -208,6 +208,83 @@ class HermitianLattice(SageObject):
         if scaled._generates_order(zeta):
             return tuple(lattice.O().centralizer(scaled.unit_isometry(zeta)).group_generators())
         return tuple(element for element in lattice.O() if scaled.is_order_linear(element))
+
+    def unitary_group_generators(self):
+        r"""Return complete integral generators of ``U(O^n,h)`` wherever the arithmetic commutant is constructive.
+
+        This method does *not* assume a norm-one scalar unit generating the
+        coefficient field. In the imaginary quadratic rings of discriminant
+        ``-8``, ``-7`` and ``-11`` the only such scalars are ``±1``;
+        centralizing them inside ``O(Tr h)`` would produce the *larger*
+        orthogonal group, not the unitary group.
+
+        Choose an integral element ``alpha`` of the order with
+        ``Q(alpha)=K``. The primitive element theorem guarantees the
+        increasing-coefficient search terminates. Its multiplication
+        operator ``F`` on the trace lattice generates the rational
+        ``K``-action. An integral isometry commutes with ``F`` exactly when
+        it commutes with every element of ``K``, hence with the given
+        order: this is exactly the unitary group of ``h``. Moreover
+        ``F^dagger`` is multiplication by ``conjugate(alpha)`` and belongs
+        to ``Q[F]``. The maintained integral commutant therefore applies
+        even when ``F`` is skew-adjoint or neither symmetric nor a unit.
+
+        The complete integral arithmetic generators come from the
+        source-backed commutant model, with the full congruence kernel
+        retained; there is no filtering of generators of ``O(Tr h)``.
+        If no source-backed unitary group construction applies, its
+        explicit missing-capability exception propagates.
+        """
+        from itertools import count, product
+
+        from sage.rings.integer_ring import ZZ as SageZZ
+        from sage_extensions.algebras.isometry_commutant import IsometryCommutant
+        from sage_indefinite_port.indefinite.commutant_groups import centralizer_generators
+
+        field = self._field
+        degree = int(field.degree())
+        primitive = None
+        for radius in count(1):
+            for coefficients in product(range(-radius, radius + 1), repeat=len(self._order_basis)):
+                if max(abs(int(c)) for c in coefficients) != radius:
+                    continue
+                element = sum((int(c) * a for c, a in zip(coefficients, self._order_basis, strict=True)), field.zero())
+                if int(element.minpoly().degree()) == degree:
+                    primitive = element
+                    break
+            if primitive is not None:
+                break
+
+        trace = self.trace_lattice()
+        frame = tuple(trace.module_generators())
+        labels = tuple(trace.module_generating_set())
+        gram = matrix(SageZZ, [[int(trace.b(x, y)) for y in frame] for x in frame])
+        action = self.order_action(primitive)
+        columns = matrix(SageZZ, [
+            [int(action(point).to_vector()(label)) for point in frame]
+            for label in labels
+        ])
+        commutant = IsometryCommutant(gram, (columns,))
+
+        result = []
+        for generator in centralizer_generators(commutant):
+            columns_g = matrix(SageZZ, generator)
+            if (columns_g.det() not in (1, -1)
+                    or columns_g.transpose() * gram * columns_g != gram
+                    or columns_g * columns != columns * columns_g):
+                raise ArithmeticError("the arithmetic commutant returned a nonunitary integral matrix")
+            owned = trace.O()({
+                label: sum(
+                    (trace.scalar_multiple(int(entry), point)
+                     for entry, point in zip(columns_g.column(j), frame, strict=True) if entry),
+                    trace.zero(),
+                )
+                for j, label in enumerate(labels)
+            })
+            if not self.is_order_linear(owned):
+                raise ArithmeticError("an integral commutant generator does not preserve the Hermitian order")
+            result.append(owned)
+        return tuple(result)
 
     def _generates_order(self, zeta):
         powers = matrix(SageQQ, [list((zeta**k).vector()) for k in range(self._field.degree())])
@@ -518,7 +595,38 @@ class HermitianWittFrame(SageObject):
         return matrix(self._field, basis).transpose(), gram
 
     def quotient_unitary_elements(self):
-        r"""Return every element of ``U(I^perp / I)`` for a definite trace form on the quotient."""
+        r"""Return every element of ``U(I^perp / I)`` for a definite trace form on the quotient.
+
+        On a genuinely split Witt chart over an imaginary quadratic order,
+        when the middle Hermitian form is a nonzero scalar times the
+        identity, the integral quotient group is exactly the monomial
+        group ``mu(O)^m ⋊ S_m``. Indeed a column ``(x_i)`` of a unitary
+        matrix satisfies ``sum N(x_i)=1``; each ``N(x_i)`` is a nonnegative
+        integer, hence precisely one entry has norm one (a unit) and the
+        rest vanish. Orthogonality forces distinct nonzero positions in
+        different columns. Conversely every monomial unit matrix preserves
+        the scalar form. These are *all* integral quotient isometries,
+        with no independent full orthogonal-group enumeration needed.
+
+        The unimodular-frame test is essential: for a glued quotient or a
+        nontrivial module structure, its coordinate unitary group may be a
+        proper subgroup. The general definite trace-lattice algorithm is
+        retained there.
+        """
+        if (self._m > 0 and self._field.degree() == 2
+                and self._field.discriminant() < 0
+                and self._integral(self._frame) and self._integral(~self._frame)
+                and self._middle[0, 0] != 0
+                and self._middle == self._middle[0, 0] * matrix.identity(self._field, self._m)):
+            units = self._order_units()
+            elements = []
+            for positions in permutations(range(self._m)):
+                for diagonal in product(units, repeat=self._m):
+                    action = matrix(self._field, self._m, self._m)
+                    for row, column in enumerate(positions):
+                        action[row, column] = diagonal[row]
+                    elements.append(action)
+            return tuple(elements)
         return self.quotient_isometries_to(self)
 
     def quotient_isometries_to(self, other):
@@ -567,7 +675,21 @@ class HermitianWittFrame(SageObject):
         return tuple((matrix(self._field, 1, 1, [unit]), element) for unit in self._order_units() for element in self.quotient_unitary_elements())
 
     def levi_image(self):
-        r"""Return the pairs of :meth:`levi_candidates` that lift to integral isometries."""
+        r"""Return exactly the liftable pairs of :meth:`levi_candidates`.
+
+        If the Witt frame is a unimodular change of basis over the *actual*
+        Hermitian order, the integral lattice is an orthogonal direct sum
+        of its hyperbolic and middle factors. Every unit on the line and
+        every integral unitary action on the middle factor then extends by
+        ``diag(A,U,A^{-*})`` without a unipotent correction. This proves
+        that the *entire* direct product of these factors lifts and avoids
+        independently solving the same unipotent integral equation for
+        each of its elements. A non-split/glued frame still uses the exact
+        integral-lift test on every candidate; no product independence is
+        assumed in that case.
+        """
+        if self._integral(self._frame) and self._integral(~self._frame):
+            return self.levi_candidates()
         return self.liftable_levi_image(self.levi_candidates())
 
     def pointwise_levi_image(self):
@@ -725,7 +847,16 @@ class HermitianWittFrame(SageObject):
         return len(representatives), generators
 
     def levi_lift(self, A, U):
-        r"""Return parameters ``(Z,T)`` with ``l(A,U) n(Z,T)`` integral on ``O^n``, or ``None``."""
+        r"""Return parameters ``(Z,T)`` with ``l(A,U) n(Z,T)`` integral on ``O^n``, or ``None``.
+
+        When the diagonal Levi operator already preserves the lattice and
+        its inverse, the zero unipotent parameters are a complete explicit
+        integral lift. Otherwise solve the nontrivial unipotent congruence
+        equations, which may couple ``A`` and ``U`` across a glued frame.
+        """
+        if self.preserves_lattice(self.levi(A, U)):
+            return (matrix(self._field, self._m, self._k),
+                    matrix(self._field, self._k, self._k))
         return self._lift_to(self, A, U)
 
     def _lift_to(self, other, A, U):

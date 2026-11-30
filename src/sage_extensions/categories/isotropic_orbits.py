@@ -258,7 +258,50 @@ class _PrimitiveIsotropicSublatticeOrbitDecompositionEngine(_FiniteOrbitDecompos
     def transporter(self, source, target):
         if source not in self.locus() or target not in self.locus():
             raise ValueError(f"cannot find an isometry carrying {source} to {target}: both must be among the primitive isotropic sublattices {self.locus()}")
+        registered = self._registered_transporter(source, target)
+        if registered is not None:
+            return registered
         return self.group().isotropic_equivalence_witness(source, target)
+
+    def _registered_transporter(self, source, target):
+        r"""The recorded transports' composite when both planes come from one row, else ``None``.
+
+        A row records, per plane it carries, the isometry that carried its own
+        base plane there (:meth:`...OrthogonalCharacterQuotient.register_isotropic_transport`),
+        so for two planes of one row the composite `g_target g_source^-1` carries
+        one onto the other and no isometry is searched for.  This is the
+        finite-character quotient's own
+        :meth:`...OrthogonalCharacterQuotient.isotropic_transport_between` read at
+        the same-root case only: there the composite is a product of the row's
+        own elements and so lies in the group, while across two rows it needs a
+        bridge in the ambient group, which is left to the equivalence witness
+        below.
+
+        The composite is checked against the target before it is returned, so a
+        registry that does not describe these planes falls through to the
+        witness rather than answering with an element that carries the source
+        elsewhere.
+        """
+        group = self.group()
+        if not hasattr(group, "character_data_is_complete"):
+            return None
+        if group.character_data_is_complete() is not True:
+            return None
+        quotient = group.finite_character_quotient()
+        left_root, left_element = quotient.transported_from_root(source)
+        right_root, right_element = quotient.transported_from_root(target)
+        if _span_key(left_root) != _span_key(right_root):
+            return None
+        witness = right_element * ~left_element
+        source_basis = tuple(
+            source.inclusion()(source.module_generator(label))
+            for label in source.module_generating_set()
+        )
+        return (
+            witness
+            if all(witness(vector) in target for vector in source_basis)
+            else None
+        )
 
 
 def _primitive_isotropic_sublattice_orbit_decomposition(group, locus):
@@ -575,8 +618,14 @@ class RationalIsotropicFlagComplex:
         raise ArithmeticError(f"the face {face} lies in no listed orbit of {self._group}")
 
     def stabilizer_generators(self, flag):
-        r"""Return generators of the setwise stabilizer of a simplex."""
-        return self._group.isotropic_stabilizer_generators(flag, flag=True)
+        r"""Generators of the stabilizer of this simplex in the *given* group.
+
+        The generic group action owns Stab_Gamma(flag), including an
+        arithmetic subgroup Gamma specified as a finite preimage. Calling
+        O(L).isotropic_stabilizer_generators instead would return the
+        larger ambient stabilizer and lose the quotient's subgroup.
+        """
+        return self._group.stabilizer(flag).group_generators()
 
     def face_stabilizer_image(self, flag, index):
         r"""Return the image of the stabilizer of ``flag`` in the stabilizer of its face.
@@ -1702,18 +1751,17 @@ def _planes_through_line(orthogonal_group, line, completion=None):
     splits off a generator of square ``-|det K_v|`` next to a copy of
     ``II_{1,17}``, the candidates are read from the chamber classification of
     the genus of the definite summand, whose mass certificate is the
-    completeness certificate.  Otherwise ``isotropic_vector_classes(K_v)`` is
-    the port's classification of the primitive isotropic vectors of ``K_v``
-    modulo ``O(K_v)``, which is the class set wanted here exactly when
-    :func:`_hyperbolic_completion` has certified the split; the caller checks
-    that first.
+    completeness certificate.  Otherwise the lines are the primitive isotropic
+    line orbits of ``K_v``, read from
+    ``K_v.Aut().isotropic_orbit_representatives(1)``; a plane is ``<v, lift>``
+    for a lift of the representative's own generator, and the orbits of vectors
+    and of lines agree because ``-1`` lies in every orthogonal group while the
+    plane depends on the lifted vector only through its line.
     """
     lattice = orthogonal_group.domain()
     planes = _chamber_planes_through_line(lattice, line, completion)
     if planes is not None:
         return planes
-    from sage_indefinite_port.indefinite.marked_lattices import INDUCTION
-
     reduction = line.isotropic_reduction()
     quotient = reduction.quotient_lattice()
     labels = tuple(quotient.module_generating_set())
@@ -1734,8 +1782,17 @@ def _planes_through_line(orthogonal_group, line, completion=None):
 
     v = line.inclusion()(line.module_generator(line.module_generating_set()[0]))
     return tuple(
-        lattice.primitive_isotropic_subobject(v, lift(isotropic))
-        for isotropic in INDUCTION.isotropic_vector_classes(quotient)
+        lattice.primitive_isotropic_subobject(
+            v,
+            lift(
+                representative.inclusion()(
+                    representative.module_generator(
+                        representative.module_generating_set()[0]
+                    )
+                )
+            ),
+        )
+        for representative in quotient.Aut().isotropic_orbit_representatives(1)
     )
 
 
@@ -1948,6 +2005,22 @@ def _isotropic_orbit_representatives(orthogonal_group, rank, *, flag=False):
     This is the ambient row of every subgroup row that rests on it: the
     ``O(L)``-orbits themselves, recorded as one stage of the timing record
     (:mod:`sage_extensions.timing`) under the lattice they are computed for.
+
+    In odd rank, if the Gram content is ``d > 0`` and ``abs(det L) = d^rank``,
+    the untwisted form is unimodular. When both signature indices are at
+    least two, it has exactly one primitive isotropic vector orbit. No
+    isotropic vector is characteristic: in the odd diagonal unimodular
+    model a characteristic vector has odd square. For every primitive
+    isotropic vector choose a dual partner, adjust its parity in the
+    perpendicular, and subtract half its square times the isotropic
+    vector. The resulting hyperbolic plane splits integrally, and its odd
+    indefinite unimodular complement is determined by signature
+    (Peters--Sterk, Symmetric and Quadratic Forms, Theorem 2.3.1).
+    Matching the marked hyperbolic planes and their complements proves
+    transitivity; multiplying the form by ``d`` leaves the action intact.
+    The existing isotropic-vector operation supplies a representative if
+    none of the module generators is isotropic. The marking classifier
+    remains responsible for all forms outside these hypotheses.
     """
     lattice = orthogonal_group.domain()
     if flag:
@@ -1957,6 +2030,22 @@ def _isotropic_orbit_representatives(orthogonal_group, rank, *, flag=False):
         rank = index(rank)
         if rank == 0:
             return finite_ordered_set((lattice.primitive_isotropic_subobject(),))
+        if rank == 1 and int(lattice.module_rank()) % 2 == 1:
+            from sage_extensions.categories.rings.ring_foundation import _owned_integers
+
+            if lattice.base_ring() is _owned_integers():
+                content = lattice.form_content()
+                if content != 0 and abs(lattice.determinant()) == content ** int(lattice.module_rank()):
+                    signature = lattice.signature_pair()
+                    if min(int(signature.first()), int(signature.second())) >= 2:
+                        representative = next(
+                            (v for v in lattice.module_generators() if v.q() == 0),
+                            None,
+                        )
+                        if representative is None:
+                            representative = lattice.isotropic_vector()
+                        assert representative.is_primitive() is True and representative.q() == 0
+                        return finite_ordered_set((lattice.primitive_isotropic_subobject(representative),))
         if rank == 1 and int(lattice.module_rank()) == 4 and int(lattice.witt_index()) == 1:
             # Witt index one has no second hyperbolic plane, so the Eichler
             # envelope below does not reach it; the Hilbert model answers by cusp

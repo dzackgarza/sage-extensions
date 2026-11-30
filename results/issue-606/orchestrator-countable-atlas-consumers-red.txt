@@ -1,0 +1,91 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 1.32 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 18 items / 16 deselected / 2 selected
+Running 2 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates, tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates FAILED [ 50%]
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas PASSED [100%]
+
+=================================== FAILURES ===================================
+___ test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates ____
+
+    def test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates():
+        r"""A positive open name need not certify membership in its first stage."""
+        line, _ = _integer_interval_atlas("Line with delayed overlap certificates", overlap_effort=15)
+        point = line.point((RR(1)/RR(2),), NN(39))
+>       assert tuple(line.atlas()[NN(41)](point)) == (-RR(1)/RR(2),)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage:608: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/sage_extensions/categories/manifolds.py:205: in __call__
+    tuple(
+    ^^^^^
+src/sage_extensions/categories/manifolds.py:206: in <genexpr>
+    self.coordinate(index)(selected)
+src/sage_extensions/categories/functions/real_functions.py:836: in __call__
+    return self.underlying_element()(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/general_modules.py:597: in __call__
+    return self.underlying_element()(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:816: in __call__
+    point = source(element)
+            ^^^^^^^^^^^^^^^
+src/sage_extensions/categories/manifolds.py:2839: in __call__
+    return self._element_constructor_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/manifolds.py:2325: in _element_constructor_
+    for value in _point_coordinates_in_engine_chart(datum, engine_chart)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+point = Point (1/2) in the chart 39 of 1-dimensional smooth manifold Line with delayed overlap certificates
+target = Chart (atlas_cc8625c67a3e4d83917608b7fe5e72dc, (u0,))
+
+    def _point_coordinates_in_engine_chart(point, target):
+        r"""Read actual chart coordinates without requiring a symbolic real presentation."""
+        from sage_extensions.categories.functions.smooth_germs import (
+            _has_cauchy_coordinate, _coordinate_change_jets, _point_coordinate_values,
+        )
+    
+        source = _engine_manifold_chart(point.chart())
+        if (not _has_cauchy_coordinate(tuple(point.coordinates()))
+                and not getattr(source.domain().manifold(), "_owned_coordinate_data", False)):
+            return tuple(target(_engine_manifold_point(point)))
+        change = _coordinate_change_jets(source, _point_coordinate_values(point), target,
+                                         point.manifold().coordinate_field(), 0)
+        if change is None:
+>           raise CoverageUndecided("no represented chart change certifies the point's membership")
+E           sage_extensions.categories.manifolds.CoverageUndecided: no represented chart change certifies the point's membership
+
+src/sage_extensions/categories/manifolds.py:1369: CoverageUndecided
+------------------------------ Captured log call -------------------------------
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional open submanifold 41 of 1-dimensional smooth manifold Line with delayed overlap certificates, the domain of its chart 41, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+5.66s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+4.03s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_pullback_and_frame_inverse_on_a_countable_effective_atlas
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+=========================== short test summary info ============================
+FAILED tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_a_delayed_effective_overlap_certifies_the_actual_chart_coordinates
+================= 1 failed, 1 passed, 16 deselected in 15.63s ==================
+error: recipe `test` failed on line 135 with exit code 1

@@ -1,0 +1,57 @@
+name: "Zero lattice normal acceptance (#625)"
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  packages: read
+jobs:
+  zero-lattice:
+    name: Null-plane transport and the unique zero-lattice isometry
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/dzackgarza/sage@sha256:8bd6051c8f05c42b1dc67190b53c896bcc480b4671b75bfcafce0ca425699169
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+      options: --user root
+    timeout-minutes: 20
+    env:
+      SAGE_BIN: /sage/.venv/bin/sage
+    steps:
+      - name: Check out exact library and acceptance tests
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Check out pinned Sage collector
+        uses: actions/checkout@v4
+        with:
+          repository: dzackgarza/ai-review-ci
+          ref: 0ceb9ab92679bb8c38ed1b84460e97831e5bad0f
+          path: .qc-infra
+      - name: Run unchanged consumer tests under the normal gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p "$HOME" .625-ci
+          ln -sfn "$GITHUB_WORKSPACE/.qc-infra" "$HOME/ai-review-ci"
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          export PYTHONPATH="$GITHUB_WORKSPACE/src"
+          export PYTHONNOUSERSITE=1
+          git rev-parse HEAD | tee .625-ci/provenance.txt
+          "$SAGE_BIN" --version
+          /sage/.venv/bin/python -c 'import importlib.util, os; from pathlib import Path; p=Path(importlib.util.find_spec("sage_extensions").origin).resolve(); print("Loaded source:", p); assert p.is_relative_to(Path(os.environ["PYTHONPATH"]).resolve())'
+          sha256sum tests/lattices/test_isotropic_transport_retains_parabolic_structure.sage tests/lattices/test_the_zero_reductions_pointwise_levi_image.sage pyproject.toml | tee -a .625-ci/provenance.txt
+          just test -v tests/lattices/test_isotropic_transport_retains_parabolic_structure.sage tests/lattices/test_the_zero_reductions_pointwise_levi_image.sage 2>&1 | tee .625-ci/normal-gate.log
+      - name: Preserve actual gate reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-lattice-625-${{ github.sha }}
+          path: |
+            .625-ci/
+            .timings/
+            tests/.report/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90

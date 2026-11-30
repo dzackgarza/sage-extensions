@@ -1,0 +1,24 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 1.19 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 15 items / 14 deselected / 1 selected
+Running 1 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant PASSED [100%]
+
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+8.27s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_inverse_of_a_frame_with_a_small_exact_nonzero_determinant
+====================== 1 passed, 14 deselected in 12.09s =======================

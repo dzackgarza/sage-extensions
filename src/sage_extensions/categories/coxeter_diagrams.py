@@ -1,6 +1,8 @@
 r"""Finite Coxeter diagrams, optionally rooted in an integral lattice."""
 
+from collections.abc import Mapping
 from itertools import combinations
+from math import gcd
 
 from sage.categories.map import Map
 from sage.categories.morphism import Morphism
@@ -22,7 +24,7 @@ from sage_extensions.categories.abstract_categories.mor_categories import (
 )
 from sage_extensions.categories.abstract_categories.objects import OwnedCategory
 from sage_extensions.categories.graph_categories import LabelledGraphs
-from sage_extensions.categories.lattices import Lattices
+from sage_extensions.categories.lattices import EvenTwoElementaryLattices, Lattices
 from sage_extensions.categories.rings.ring_foundation import (
     OwnedRings,
     _cross_engine_ring_value,
@@ -2484,8 +2486,518 @@ class RootedCoxeterDiagrams(OwnedCategory):
         def mirrors_are_divergent(self, left, right) -> bool:
             return self._root_pair_discriminant(left, right) > 0
 
+        def fold(self, involution):
+            r"""Fold these roots by an involution of their span.
 
-__all__ = ["CoxeterDiagrams", "RootedCoxeterDiagrams"]
+            An involution \(g\) of the span \(W\) of these roots folds the family: the orbit sums
+            \(s_O=\sum_{y\in O}y\) of its orbits are fixed by \(g\), so they lie in the invariant
+            lattice \(W^g=\ker(g-1)\); the orbits of an involution have one or two elements, so
+            \(s_O\) is the root itself or \(r+g(r)\); and the sums that are roots are the roots of
+            the folded diagram.  The anti-invariant lattice is \((W^g)^\perp\), the orthogonal
+            complement of \(W^g\) in \(W\).
+
+            ``involution`` is the datum of \(g\), in either of the two forms its images take:
+
+            * a permutation of the vertices --- a mapping \(v\mapsto\sigma v\), or the tuple of the
+              images of the vertices in their own order --- for an involution that carries roots
+              to roots.  It is a symmetry of the Coxeter diagram when it keeps the bonds
+              \(m_{vw}\), and it lifts to an isometry when it keeps the pairings \(b(r_v,r_w)\).
+              The two conditions are different: for roots of equal square the bond is
+              \(|b(r_v,r_w)|\), so a symmetry of the diagram may reverse a pairing.
+            * the images of the roots --- a mapping \(v\mapsto g(r_v)\), or the tuple of those
+              images in the order of the vertices --- for an involution that is no permutation of
+              the roots, a root being carried to its negative or to the sum of itself with another
+              root.  The vertices it names must span the span of the whole family, since the
+              images of a spanning subfamily are what determine a linear map.
+
+            Both forms are one datum, decided by the same tests, each refusal naming what failed.
+            The map is well defined on the span when it carries the rational relations of the named
+            roots to relations; it is an isometry when it keeps their pairings; it is a symmetry of
+            the span's lattice when its matrix in the span's selected basis is integral; and a fold
+            takes an involution, so \(g^2=1\).
+
+            The relation test is not redundant with the pairing test, and the two decide the same
+            thing exactly on a nondegenerate span.  For a spanning set of roots \(r_i\) with Gram
+            \(G\), the rational relations are the kernel of the coordinate matrix, while
+            \(\ker G\) is the preimage of \(W\cap W^\perp\); the two kernels coincide exactly when
+            \(W\) is nondegenerate.  So a permutation of a family with nondegenerate span that
+            keeps the Gram matrix keeps every rational relation: if \(\sum_i c_i r_i=0\) then
+            \(\sum_i c_i r_{\sigma i}\) pairs to zero with every \(r_{\sigma j}\), hence with all
+            of \(W\), hence is a point of \(W\cap W^\perp=0\).  A permutation that keeps the Gram
+            matrix and breaks a relation therefore exists only over a degenerate span, which is
+            where a test can exhibit it.
+
+            The folded family is the family of orbit sums that are roots of the invariant lattice.
+            An orbit sum that is a multiple of a point of the span is rescaled to that point: a
+            root is primitive, and the multiple is the greatest common divisor of the sum's
+            coordinates.  The sum of the two roots of an orbit has square
+            \(q(r)+q(g(r))+2b(r,g(r))=2q(r)+2b(r,g(r))\), so the multiple is what that square
+            allows, and the rescaled point is a point of the invariant lattice because the sum is
+            fixed by \(g\).  A sum that is zero, or whose primitive direction is no point of the
+            invariant lattice or has nonnegative square, is no root: it is returned by
+            :meth:`RootFamilyFolding.discarded_sums` rather than silently dropped.
+
+            EXAMPLES::
+
+                sage: from sage_extensions.all import *
+                sage: a, b = Lattices(ZZ)([[-2, 0], [0, -2]]).module_generators()
+                sage: fold = CoxeterDiagrams().from_roots((a, b)).fold((1, 0))
+                sage: fold.isometry()(a) == b
+                True
+                sage: fold.invariant_lattice().module_rank()
+                1
+                sage: tuple(root.q() for root in fold.roots())
+                (-4,)
+                sage: fold = CoxeterDiagrams().from_roots((a, b)).fold({0: a, 1: -b})
+                sage: tuple(int(sum.q()) for sum in fold.discarded_sums())
+                (0,)
+            """
+            vertices = tuple(self.vertices())
+            if not tuple(self.root(vertex) for vertex in vertices):
+                raise ValueError(
+                    f"cannot fold {self}: it has no vertices, so it has no roots to fold"
+                )
+            return self._folded_by_images(*_involution_images(involution, vertices, self))
+
+        def _folded_by_images(self, images, datum):
+            r"""Fold these roots by the map given by ``images``, decided to be an integral isometric involution.
+
+            ``images`` maps a vertex to the image of its root; the vertices it names span the span of
+            the whole family.
+            """
+            vertices = tuple(self.vertices())
+            roots = tuple(self.root(vertex) for vertex in vertices)
+            lattice = self.root_realization()
+            named = tuple(position for position, vertex in enumerate(vertices) if vertex in images)
+            if not named:
+                raise ValueError(f"cannot fold {self} by {datum}: it names no image of a root")
+
+            for left in range(len(named)):
+                for right in range(left, len(named)):
+                    given = lattice.b(roots[named[left]], roots[named[right]])
+                    moved = lattice.b(
+                        images[vertices[named[left]]], images[vertices[named[right]]]
+                    )
+                    if given != moved:
+                        raise ValueError(
+                            f"cannot fold {self} by {datum}: that map is no isometry of the roots, "
+                            f"since b(r_{named[left]}, r_{named[right]}) = {given} while the two "
+                            f"images pair to {moved}"
+                        )
+
+            coordinates = sage_matrix(
+                QQ,
+                [
+                    [QQ(coordinate) for coordinate in _root_family_coordinates(lattice, root)]
+                    for root in roots
+                ],
+            )
+            transformed = sage_matrix(
+                QQ,
+                [
+                    [QQ(coordinate) for coordinate in _root_family_coordinates(lattice, images[vertices[position]])]
+                    for position in named
+                ],
+            )
+            named_rows = coordinates.matrix_from_rows(named)
+            relations = named_rows.transpose().right_kernel().basis_matrix()
+            for relation in relations.rows():
+                moved = transformed.transpose() * relation.column()
+                if any(coefficient != 0 for coefficient in moved.list()):
+                    raise ValueError(
+                        f"cannot fold {self} by {datum}: that map is not linear on the span of the "
+                        f"roots, since the relation {list(relation)} of the named roots does not "
+                        f"hold of their images"
+                    )
+            if int(named_rows.rank()) != int(coordinates.rank()):
+                raise ValueError(
+                    f"cannot fold {self} by {datum}: the roots it names span rank "
+                    f"{named_rows.rank()} of the {coordinates.rank()} their family spans, so they "
+                    "do not determine the map on that span"
+                )
+
+            if int(coordinates.rank()) == int(lattice.module_rank()):
+                span = lattice
+            else:
+                span = lattice.primitive_sublattice_from(roots)
+            span_basis = tuple(
+                span.module_generators()
+                if span is lattice
+                else tuple(span.inclusion()(generator) for generator in span.module_generators())
+            )
+            span_matrix = sage_matrix(
+                QQ,
+                [
+                    [QQ(coordinate) for coordinate in _root_family_coordinates(lattice, vector)]
+                    for vector in span_basis
+                ],
+            )
+            root_rows = span_matrix.solve_left(coordinates)
+            named_roots = _rows(root_rows, named)
+            try:
+                named_images = span_matrix.solve_left(
+                    sage_matrix(
+                        QQ,
+                        [
+                            [
+                                QQ(coordinate)
+                                for coordinate in _root_family_coordinates(
+                                    lattice, images[vertices[position]]
+                                )
+                            ]
+                            for position in named
+                        ],
+                    )
+                )
+            except ValueError as failure:
+                raise ValueError(
+                    f"cannot fold {self} by {datum}: an image of a root is not a point of the span of "
+                    "the roots, so the datum is no map of that span"
+                ) from failure
+            transformation = (
+                (named_roots.transpose() * named_roots).inverse()
+                * named_roots.transpose()
+                * named_images
+            ).transpose()
+            if any(coefficient.denominator() != 1 for coefficient in transformation.list()):
+                raise ValueError(
+                    f"cannot fold {self} by {datum}: that map is no symmetry of the lattice the "
+                    f"roots span, since its matrix in the selected basis is not integral"
+                )
+            identity = sage_matrix(
+                QQ, span.module_rank(), span.module_rank(),
+                {(index, index): QQ(1) for index in range(span.module_rank())},
+            )
+            if transformation * transformation != identity:
+                raise ValueError(
+                    f"cannot fold {self} by {datum}: that map is no involution of the span of the "
+                    "roots, and a fold takes the orbit sums of an involution"
+                )
+
+            image_rows = root_rows * transformation.transpose()
+            assert all(
+                list(image_rows.row(position)) == list(named_images[row])
+                for row, position in enumerate(named)
+            ), (
+                f"the map the fold of {self} by {datum} reads from the named roots does not carry "
+                "them to the images it was given"
+            )
+
+            labels = span.module_generating_set()
+            ring = span.base_ring()
+
+            def spanned(coefficients):
+                return span.linear_combination(
+                    {
+                        label: ring(int(coefficient))
+                        for label, coefficient in zip(labels, coefficients)
+                        if coefficient
+                    }
+                )
+
+            isometry = span.Isom(span)(
+                tuple(
+                    spanned(transformation.column(column)) for column in range(span.module_rank())
+                )
+            )
+            assert all(
+                isometry(spanned(root_rows.row(position)))
+                == spanned(image_rows.row(position))
+                for position in range(len(roots))
+            ), (
+                f"the isometry built for the fold of {self} by {datum} does not carry each root to "
+                "its image, so the fold matrices were read in the wrong convention"
+            )
+
+            sums = []
+            recorded = set()
+            for position in range(len(roots)):
+                x = root_rows.row(position)
+                y = image_rows.row(position)
+                total = list(x) if list(x) == list(y) else [a + b for a, b in zip(x, y)]
+                key = tuple(total)
+                if key in recorded:
+                    continue
+                recorded.add(key)
+                sums.append(total)
+
+            kept = []
+            discarded = []
+            for row in sums:
+                total = spanned(row)
+                divisor = _coordinate_divisor(row)
+                if divisor == 0:
+                    # The orbit is a root with its negative, and its sum is the zero vector.
+                    discarded.append(total)
+                    continue
+                if divisor > 1:
+                    # A multiple of a point of the span is no root: rescale to the primitive
+                    # direction, which the involution fixes because it fixes the sum.
+                    row = [int(coefficient) // divisor for coefficient in row]
+                element = spanned(row)
+                if element.is_primitive() is not True or element.q() >= span.base_ring().zero():
+                    discarded.append(total)
+                    continue
+                kept.append(row)
+
+            invariant = isometry.invariant_lattice()
+            invariant_labels = invariant.module_generating_set()
+            invariant_ring = invariant.base_ring()
+            invariant_matrix = sage_matrix(
+                QQ,
+                [
+                    [QQ(coordinate) for coordinate in _root_family_coordinates(span, generator)]
+                    for generator in (
+                        invariant.inclusion()(element)
+                        for element in invariant.module_generators()
+                    )
+                ],
+            )
+            folded = ()
+            if kept:
+                invariant_rows = invariant_matrix.solve_left(sage_matrix(QQ, kept))
+                assert all(
+                    coefficient.denominator() == 1 for coefficient in invariant_rows.list()
+                ), (
+                    f"the orbit sums of the fold of {self} by {datum} are roots of the span but not "
+                    "points of its invariant lattice, which no isometry allows"
+                )
+                folded = tuple(
+                    invariant.linear_combination(
+                        {
+                            label: invariant_ring(int(coefficient))
+                            for label, coefficient in zip(invariant_labels, row)
+                            if coefficient
+                        }
+                    )
+                    for row in invariant_rows.rows()
+                )
+            return RootFamilyFolding(
+                self,
+                datum,
+                span,
+                isometry,
+                finite_indexed_family_from_values(None, folded),
+                tuple(discarded),
+            )
+
+
+class RootFamilyFolding:
+    r"""The fold of a rooted diagram by an involution of its span that is an isometry of it.
+
+    Every field is an owned object: the rooted diagram that was folded, the involution's datum as
+    it was given, the formed lattice the isometry acts on (the whole lattice when the roots span it
+    rationally and their saturated span otherwise), that isometry, the folded root family in its
+    invariant lattice, and the orbit sums that were no roots of the span and so stayed out of it.
+    The two lattices answer their own signatures, and
+    :meth:`two_elementary_invariants` answers Nikulin's invariants of each when both are even
+    2-elementary.
+    """
+
+    def __init__(self, diagram, datum, span, isometry, roots, discarded) -> None:
+        self._diagram = diagram
+        self._datum = datum
+        self._span = span
+        self._isometry = isometry
+        self._roots = roots
+        self._discarded = discarded
+        self._folded_diagram = None
+
+    def diagram(self):
+        r"""Return the rooted diagram that was folded."""
+        return self._diagram
+
+    def datum(self):
+        r"""Return the permutation or the root images the fold was given, as they were given."""
+        return self._datum
+
+    def span(self):
+        r"""Return the formed lattice the isometry acts on."""
+        return self._span
+
+    def isometry(self):
+        r"""Return the involution of :meth:`span` that the roots were folded by."""
+        return self._isometry
+
+    def invariant_lattice(self):
+        r"""Return \(\ker(g-1)\), the invariant lattice, as a formed subobject of :meth:`span`."""
+        return self._isometry.invariant_lattice()
+
+    def anti_invariant_lattice(self):
+        r"""Return the formed orthogonal complement of :meth:`invariant_lattice`."""
+        return self._isometry.formed_coinvariants()
+
+    def roots(self):
+        r"""Return the folded root family, a family of roots of :meth:`invariant_lattice`."""
+        return self._roots
+
+    def discarded_sums(self):
+        r"""Return the orbit sums of :meth:`span` that are no roots, in the order of the orbits."""
+        return self._discarded
+
+    def folded_diagram(self):
+        r"""Return the Coxeter diagram of :meth:`roots`, rooted in the invariant lattice."""
+        if self._folded_diagram is None:
+            if not tuple(self._roots):
+                raise ValueError(
+                    f"the fold of {self._diagram} by {self._datum} has no roots: every orbit "
+                    f"sum of that permutation is no root of {self._span}, and a Coxeter diagram "
+                    f"needs at least one root to determine its lattice"
+                )
+            self._folded_diagram = CoxeterDiagrams().from_roots(self._roots)
+        return self._folded_diagram
+
+    def two_elementary_invariants(self):
+        r"""Return Nikulin's \((r,a,\delta)\) of the invariant and of the anti-invariant lattice.
+
+        The two lattices are the ones the operation answers with, and Nikulin's invariants are
+        defined for an even 2-elementary lattice, so the answer is the pair of triples **when
+        defined**: the fold of two orthogonal \((-2)\)-roots by the map \(b\mapsto -b\) has
+        \(\mathbf Z a\) and \(\mathbf Z b\), both \(\langle-2\rangle\), and both triples are
+        \((1,1,1)\).  A fold whose lattice is not 2-elementary is refused naming which, rather than
+        answering an invariant that is not defined.
+
+        EXAMPLES::
+
+            sage: from sage_extensions.all import *
+            sage: a, b = Lattices(ZZ)([[-2, 0], [0, -2]]).module_generators()
+            sage: fold = CoxeterDiagrams().from_roots((a, b)).fold({0: a, 1: -b})
+            sage: invariant, anti_invariant = fold.two_elementary_invariants()
+            sage: invariant == nikulin_invariants(1, 1, 1)
+            True
+            sage: anti_invariant == nikulin_invariants(1, 1, 1)
+            True
+        """
+        return (
+            _two_elementary_invariants(self.invariant_lattice()),
+            _two_elementary_invariants(self.anti_invariant_lattice()),
+        )
+
+
+__all__ = ["CoxeterDiagrams", "RootedCoxeterDiagrams", "RootFamilyFolding"]
+
+
+def _two_elementary_invariants(lattice):
+    r"""Return Nikulin's \((r,a,\delta)\) of ``lattice``, which must be even and 2-elementary.
+
+    ``EvenTwoElementaryLattices`` owns that decision: it refuses a lattice that is not even, not
+    nondegenerate, or whose discriminant group is not 2-elementary, and the refusal names the
+    lattice, which is what "when defined" means for a fold's two lattices.
+    """
+    return EvenTwoElementaryLattices(lattice.base_ring())(lattice).two_elementary_invariants()
+
+
+def _root_family_coordinates(lattice, vector):
+    r"""Return the coordinates of ``vector`` in the selected basis of ``lattice``, over the rationals.
+
+    Coordinates are a chosen datum of the lattice, so they cross the owned scalar wrappers into
+    Sage's rational field once, and every linear map of the fold is read from them.
+    """
+    given = vector.to_vector()
+    ring = lattice.base_ring()
+    return [
+        QQ(_engine_element(ring, given(label)))
+        for label in lattice.module_generating_set()
+    ]
+
+
+def _rows(matrix, positions):
+    r"""Return the rows of ``matrix`` at ``positions``, as one matrix."""
+    return sage_matrix(QQ, [list(matrix.row(position)) for position in positions])
+
+
+def _involution_images(involution, vertices, diagram):
+    r"""Return the images of ``involution`` keyed by vertex, and that datum as it was given.
+
+    ``involution`` is the datum of an involution of the span of the diagram's roots, in either of
+    the two forms its images take: a permutation of the vertices (a mapping from a vertex to a
+    vertex, or the tuple of the images of the vertices in their own order), or the images of the
+    roots themselves (a mapping from a vertex to a point of the roots' lattice, or the tuple of
+    those images in the order of the vertices).
+    """
+    if isinstance(involution, Mapping):
+        given = dict(involution)
+    else:
+        entries = tuple(involution)
+        if len(entries) != len(vertices):
+            raise ValueError(
+                f"cannot fold {diagram} by {involution}: it has {len(vertices)} vertices, and "
+                f"{len(entries)} images were given"
+            )
+        given = dict(zip(vertices, entries, strict=True))
+    if all(image in vertices for image in given.values()):
+        permutation = _permutation_images(given, vertices, diagram)
+        return (
+            {
+                vertex: diagram.root(image)
+                for vertex, image in zip(vertices, permutation, strict=True)
+            },
+            involution,
+        )
+    return _root_images(given, vertices, diagram), involution
+
+
+def _root_images(images, vertices, diagram):
+    r"""Return ``images`` keyed by vertex, checked to name vertices and to give lattice vectors."""
+    for vertex, image in images.items():
+        if vertex not in vertices:
+            raise ValueError(
+                f"cannot fold {diagram} by {images}: {vertex!r} is no vertex of the diagram, whose "
+                f"vertices are {vertices}"
+            )
+        if image not in diagram.root_realization():
+            raise ValueError(
+                f"cannot fold {diagram} by {images}: the image of {vertex!r} is not a point of "
+                f"{diagram.root_realization()}"
+            )
+    return dict(images)
+
+
+def _permutation_images(permutation, vertices, diagram):
+    r"""Return the tuple of the images of ``vertices`` under ``permutation``, checked to be a bijection.
+
+    ``permutation`` is a mapping from a vertex to its image, or the tuple of the images of the
+    vertices in their own order.
+    """
+    if isinstance(permutation, Mapping):
+        missing = [vertex for vertex in vertices if vertex not in permutation]
+        if missing:
+            raise ValueError(
+                f"cannot fold {diagram} by {permutation}: that mapping says nothing about the "
+                f"vertices {missing}"
+            )
+        images = tuple(permutation[vertex] for vertex in vertices)
+    else:
+        images = tuple(permutation)
+        if len(images) != len(vertices):
+            raise ValueError(
+                f"cannot fold {diagram} by {permutation}: a permutation of the vertices "
+                f"{vertices} has {len(vertices)} images, and {len(images)} were given"
+            )
+    for image in images:
+        if image not in vertices:
+            raise ValueError(
+                f"cannot fold {diagram} by {permutation}: {image!r} is no vertex of the diagram, "
+                f"whose vertices are {vertices}"
+            )
+    if len(set(images)) != len(vertices):
+        raise ValueError(
+            f"cannot fold {diagram} by {permutation}: the images {images} are not a permutation of "
+            f"the vertices {vertices}, since two of them coincide"
+        )
+    return images
+
+
+def _coordinate_divisor(row):
+    r"""Return the greatest common divisor of the integer coordinates ``row``, and zero on zero.
+
+    A point of a lattice is primitive exactly when the greatest common divisor of its coordinates
+    in the selected basis is one, so this is what an orbit sum is rescaled by.
+    """
+    divisor = 0
+    for coefficient in row:
+        divisor = gcd(divisor, int(coefficient))
+    return abs(divisor)
 
 
 def _coxeter_diagram(coxeter_matrix, *, category=None, roots=None, root_gram=None, **data):

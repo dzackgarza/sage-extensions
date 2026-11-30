@@ -1,0 +1,196 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 2.63 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 9 items / 8 deselected / 1 selected
+Running 1 items in this shard: tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate FAILED [100%]
+
+=================================== FAILURES ===================================
+______ test_coordinate_change_transports_the_atlas_separation_certificate ______
+
+    def test_coordinate_change_transports_the_atlas_separation_certificate():
+        r"""Use the existing circle topology in a different smooth coordinate.
+    
+        The chart w=2x+1 has the north chart's entire domain. A bump centered
+        at w=5 agrees with w near x=2, and vanishes near the south pole.
+        Its derivative along twice the standard frame is 20 at the center
+        and zero at the pole. No separate pair certificate should be needed:
+        the actual coordinate change carries w-boxes to x-boxes.
+        """
+        circle, north, south, sections, frame = _the_circle_and_its_frame(
+            "Circle with a reparameterized north chart")
+        scalar = circle.smooth_functions().from_local_derivatives(
+            lambda chart, point, alpha: RR.zero() if any(alpha) else RR(2))
+        field = sections.trivialized_by(frame).trivialization().forward(scalar)
+        shifted = circle.chart_on_open_subset("affine", "w", "U_N",
+                                             (north.function_ring().one(),))
+        one = shifted.function_ring().one()
+        w = shifted.coordinate(0)
+        x = north.coordinate(0)
+        circle.transition_map("affine", "U_N",
+                              ((RR(1)/RR(2))*(w-one),),
+                              (2*x+north.function_ring().one(),))
+        zero = RR.of_cauchy(Sets().Mor(NN, QQ)(
+            lambda n: QQ(1)/QQ(2)**int(n)))
+        pole = circle.point((zero,), "U_S")
+        observed = []
+    
+        def derivation(f):
+            result = field(f)
+            observed.append((f(pole), result(pole)))
+            return result
+    
+        recovered = sections.from_derivation(derivation)
+        point = circle.point((5,), "affine")
+>       assert tuple(recovered.components_at(point)) == (RR(20),)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage:272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/sage_extensions/categories/vector_bundles.py:1177: in components_at
+    _section_jets(self, point.chart(), point, 0, frame)),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/vector_bundles.py:142: in _section_jets
+    return section._jet_evaluation(chart, point, order, frame)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/vector_bundles.py:1528: in germs
+    return provider(chart, point, order)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/vector_bundles.py:1962: in provider
+    derivative = derivation(extended)
+                 ^^^^^^^^^^^^^^^^^^^^
+tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage:267: in derivation
+    observed.append((f(pole), result(pole)))
+                     ^^^^^^^
+src/sage_extensions/categories/functions/real_functions.py:836: in __call__
+    return self.underlying_element()(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/general_modules.py:597: in __call__
+    return self.underlying_element()(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:822: in __call__
+    image = function(point, *args, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/functions/smooth_germs.py:440: in __call__
+    return self.jet(point.chart(), point, 0).value()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/functions/smooth_germs.py:454: in jet
+    return self.provider(chart, local_point, order)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+chart = Chart U_S of 1-dimensional smooth manifold Circle with a reparameterized north chart
+point = Point (Limit of Generic morphism:
+  From: NN = {0, 1, 2, ...}
+  To:   Fraction Field of Integer Ring) in the chart U_S of 1-dimensional smooth manifold Circle with a reparameterized north chart
+order = 0
+
+    def provider(chart, point, order):
+        source = _engine_manifold_chart(chart)
+        values = _coordinates_in_chart(chart, point)
+        def try_change(target, requested_order):
+            try:
+                return _coordinate_change_jets(source, values, target, field, requested_order)
+            except _UndecidedRealDivision:
+                return None
+    
+        change = try_change(native, order)
+        if change is not None:
+            try:
+                if formula is None or _has_cauchy_coordinate(values) or getattr(
+                        source.domain().manifold(), "_owned_coordinate_data", False):
+                    return _exact_bump_coordinate_jet(change, center, radius, index)
+                return _symbolic_jet(field, formula, symbols,
+                                     tuple(jet.value() for jet in change), order).compose(change)
+            except _UndecidedRealDivision:
+                pass
+    
+        for label, target_label in manifold.transitions().keys():
+            target = manifold.atlas()[target_label]
+            if not native.domain().is_subset(_engine_manifold_chart(target).domain()):
+                continue
+            current = manifold.atlas()[label]
+            coordinates = try_change(_engine_manifold_chart(current), 0)
+            if coordinates is None:
+                continue
+            transition = manifold.transition(label, target_label)
+            overlap = _engine_manifold_chart(transition.source_overlap_chart())
+            local_values = tuple(jet.value() for jet in coordinates)
+            if _valid_exact_coordinates(overlap, local_values) is False:
+                return _TaylorJet.constant(field, len(values), order, field.zero())
+            local = manifold.point(local_values, label)
+            for condition in transition.source_overlap():
+                try:
+                    excluded = ask(condition(local) == field.zero()) is True
+                except _UndecidedRealDivision:
+                    continue
+                if excluded:
+                    return _TaylorJet.constant(field, len(values), order, field.zero())
+        topology = manifold._topology_data()
+        if topology._has_chart_box_separation(chart, home):
+            from itertools import count
+            for effort in count():
+                if topology._excludes_chart_ball(home, center, radius, chart, values, effort):
+                    return _TaylorJet.constant(field, len(values), order, field.zero())
+                with _comparison_precision_at(128 << effort):
+                    change = try_change(native, order)
+                    if change is not None:
+                        try:
+                            return _exact_bump_coordinate_jet(change, center, radius, index)
+                        except _UndecidedRealDivision:
+                            continue
+>       raise CoverageUndecided("the atlas does not certify whether the point belongs to the bump chart")
+E       sage_extensions.categories.manifolds.CoverageUndecided: the atlas does not certify whether the point belongs to the bump chart
+
+src/sage_extensions/categories/functions/smooth_germs.py:798: CoverageUndecided
+------------------------------ Captured log call -------------------------------
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional open submanifold U_N of 1-dimensional smooth manifold Circle with a reparameterized north chart, the domain of its chart U_N, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional open submanifold U_S of 1-dimensional smooth manifold Circle with a reparameterized north chart, the domain of its chart U_S, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional open submanifold U_N of 1-dimensional smooth manifold Circle with a reparameterized north chart, the domain of its chart U_N, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional open submanifold U_S of 1-dimensional smooth manifold Circle with a reparameterized north chart, the domain of its chart U_S, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional smooth manifold Circle with a reparameterized north chart, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 1-dimensional open submanifold affine of 1-dimensional smooth manifold Circle with a reparameterized north chart, the domain of its chart affine, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+9.27s call     tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+0.00s setup    tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+0.00s teardown tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+=========================== short test summary info ============================
+FAILED tests/objects/test_a_derivation_of_the_circle_is_the_section_it_differentiates_along.sage::test_coordinate_change_transports_the_atlas_separation_certificate
+======================= 1 failed, 8 deselected in 16.64s =======================
+error: recipe `test` failed on line 135 with exit code 1

@@ -6,6 +6,7 @@ of labelled charts, and exact forward/inverse coordinate expressions for each
 represented atlas transition.
 """
 
+from functools import partial
 from itertools import combinations
 
 from sage.categories.category_with_axiom import all_axioms
@@ -22,6 +23,7 @@ from sage.structure.element import Element
 from sage.structure.element import parent as element_parent
 from sage.structure.parent import Parent
 from sage.structure.sage_object import SageObject
+from sage.functions.other import sqrt
 from sage.symbolic.ring import SR
 
 from sage_extensions.categories.abstract_categories.mor_categories import (
@@ -52,7 +54,7 @@ from sage_extensions.categories.topological_spaces import TopologicalSpaces
 from sage_extensions.logic import ask
 from sage_extensions.owned_category import _object_of
 from sage_extensions.owned_category_bases import CategoryWithAxiom
-from sage_extensions.rings.real import RR
+lazy_import("sage_extensions.rings.real", "RR")
 from sage_extensions.categories.abstract_categories.mor_foundation import object_level
 
 lazy_import("sage.manifolds.manifold", "Manifold", as_="_SageManifold")
@@ -73,19 +75,20 @@ class ManifoldAtlasChart(SageObject):
     domain gives the point's coordinate, an element of the coordinate field.
     """
 
-    def __init__(self, manifold, label, engine_chart, domain) -> None:
+    def __init__(
+        self, manifold, label, engine_chart, domain, nonvanishing=(), cut_from=None,
+        cut_conditions=(),
+    ) -> None:
         self._manifold = manifold
         self._label = label
         self._engine = engine_chart
         self._domain = domain
-        self._function_ring = _manifold_function_ring(domain, manifold)
-        field = manifold.coordinate_field()
-        self._coordinates = finite_family(
-            tuple(
-                self._function_ring(_ChartCoordinate(engine_chart, index, field))
-                for index in range(int(manifold.dimension()))
-            ),
-            name=f"Coordinates of chart {label}",
+        self._cut_from = cut_from
+        self._coordinate_restriction_of = None
+        self._cut_conditions = tuple(cut_conditions)
+        self._nonvanishing = tuple(
+            _raise_manifold_expression(_engine_manifold_expression(condition), self)
+            for condition in nonvanishing
         )
 
     def manifold(self):
@@ -107,16 +110,62 @@ class ManifoldAtlasChart(SageObject):
         r"""The open subset of the manifold the chart is defined on."""
         return self._domain
 
+    def cut_from(self):
+        r"""The label of the chart this one was cut out of, or ``None`` for a chart of the whole manifold.
+
+        A chart registered by :meth:`TopologicalManifolds.ParentMethods.chart_on_open_subset`
+        is read on the points of another chart where its conditions do not vanish; that
+        chart is this one's source. When the conditions vanish nowhere the
+        two have the same domain; their coordinate maps need not coincide.
+        """
+        return self._cut_from
+
+    def _retain_coordinate_guards(self, formulas):
+        r"""Raise the already transported engine guards in this chart's own ring."""
+        self._nonvanishing = tuple(_raise_manifold_expression(formula, self)
+                                   for formula in formulas)
+
+    def cut_conditions(self):
+        r"""The defining nonvanishing sections in the source chart's function ring.
+
+        These define the open subset, not its new coordinate map. They cannot
+        be read in the new coordinates without a stated coordinate change.
+        """
+        return self._cut_conditions
+
+    def nonvanishing(self):
+        r"""The functions on this chart whose common nonvanishing locus is its domain.
+
+        A chart read on a proper open subset of the manifold -- a chart cut by
+        conditions, or an ambient chart restricted to an open submanifold -- is
+        stated there where these functions do not vanish, and the subset they cut
+        out in this chart's coordinates is exactly the chart's domain (Lee,
+        *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1, for the chart's open
+        set).  An empty family states that the chart is read on the whole set its
+        coordinates reach; it does not state the opposite.
+        """
+        return self._nonvanishing
+
+    @cached_method
     def function_ring(self):
         r"""The owned ring of real-valued functions on the chart's domain.
 
         A chart coordinate is a section of this ring, and the ring's elements
         are the functions on the chart's domain the manifold assigns there.
         """
-        return self._function_ring
+        return _manifold_function_ring(self._domain, self._manifold)
 
+    @cached_method
     def coordinates(self):
-        return self._coordinates
+        field = self._manifold.coordinate_field()
+        ring = self.function_ring()
+        return finite_family(
+            tuple(
+                ring(_ChartCoordinate(self._engine, index, field))
+                for index in range(int(self._manifold.dimension()))
+            ),
+            name=f"Coordinates of chart {self._label}",
+        )
 
     def coordinate(self, index):
         position = self.coordinates().index_set()[int(index)]
@@ -160,8 +209,84 @@ class ManifoldAtlasChart(SageObject):
             name=f"Coordinates of a point of {self.manifold()} in the chart {self.label()}",
         )
 
+    @cached_method
+    def _restricted_by_engine_conditions(self, conditions):
+        r"""The chart of the open submanifold defined by these retained guards.
+
+        Equal defining conditions on this chart determine the same open
+        submanifold and the same restricted coordinates. Reuse that chart
+        rather than registering another engine subchart for every expression.
+        """
+        from uuid import uuid4
+
+        if not conditions:
+            return self
+        engine_open = self._engine.domain().open_subset(
+            f"{self.label()}_local_{uuid4().hex}",
+            coord_def={self._engine: list(conditions)},
+        )
+        local = self._engine.restrict(engine_open)
+        domain = self.manifold()._chart_domain(self.label(), local)
+        result = domain.atlas()[self.label()]
+        result._coordinate_restriction_of = self
+        return result
+
+    def _restricted_by_owned_conditions(self, conditions, local_radius):
+        """Retain an actual smooth open locus and its local closed-ball witness."""
+        from uuid import uuid4
+        from sage_extensions.categories.functions.smooth_germs import _valid_exact_coordinates
+
+        source = self
+        field = self.manifold().coordinate_field()
+        engine_open = self._engine.domain().open_subset(f"{self.label()}_local_{uuid4().hex}")
+        local = self._engine.restrict(engine_open)
+        def condition(coordinates):
+            verdict = _valid_exact_coordinates(source._engine, tuple(field(c) for c in coordinates))
+            if verdict is not True:
+                return verdict
+            point = source.domain().point(tuple(field(c) for c in coordinates), source.label())
+            answers = tuple(ask(entry(point) != field.zero()) for entry in conditions)
+            if any(answer is False for answer in answers):
+                return False
+            return True if all(answer is True for answer in answers) else None
+
+        local._owned_open_conditions = (*getattr(self._engine, "_owned_open_conditions", ()), condition)
+        local._owned_local_radius = local_radius
+        local.domain().manifold()._owned_coordinate_data = True
+        domain = self.manifold()._chart_domain(self.label(), local)
+        result = domain.atlas()[self.label()]
+        result._coordinate_restriction_of = self
+        result._nonvanishing = tuple(conditions)
+        return result
+
     def _engine_chart(self):
         return self._engine
+
+    def _point_of_local_image(self, coordinates):
+        r"""Read the image of a local map into this chart.
+
+        The image-containment hypothesis of the coordinate representation
+        ensures positive membership; a finite comparison failure is not
+        exclusion. A proved exterior point violates that hypothesis.
+        """
+        from sage_extensions.categories.functions.smooth_germs import (
+            _has_cauchy_coordinate, _valid_exact_coordinates, _read_on_open_cover, _effective_atlas,
+        )
+
+        coordinates = tuple(self.manifold().coordinate_field()(c) for c in coordinates)
+        effective = _effective_atlas(self._engine) is not None
+        if not effective and not _has_cauchy_coordinate(coordinates):
+            return self.manifold().point(coordinates, self.label())
+
+        def attempt(_):
+            verdict = _valid_exact_coordinates(self._engine, coordinates)
+            if verdict is False:
+                raise ValueError("the represented local image lies outside its target chart")
+            if verdict is True:
+                return self.manifold().point(coordinates, self.label())
+            return None
+
+        return _read_on_open_cover((self,), coordinates, attempt, refine=effective)
 
     def transition_to(self, other, forward_expressions, inverse_expressions):
         return self.manifold().transition_map(
@@ -179,38 +304,45 @@ class ManifoldAtlasTransition(SageObject):
     r"""An invertible atlas coordinate change with retained regularity."""
 
     def __init__(
-        self,
-        source,
-        target,
-        engine_transition,
-        forward_expressions,
-        inverse_expressions,
-        source_overlap,
-        target_overlap,
+        self, source, target, engine_transition, forward_expressions,
+        inverse_expressions, source_overlap, target_overlap, *, _local_formulas=False, _owned_local_charts=None,
     ) -> None:
         self._source = source
         self._target = target
         self._engine = engine_transition
-        self._forward = _admit_manifold_expression_family(
-            forward_expressions,
-            source,
-            name=f"Coordinate change {source.label()} to {target.label()}",
+        self._owned_local_charts = _owned_local_charts
+        if _owned_local_charts is not None:
+            self._source_local, self._target_local = _owned_local_charts
+            self._forward = finite_family(tuple(forward_expressions))
+            self._inverse_expressions = finite_family(tuple(inverse_expressions))
+            self._source_overlap = finite_family(tuple(source_overlap))
+            self._target_overlap = finite_family(tuple(target_overlap))
+            self._inverse_transition = None
+            return
+        if not _local_formulas:
+            forward_expressions = tuple(_admit_manifold_expression(c, source) for c in forward_expressions)
+            inverse_expressions = tuple(_admit_manifold_expression(c, target) for c in inverse_expressions)
+            source_overlap = tuple(_admit_manifold_expression(c, source) for c in source_overlap)
+            target_overlap = tuple(_admit_manifold_expression(c, target) for c in target_overlap)
+            source_overlap = tuple(c.denominator() for c in forward_expressions + source_overlap
+                if isinstance(c, _SectionRatio)) + source_overlap
+            target_overlap = tuple(c.denominator() for c in inverse_expressions + target_overlap
+                if isinstance(c, _SectionRatio)) + target_overlap
+            forward_expressions = tuple(_engine_manifold_expression(c) for c in forward_expressions)
+            inverse_expressions = tuple(_engine_manifold_expression(c) for c in inverse_expressions)
+            source_overlap = tuple(_engine_manifold_expression(c) for c in source_overlap)
+            target_overlap = tuple(_engine_manifold_expression(c) for c in target_overlap)
+        forward, source_guards, _source_local = _local_chart_expressions(
+            source, forward_expressions, source_overlap
         )
-        self._inverse_expressions = _admit_manifold_expression_family(
-            inverse_expressions,
-            target,
-            name=f"Coordinate change {target.label()} to {source.label()}",
+        inverse, target_guards, _target_local = _local_chart_expressions(
+            target, inverse_expressions, target_overlap
         )
-        self._source_overlap = _admit_manifold_expression_family(
-            source_overlap,
-            source,
-            name=f"Overlap of {source.label()} with {target.label()} in {source.label()}",
-        )
-        self._target_overlap = _admit_manifold_expression_family(
-            target_overlap,
-            target,
-            name=f"Overlap of {target.label()} with {source.label()} in {target.label()}",
-        )
+        self._source_local, self._target_local = _source_local, _target_local
+        self._forward = finite_family(forward, name=f"Coordinate change {source.label()} to {target.label()}")
+        self._inverse_expressions = finite_family(inverse, name=f"Coordinate change {target.label()} to {source.label()}")
+        self._source_overlap = finite_family(source_guards, name=f"Overlap in {source.label()}")
+        self._target_overlap = finite_family(target_guards, name=f"Overlap in {target.label()}")
         self._inverse_transition = None
 
     def source(self):
@@ -227,6 +359,14 @@ class ManifoldAtlasTransition(SageObject):
 
     def inverse_expressions(self):
         return self._inverse_expressions
+
+    def source_overlap_chart(self):
+        """The actual restricted chart on which the source overlap is stated."""
+        return self._source_local
+
+    def target_overlap_chart(self):
+        """The actual restricted chart on which the target overlap is stated."""
+        return self._target_local
 
     def source_overlap(self):
         r"""The functions on the source chart whose common nonvanishing locus is the overlap.
@@ -245,19 +385,150 @@ class ManifoldAtlasTransition(SageObject):
         return self.manifold().regularity()
 
     def inverse(self):
+        if self._inverse_transition is None and self._owned_local_charts is not None:
+            inverse = ManifoldAtlasTransition(
+                self.target(), self.source(), None,
+                self.inverse_expressions(), self.forward_expressions(),
+                self.target_overlap(), self.source_overlap(),
+                _owned_local_charts=tuple(reversed(self._owned_local_charts)))
+            inverse._inverse_transition = self
+            self._inverse_transition = inverse
         if self._inverse_transition is None:
             inverse = ManifoldAtlasTransition(
                 self.target(),
                 self.source(),
-                self._engine.inverse(),
-                self.inverse_expressions(),
-                self.forward_expressions(),
-                self.target_overlap(),
-                self.source_overlap(),
+                None if self._engine is None else self._engine.inverse(),
+                tuple(_engine_manifold_expression(c) for c in self.inverse_expressions()),
+                tuple(_engine_manifold_expression(c) for c in self.forward_expressions()),
+                tuple(_engine_manifold_expression(c) for c in self.target_overlap()),
+                tuple(_engine_manifold_expression(c) for c in self.source_overlap()),
+                _local_formulas=True,
             )
             inverse._inverse_transition = self
             self._inverse_transition = inverse
         return self._inverse_transition
+
+    @cached_method
+    def _rational_box_formulas(self):
+        r"""Exact rational coordinate formulas, if this change carries them.
+
+        They are used only to enclose images of boxes on the actual overlap,
+        not to enlarge the domain of the coordinate change.
+        """
+        from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+        from sage.rings.rational_field import QQ as SageQQ
+
+        if self._owned_local_charts is not None:
+            return None
+        variables = tuple(_engine_manifold_chart(self.source())[:])
+        ring = PolynomialRing(SageQQ, names=tuple(str(v) for v in variables))
+        try:
+            return tuple((ring(formula.numerator(normalize=True)),
+                          ring(formula.denominator(normalize=True)))
+                         for formula in (SR(_engine_manifold_expression(entry))
+                                         for entry in self.forward_expressions()))
+        except (TypeError, ValueError, ArithmeticError, NotImplementedError):
+            return None
+
+    def _enclose_coordinate_box(self, box, effort):
+        r"""An outward rational enclosure of the image on the actual overlap.
+
+        Polynomial interval extensions converge locally as the boxes shrink
+        and precision increases. A denominator enclosure containing zero
+        does not permit a quotient at this stage. No domain membership or
+        nonmembership is inferred from this finite computation.
+        """
+        from sage.ext.fast_callable import fast_callable
+        from sage.rings.real_mpfi import RealIntervalField
+
+        formulas = self._rational_box_formulas()
+        assert formulas is not None
+        field = RealIntervalField(64 + 8 * int(effort))
+        arguments = tuple(field(lo, hi) for lo, hi in box)
+        result = []
+        for numerator, denominator in formulas:
+            variables = numerator.parent().gens()
+            n = field(fast_callable(numerator, vars=variables, domain=field)(*arguments))
+            d = field(fast_callable(denominator, vars=variables, domain=field)(*arguments))
+            if d.lower() <= 0 <= d.upper():
+                return None
+            image = n / d
+            try:
+                result.append((image.lower().exact_rational(), image.upper().exact_rational()))
+            except (ValueError, OverflowError):
+                return None
+        return tuple(result)
+
+    def then(self, other):
+        r"""``other o self``: the coordinate change through the chart both changes go through.
+
+        For ``self`` a change ``U_s -> U_c`` and ``other`` one ``U_c -> U_t``, the
+        change ``U_s -> U_t`` through ``U_c`` is
+        ``(phi_t o phi_c^{-1}) o (phi_c o phi_s^{-1})`` (Lee, *Introduction to
+        Smooth Manifolds*, 2nd ed., Ch. 1): its forward expressions are the
+        second's read in the first's source coordinates, and its inverse is the
+        first's read in the second's target coordinates.  It is defined where both
+        are, so its overlap is its source leg's overlap together with the other
+        leg's overlap read through the first, and likewise at the target end.
+        """
+        from sage.symbolic.ring import SR as _SR
+
+        assert self.target() is other.source(), (
+            f"cannot compose {self} with {other}: the first ends at {self.target()} and the "
+            f"second starts at {other.source()}, so they go through no common chart"
+        )
+        source = self.source()
+        middle = self.target()
+        target = other.target()
+        middle_symbols = tuple(_engine_manifold_chart(middle)[:])
+        forward_of_self = tuple(
+            _SR(_engine_manifold_expression(expression))
+            for expression in self.forward_expressions()
+        )
+        inverse_of_other = tuple(
+            _SR(_engine_manifold_expression(expression))
+            for expression in other.inverse_expressions()
+        )
+        forward = tuple(
+            _SR(_engine_manifold_expression(expression)).subs(
+                dict(zip(middle_symbols, forward_of_self, strict=True))
+            )
+            for expression in other.forward_expressions()
+        )
+        inverse = tuple(
+            _SR(_engine_manifold_expression(expression)).subs(
+                dict(zip(middle_symbols, inverse_of_other, strict=True))
+            )
+            for expression in self.inverse_expressions()
+        )
+        source_overlap = tuple(
+            _SR(_engine_manifold_expression(expression))
+            for expression in self.source_overlap()
+        ) + tuple(
+            _SR(_engine_manifold_expression(expression)).subs(
+                dict(zip(middle_symbols, forward_of_self, strict=True))
+            )
+            for expression in other.source_overlap()
+        )
+        target_overlap = tuple(
+            _SR(_engine_manifold_expression(expression))
+            for expression in other.target_overlap()
+        ) + tuple(
+            _SR(_engine_manifold_expression(expression)).subs(
+                dict(zip(middle_symbols, inverse_of_other, strict=True))
+            )
+            for expression in self.target_overlap()
+        )
+        return ManifoldAtlasTransition(
+            source,
+            target,
+            None,
+            forward,
+            inverse,
+            source_overlap,
+            target_overlap,
+            _local_formulas=True,
+        )
 
     def __call__(self, *coordinates):
         r"""The coordinates in the target chart of the point of the overlap with these source coordinates.
@@ -274,10 +545,12 @@ class ManifoldAtlasTransition(SageObject):
         source = self.source()
         field = self.manifold().coordinate_field()
         point = self.manifold()(coordinates, chart_label=source.label())
-        decisions = tuple(
-            ask(section(point) != field.zero()) for section in tuple(self.source_overlap())
-        )
-        assert all(decision is True for decision in decisions), (
+        if self._owned_local_charts is not None:
+            from sage_extensions.categories.functions.smooth_germs import _valid_exact_coordinates
+            assert _valid_exact_coordinates(
+                _engine_manifold_chart(self.source_overlap_chart()), point.coordinates()) is True, (
+                    "the point must belong to the actual source overlap")
+        assert all(ask(section(point) != field.zero()) is True for section in self.source_overlap()), (
             f"cannot read the coordinates of {point} in the chart {self.target().label()}: the "
             f"coordinate change from the chart {source.label()} is defined on the overlap of the "
             f"two charts, and its overlapping functions do not all take a decided nonzero value "
@@ -305,8 +578,9 @@ def _engine_manifold(manifold):
     implementation endpoint is
     \`TopologicalManifolds.ParentMethods._engine_manifold_realization\`.  Permitted
     callers are the point, chart, holomorphic-map, and analytic-open adapters
-    in this module after the corresponding owned construction has been
-    selected.  The Sage manifold remains private to those adapters.
+    in this module and the tangent-bundle/section adapters in vector_bundles,
+    after the corresponding owned construction has been selected.  The Sage
+    manifold remains private to those adapters.
     """
     return manifold._engine_manifold_realization()
 
@@ -316,7 +590,8 @@ def _engine_manifold_chart(chart):
 
     The implementation endpoint is :meth:\`ManifoldAtlasChart._engine_chart\`.
     Permitted callers are the point, transition, map, and open-submanifold
-    adapters in this module.  The raw chart never becomes mathematical output.
+    adapters in this module and the smooth bundle/section computation adapters
+    in vector_bundles.  The raw chart never becomes mathematical output.
     """
     return chart._engine_chart()
 
@@ -360,7 +635,11 @@ class _ChartExpression:
 
     def __call__(self, point):
         r"""The value of the formula at ``point``, in the coordinate field."""
-        coordinates = tuple(self._engine_chart(_engine_manifold_point(point)))
+        coordinates = _point_coordinates_in_engine_chart(point, self._engine_chart, on_domain=True)
+        from sage_extensions.rings.real import RR
+
+        if self._field is RR:
+            return self._field._evaluate_formula(self._engine_formula, tuple(self._engine_chart[:]), coordinates)
         substitutions = dict(zip(tuple(self._engine_chart[:]), coordinates, strict=True))
         return self._field(self._engine_formula.subs(substitutions))
 
@@ -519,6 +798,11 @@ def _admit_manifold_expression(value, chart):
         f"functions the manifold assigns to that chart's domain, and {value!r} is written "
         f"with the sections {tuple(str(element_parent(operand)) for operand in misplaced)}"
     )
+    if isinstance(value, _SectionRatio):
+        return value
+    formulas = _chartwise_formulas(value, chart.domain())
+    if formulas is not None and chart.label() in formulas:
+        return _raise_manifold_expression(formulas[chart.label()], chart)
     return value
 
 
@@ -571,9 +855,13 @@ def _engine_formula_of_pointwise_section(value):
 
 def _engine_scalar(value):
     r"""The engine's symbolic constant for a scalar of a pointwise operation."""
+    from sage_extensions.categories.rings.ring_foundation import _owned_integers
+
     match element_parent(value):
         case field if field is RR or field is _owned_complex_field():
             return value.expression()
+        case ring if ring is _owned_integers():
+            return SR(_engine_element(ring, value))
         case _:
             return SR(value)
 
@@ -603,8 +891,9 @@ def _engine_manifold_expression(value):
     r"""Lower one owned manifold value to the engine's expression.
 
     Protected manifold-expression contract under ``OWN-05``--``OWN-07``.
-    Permitted callers are atlas/map/open-submanifold adapters in this module and
-    the affine-analytification adapter.  A chart formula is the function it is,
+    Permitted callers are atlas/map/open-submanifold adapters in this module,
+    the smooth bundle/section adapters in vector_bundles, and the
+    affine-analytification adapter.  A chart formula is the function it is,
     and the engine's formula retained by :class:`_ChartExpression` is how the
     engine speaks about it; a quotient of sections is the quotient of their
     formulas, a constant section is its value, a formula written with the owned
@@ -632,6 +921,278 @@ def _engine_section_expression(value):
     if formula is not None:
         return formula
     return _engine_owned_number(value)
+
+
+def _composed_ambient_transition(manifold, source_label, target_label):
+    r"""The change from ``source_label`` to ``target_label`` along a chain of stated changes, or ``None``.
+
+    The changes an atlas states generate a relation between the charts it carries:
+    two charts joined by a chain of stated changes are related by composing them
+    step by step, ``(phi_t o phi_c^{-1}) o (phi_c o phi_s^{-1})``
+    (:meth:`ManifoldAtlasTransition.then`; Lee, *Introduction to Smooth Manifolds*,
+    2nd ed., Ch. 1).  A chart another construction registered may meet only the
+    chart it was cut from, so the chain can be longer than one step -- a chart cut
+    on the north chart and one cut on the south chart are joined through both
+    stereographic charts -- and the composition along the shortest such chain is
+    the change the atlas has.  ``None`` says no chain joins them.
+    """
+    if (source_label, target_label) in manifold._preamble_transitions:
+        return manifold._preamble_transitions[source_label, target_label]
+    stated = tuple(manifold._preamble_transitions)
+    reached = {source_label: None}
+    frontier = [source_label]
+    while frontier:
+        following = []
+        for label in frontier:
+            for left, right in stated:
+                if left != label or right in reached:
+                    continue
+                reached[right] = label
+                if right == target_label:
+                    chain = [right]
+                    while reached[chain[-1]] is not None:
+                        chain.append(reached[chain[-1]])
+                    chain.reverse()
+                    change = manifold.transition(chain[0], chain[1])
+                    for step in range(1, len(chain) - 1):
+                        change = change.then(manifold.transition(chain[step], chain[step + 1]))
+                    return change
+                following.append(right)
+        frontier = following
+    return None
+
+
+class CoverageUndecided(ValueError):
+    r"""Raised when a family of charts is neither certified to cover nor decided to miss a point.
+
+    Coverage is the statement that no point of the manifold lies outside every chart of
+    the family (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).  A decision that
+    finds no certificate has decided nothing, and this tree reports that as its own answer
+    rather than as the claim that the family does not cover: the two are different
+    statements about the mathematics, and only one of them is true.
+    """
+
+
+def _chart_family_covers(manifold, labels, *, local_domains=None):
+    r"""Certify a cover by whole charts or by their actual local domains.
+
+    The optional local_domains assigns each index a pair (source_label, guards);
+    its ordered guards define an open subset of that source chart.  Only
+    unrestricted members may use chart containment.  Otherwise all actual
+    transition-path domains are retained in the covering certificate.
+    """
+    labels = tuple(labels)
+    if (manifold._preamble_chart_index_set is not None
+            and not Sets().is_provably_finite(manifold.chart_labels())):
+        return None
+    if local_domains is None and isinstance(manifold, _StandardSphere):
+        if labels == ("U_N",) or labels == ("U_S",):
+
+
+
+            return False
+    whole = labels if local_domains is None else tuple(
+        local_domains[key][0] for key in labels if not local_domains[key][1]
+    )
+    resolved = _unrestricted_labels(manifold, whole)
+    given = tuple(_engine_manifold_chart(manifold.atlas()[label]) for label in resolved)
+    for label in manifold.chart_labels():
+        if label in resolved:
+            continue
+        chart = manifold.atlas()[label]
+        domain = _engine_manifold_chart(chart).domain()
+        if any(domain.is_subset(one.domain()) for one in given):
+            continue
+        verdict = _sum_certificate_covers(manifold, labels, chart, local_domains=local_domains)
+        if verdict is not True:
+            return verdict
+    return True
+
+def _unrestricted_labels(manifold, labels):
+    r"""``labels``, with every chart whose conditions vanish nowhere replaced by the chart it was cut from.
+
+    A chart read where its conditions do not vanish is the chart it was cut from when
+    those conditions have no zero at all: the cut selects nothing, so the two charts are
+    one chart on one open set (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).
+    Coverage is a question about the sets a family covers, so such a chart is read as the
+    chart it came from -- after which a family's coverage no longer depends on which other
+    charts have since been registered on the manifold.
+    """
+    from sage_extensions.categories.vector_bundles import _decided_nowhere_vanishing
+
+    resolved = list(labels)
+    for label in labels:
+        current_label = label
+        for _step in range(len(manifold.chart_labels())):
+            chart = manifold.atlas()[current_label]
+            conditions = chart.cut_conditions()
+            source_label = chart.cut_from()
+            if source_label is None or not conditions:
+                break
+            symbols = tuple(_engine_manifold_chart(manifold.atlas()[source_label])[:])
+            if not all(
+                _decided_nowhere_vanishing(
+                    SR(_engine_manifold_expression(condition)).simplify_rational().numerator()
+                    * SR(_engine_manifold_expression(condition)).simplify_rational().denominator(), symbols
+                )
+                is True
+                for condition in conditions
+            ):
+                break
+            source_label = chart.cut_from()
+            if source_label is None or source_label not in manifold.chart_labels():
+                break
+            current_label = source_label
+        if current_label != label and current_label not in resolved:
+            resolved.append(current_label)
+    return tuple(resolved)
+
+
+def _rational_guard_product(conditions, ring):
+    r"""Retain each rational guard's numerator and denominator in a polynomial ring.
+
+    This private adapter is shared by actual-domain cover and inequality
+    certificates.  A nonzero value of the product satisfies every guard;
+    factors from distinct guards are never canceled against one another.
+    Return None when an expression is not represented over the supplied ring.
+    """
+    product = ring.one()
+    for condition in conditions:
+        formula = SR(condition).simplify_rational()
+        try:
+            product *= ring(formula.numerator()) * ring(formula.denominator())
+        except (TypeError, ValueError, ArithmeticError):
+            return None
+    return product
+
+
+def _sum_certificate_covers(manifold, labels, chart, *, local_domains=None):
+    r"""A positive covering certificate using the actual represented open patches.
+
+    A path and a member's local guards give a conjunction g_j != 0.  For
+    rational g_j=n_j/d_j, retain both factors before forming P=product(n_j*d_j).
+    Thus P != 0 lies in that actual patch, even when algebraic cancellation
+    would remove a pole.  The patches cover if their products have no common
+    zero: a nowhere-zero sum, a unit polynomial ideal, or a nowhere-zero sum
+    of squares proves this.  Unsupported guards supply no certificate.
+    """
+    from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+    from sage.rings.rational_field import QQ as SageQQ
+    from sage_extensions.categories.vector_bundles import _decided_nowhere_vanishing
+
+    engine_chart = _engine_manifold_chart(chart)
+    symbols = tuple(engine_chart[:])
+    ring = PolynomialRing(SageQQ, names=tuple(str(s) for s in symbols)) if symbols else SageQQ
+    chart_conditions = tuple(_engine_manifold_expression(c) for c in chart.nonvanishing())
+    products = []
+    for key in labels:
+        label, guards = (key, ()) if local_domains is None else local_domains[key]
+        for conditions in _member_conditions_in_chart(manifold, label, chart, guards):
+            product = _rational_guard_product(conditions, ring)
+            if product is not None:
+                if product != 0:
+                    reduced = ring.one()
+                    for factor, multiplicity in product.factor():
+                        if _decided_nowhere_vanishing(SR(factor), symbols) is not True:
+                            reduced *= factor ** multiplicity
+                    product = reduced
+                product = SR(product)
+                if product not in products:
+                    products.append(product)
+    if not products:
+        return None
+    if _decided_nowhere_vanishing(sum(products), symbols, chart_conditions) is True:
+        return True
+    if _conditions_share_no_zero(products, symbols) is True:
+        return True
+    if _decided_nowhere_vanishing(sum(p*p for p in products), symbols, chart_conditions) is True:
+        return True
+
+
+
+
+
+    if (local_domains is None and labels and not chart_conditions
+        and not engine_chart._restrictions
+        and all(low[0] == -Infinity and high[0] == Infinity
+                for low, high in engine_chart.coord_bounds())):
+        common = ring.zero()
+        for label in labels:
+            member = manifold.atlas()[label]
+            if member.cut_from() != chart.label():
+                break
+            product = ring.one()
+            for guard in member.cut_conditions():
+                formula = SR(_engine_manifold_expression(guard)).simplify_rational()
+                try:
+                    if ring(formula.denominator()) != 1:
+                        break
+                    product *= ring(formula.numerator())
+                except (TypeError, ValueError, ArithmeticError):
+                    break
+            else:
+                common = common.gcd(product)
+                continue
+            break
+        else:
+            if _decided_nowhere_vanishing(SR(common), symbols) is False:
+                return False
+    return None
+
+
+def _member_conditions_in_chart(manifold, label, chart, local_conditions=()):
+    r"""All represented domains of one member in the queried chart's coordinates.
+
+    Each path contributes its own overlap, followed by the member's extra
+    local conditions pulled through that path.  Connectivity alone gives no
+    coverage assertion.  Inherited cuts occur on the path into the member;
+    no condition is extrapolated beyond that path's actual source domain.
+    """
+    if label == chart.label():
+        return (tuple(SR(_engine_manifold_expression(c)) for c in local_conditions),)
+    member = manifold.atlas()[label]
+    symbols = tuple(_engine_manifold_chart(member)[:])
+    domains = []
+    if not local_conditions and member.cut_from() == chart.label():
+        domains.append(tuple(SR(_engine_manifold_expression(c))
+                             for c in member.cut_conditions()))
+    for change in manifold.coordinate_changes(chart.label(), label).values():
+        substitution = dict(zip(symbols, tuple(
+            SR(_engine_manifold_expression(c)) for c in change.forward_expressions()
+        ), strict=True))
+        domains.append(tuple(SR(_engine_manifold_expression(c)) for c in change.source_overlap())
+            + tuple(SR(_engine_manifold_expression(c)).subs(substitution) for c in local_conditions))
+    return tuple(domains)
+
+def _conditions_share_no_zero(conditions, symbols) -> bool:
+    r"""``True`` when the conditions are decided to share no zero, ``None`` when not decided.
+
+    The conditions cut out closed subsets, and their intersection is empty exactly when
+    the polynomials generate the whole polynomial ring over the algebraic closure -- a
+    question the ideal's Groebner basis answers exactly: the basis is ``{1}`` precisely
+    then (Cox, Little and O'Shea, *Ideals, Varieties, and Algorithms*, 3rd ed., Ch. 2,
+    §7, Prop. 8).  So this certificate is sound for the real chart too: no common complex
+    zero implies no common real zero.  It decides cases the sum certificate cannot --
+    ``x`` and ``x - 1`` share no zero although ``x + (x - 1) = 2x - 1`` has one -- and a
+    family it does not certify is refused, not guessed at.
+    """
+    from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+    from sage.rings.rational_field import QQ as SageQQ
+
+    numerators = []
+    for condition in conditions:
+        formula = SR(SR(condition).simplify_rational())
+        numerators.append(SR(formula.numerator()))
+    try:
+        ring = PolynomialRing(SageQQ, names=tuple(str(symbol) for symbol in symbols))
+        ideal = ring.ideal([ring(numerator) for numerator in numerators])
+        basis = ideal.groebner_basis()
+    except (TypeError, ValueError, ArithmeticError):
+        return None
+    one = len(basis) == 1 and basis[0].is_unit()
+    if one:
+        return True
+    return None
 
 
 def _upper_triangle(n):
@@ -718,13 +1279,37 @@ def _admit_manifold_expression_family(values, chart, *, name):
     )
 
 
+def _trivial_unit_formula(formula):
+    r"""Recognize literal unit expressions without a general symbolic relation.
+
+    Only a proved identity with 1 or -1 permits deleting a guard. An
+    expression not recognized by the immediate symbolic simplifier
+    remains a guard; this is not a decision of its nonvanishing.
+    """
+    return (formula - 1).is_trivial_zero() or (formula + 1).is_trivial_zero()
+
+
 def _engine_nonvanishing_conditions(functions):
     r"""Lower the open set ``{f != 0 for every f}`` to SageManifolds chart restrictions.
 
     SageManifolds reads a list of restrictions as their conjunction; the empty
     family is ``None``, no restriction.
     """
-    conditions = [_engine_manifold_expression(function) != 0 for function in functions]
+    conditions = []
+    for function in functions:
+        expression = SR(_engine_manifold_expression(function))
+        numerator = expression.numerator(normalize=True)
+        denominator = expression.denominator(normalize=True)
+        variables = expression.variables()
+        if all(part.is_polynomial(variable) for part in (numerator, denominator)
+               for variable in variables):
+
+
+
+            conditions.extend(part != 0 for part in (numerator, denominator)
+                              if not _trivial_unit_formula(part))
+        else:
+            conditions.append(expression != 0)
     return conditions or None
 
 
@@ -735,9 +1320,85 @@ def _raise_manifold_expression_family(values, chart, *, name):
     )
 
 
+def _local_chart_expressions(chart, formulas, nonvanishing):
+    r"""Raise local formulas only on their actual domain (private chart adapter).
+
+    The guards are ordered: each is a smooth function on the domain cut out
+    by the preceding guards.  After imposing them all, the coefficients belong
+    to the function ring of that open submanifold.  In particular 1/t is never
+    made an element of C^infinity(R) when its stated domain is t != 0.
+    """
+    local = chart
+    conditions = []
+    imposed = []
+    for formula in nonvanishing:
+        formula = SR(formula)
+
+
+        guard_chart = chart if all(formula.is_polynomial(v) for v in formula.variables()) else local
+        conditions.append(_raise_manifold_expression(formula, guard_chart))
+        if not _trivial_unit_formula(formula) and not any(
+                (formula - guard).is_trivial_zero() for guard in imposed):
+            local = chart.manifold().restricted_chart(chart.label(), conditions)
+            imposed.append(formula)
+    return (
+        tuple(_raise_manifold_expression(SR(formula), local) for formula in formulas),
+        tuple(conditions),
+        local,
+    )
+
+
 def _engine_manifold_point(point):
     r"""Return a point's private Sage realization for same-manifold equality."""
     return point._engine_manifold_point()
+
+
+def _point_coordinates_in_engine_chart(point, target, *, on_domain=False):
+    r"""Read actual chart coordinates without requiring symbolic realization.
+
+    On the stated domain of a chart function, positive overlap
+    membership is a hypothesis. Uniformly presented atlases refine
+    there; a query without that hypothesis remains finite-stage.
+    """
+    from sage_extensions.categories.functions.smooth_germs import (
+        _has_cauchy_coordinate, _coordinate_change_jets, _point_coordinate_values,
+        _effective_atlas, _read_on_open_cover,
+    )
+
+    source = _engine_manifold_chart(point.chart())
+    if (not _has_cauchy_coordinate(tuple(point.coordinates()))
+            and not getattr(source.domain().manifold(), "_owned_coordinate_data", False)):
+        return tuple(target(_engine_manifold_point(point)))
+    values = _point_coordinate_values(point)
+    field = point.manifold().coordinate_field()
+    if on_domain and _effective_atlas(source) is not None:
+        change = _read_on_open_cover((target,), values,
+            lambda native: _coordinate_change_jets(source, values, native, field, 0),
+            refine=True)
+    else:
+        change = _coordinate_change_jets(source, values, target, field, 0)
+    if change is None:
+        raise CoverageUndecided("no represented chart change certifies the point's membership")
+    return tuple(jet.value() for jet in change)
+
+
+def _cauchy_point_chart(manifold, point):
+    r"""Select a chart in the actual target manifold that contains the point."""
+    from sage_extensions.categories.functions.smooth_germs import _coordinate_change_jets
+
+    source = _engine_manifold_chart(point.chart())
+    if source.domain().manifold() is not _engine_manifold(manifold).manifold():
+        return None
+    labels = tuple(dict.fromkeys((point.chart().label(), *manifold.selected_finite_chart_labels())))
+    for label in labels:
+        if label not in manifold.chart_labels():
+            continue
+        target = _engine_manifold_chart(manifold.atlas()[label])
+        change = _coordinate_change_jets(source, tuple(point.coordinates()), target,
+                                         manifold.coordinate_field(), 0)
+        if change is not None:
+            return label, tuple(jet.value() for jet in change)
+    raise CoverageUndecided("no represented target chart certifies membership of this exact point")
 
 
 def _is_a_point_in(manifold, value) -> bool:
@@ -754,6 +1415,11 @@ def _is_a_point_in(manifold, value) -> bool:
         return False
     if getattr(value, "chart", None) is None:
         return False
+    from sage_extensions.categories.functions.smooth_germs import _has_cauchy_coordinate
+
+    if (_has_cauchy_coordinate(tuple(value.coordinates())) or getattr(
+            _engine_manifold_chart(value.chart()).domain().manifold(), "_owned_coordinate_data", False)):
+        return _cauchy_point_chart(manifold, value) is not None
     return _engine_manifold_point(value) in _engine_manifold(manifold)
 
 
@@ -766,6 +1432,13 @@ def _coordinates_of_a_point_in(manifold, value):
     presents first, which is where a point of an open submanifold cut out inside
     this manifold's own chart has its coordinates.
     """
+    from sage_extensions.categories.functions.smooth_germs import _has_cauchy_coordinate
+
+    if (_has_cauchy_coordinate(tuple(value.coordinates())) or getattr(
+            _engine_manifold_chart(value.chart()).domain().manifold(), "_owned_coordinate_data", False)):
+        result = _cauchy_point_chart(manifold, value)
+        assert result is not None
+        return result
     labels = tuple(manifold.chart_labels())
     given = value.chart().label()
     label = given if given in labels else labels[0]
@@ -778,6 +1451,604 @@ def _coordinates_of_a_point_in(manifold, value):
     )
 
 
+class _DeferredEngineRealization:
+    r"""A manifold's private engine, built the first time a reader asks for it.
+
+    A manifold built by this category's constructor is handed its engine ready
+    made.  The exact real line is placed in the category by the field's own
+    construction, which states its engine as one of these: the engine and the
+    charts drawn from it are built when a chart, a point or the topology first
+    reads one, and are built once.
+    """
+
+    def __init__(self, engine_factory) -> None:
+        assert callable(engine_factory), (
+            f"a deferred engine realization is a zero-argument construction, but "
+            f"{engine_factory!r} is not callable"
+        )
+        self._engine_factory = engine_factory
+        self._engine = None
+
+    def realize(self):
+        if self._engine is None:
+            self._engine = self._engine_factory()
+        return self._engine
+
+
+class _RestrictedManifoldFunction:
+    r"""Restriction of a smooth function along an actual open inclusion.
+
+    The defining value at ``p`` is the value of the original function at its
+    image under the inclusion. A chart expression is cached only when the
+    entire requested chart is contained in its original domain and the
+    coordinate change on that overlap is stated. Restricting a smooth map
+    to an open submanifold preserves its differentiability (Lee, Prop. 2.6).
+    """
+
+    def __init__(self, function, domain):
+        self.function = function
+        self.domain = domain
+
+    def __call__(self, point):
+        return self.function(self.function.parent().domain()(point))
+
+    def formulas(self):
+        source = self.function.parent().domain()
+        original = _chartwise_formulas(self.function, source)
+        if original is None:
+            return None
+        result = {}
+        for label in self.domain.chart_labels():
+            target = self.domain.atlas()[label]
+            engine = _engine_manifold_chart(target)
+            for original_label, formula in original.items():
+                old = source.atlas()[original_label]
+                old_engine = _engine_manifold_chart(old)
+                if not engine.domain().is_subset(old_engine.domain()):
+                    continue
+                if engine is old_engine or old_engine in engine._supercharts:
+                    result[label] = SR(formula).subs(dict(zip(tuple(old_engine[:]), tuple(engine[:]), strict=True)))
+                    break
+                if label not in source.chart_labels() or _engine_manifold_chart(source.atlas()[label]) is not engine:
+                    continue
+                if (label, original_label) not in source.transitions().keys():
+                    continue
+                change = source.transition(label, original_label)
+                result[label] = SR(formula).subs(dict(zip(tuple(old_engine[:]), tuple(
+                    _engine_manifold_expression(entry) for entry in change.forward_expressions()
+                ), strict=True)))
+                break
+        return result or None
+
+
+class _ChartwiseFunction:
+    r"""The chart expressions of a smooth function, as the function they define.
+
+    Private computation class (``OWN-06``).  A smooth function on a manifold is
+    a map ``M -> K``; its expression in a chart states it on that chart's
+    domain, and the expressions of one function agree on the overlaps where the
+    charts meet (``SmoothManifolds.ParentMethods.smooth_function``, which is the
+    only constructor).  The engine's formula for each expression is retained
+    here because the derivative of a function along a vector field is the
+    engine's own computation on formulas; the formulas are a private
+    representation, never a parent of an owned object.
+    """
+
+    def __init__(self, manifold, expressions, formulas) -> None:
+        self._manifold = manifold
+        self._expressions = expressions
+        self._formulas = formulas
+
+    def manifold(self):
+        r"""The manifold the function is on."""
+        return self._manifold
+
+    def expressions(self):
+        r"""The function's expression in each chart, as sections of that chart's function ring."""
+        return self._expressions
+
+    def formulas(self):
+        r"""The engine's formula for the function's expression in each chart (private adapter)."""
+        return self._formulas
+
+    def __call__(self, point):
+        r"""The value of the function at ``point``, in the manifold's coordinate field.
+
+        A function is written on a cover of the manifold, and a point may be given
+        in a chart outside that cover: the point's coordinates are then read in a
+        chart of the cover through the coordinate change the atlas states between
+        them (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).
+        """
+        from sage_extensions.categories.functions.smooth_germs import (
+            _coordinate_change_jets, _point_coordinate_values, _read_on_open_cover, _effective_atlas,
+        )
+
+        manifold = self._manifold
+        source = _engine_manifold_chart(point.chart())
+        values = _point_coordinate_values(point)
+
+        def local_value(piece):
+            label, expression = piece
+            chart = manifold.atlas()[label]
+            native = _engine_manifold_chart(chart)
+            change = _coordinate_change_jets(source, values, native, manifold.coordinate_field(), 0)
+            if change is None:
+                return None
+            local = chart.domain().point(tuple(jet.value() for jet in change), label)
+            return expression(local)
+
+        return _read_on_open_cover(self._expressions.items(), values, local_value,
+                                   refine=_effective_atlas(source) is not None)
+
+    def _repr_(self):
+        return f"the smooth function with expressions on the charts {tuple(self._formulas)}"
+
+
+def _manifold_function_carries_expressions(value, manifold) -> bool:
+    r"""Whether a value of a ring of functions on ``manifold`` carries an expression in its charts.
+
+    A chart formula is an expression, and so is any value built from chart formulas by the
+    pointwise law of the algebra -- a sum, a negative, a scalar multiple, a product -- or a
+    constant.  A map given only by a callable carries none: it is no element of the algebra
+    the tree can differentiate, and the operations that need an expression state that.
+    """
+    from sage_extensions.categories.functions.real_functions import _ConstantMap
+    from sage_extensions.categories.modules.general_modules import _PointwiseValues
+
+    match _manifold_function_definition(value):
+        case _RestrictedManifoldFunction():
+            return True
+        case _ChartExpression():
+            return True
+        case _ChartwiseFunction():
+            return True
+        case _ConstantMap():
+            return True
+        case _PointwiseValues() as values:
+            return all(
+                _manifold_function_carries_expressions(operand, manifold)
+                for operand in values.operands()
+            )
+        case _:
+            return False
+
+
+def _chartwise_formulas(function, manifold):
+    r"""The engine's formula for a smooth function in each chart of ``manifold``, or ``None``.
+
+    Private computation adapter (``OWN-06``).  A smooth function is written by
+    its chart expressions, and a function built from such functions by the
+    pointwise law of the algebra of functions -- a sum, a negative, a scalar
+    multiple, a product -- is written by the same law applied to theirs, which
+    is what the recorded operation states
+    (``categories.functions.real_functions._pointwise_derivation``).  A function
+    given only by a callable has no expression in any chart, and an operation
+    that needs one states that frontier rather than inventing one.
+    """
+    return _chartwise_formulas_of_definition(
+        _manifold_function_definition(function), manifold
+    )
+
+
+def _chartwise_formulas_of_definition(definition, manifold):
+    r"""The per-chart formulas of the function a definition states, or ``None``."""
+    from sage_extensions.categories.functions.real_functions import _ConstantMap
+    from sage_extensions.categories.modules.general_modules import _PointwiseValues
+
+    match definition:
+        case _RestrictedManifoldFunction() as restricted:
+            return restricted.formulas()
+        case _ChartExpression() as local:
+            formulas = {label: local.engine_expression() for label in manifold.chart_labels()
+                if _engine_manifold_chart(manifold.atlas()[label]) is local._engine_chart}
+            return formulas or None
+        case _ChartwiseFunction() as chartwise:
+            return chartwise.formulas() or None
+        case _ConstantMap() as constant:
+            value = _engine_scalar(constant.value())
+            return {label: value for label in tuple(manifold.chart_labels())}
+        case _PointwiseValues() as values:
+            families = tuple(
+                _chartwise_formulas_of_definition(
+                    _manifold_function_definition(operand), manifold
+                )
+                for operand in values.operands()
+            )
+            if any(family is None for family in families):
+                return None
+            return {
+                label: _rebuilt_pointwise_formula(
+                    values.operation(), tuple(family[label] for family in families)
+                )
+                for label in (families[0] if families else tuple(manifold.chart_labels()))
+                if all(label in family for family in families)
+            }
+        case _:
+            return None
+
+
+def _rebuilt_pointwise_formula(operation, operands):
+    r"""The engine formula of the pointwise operation ``operation`` on ``operands``."""
+    from sage_extensions.categories.functions.real_functions import _pointwise_product
+    from sage_extensions.categories.modules.pure.modules import (
+        _pointwise_negative,
+        _pointwise_scalar_multiple,
+        _pointwise_sum,
+        _pointwise_zero,
+    )
+
+    match operation:
+        case _ if operation is _pointwise_sum:
+            return operands[0] + operands[1]
+        case _ if operation is _pointwise_negative:
+            return -operands[0]
+        case _ if operation is _pointwise_zero:
+            return SR.zero()
+        case _ if operation is _pointwise_product:
+            return operands[0] * operands[1]
+        case _ if (
+            isinstance(operation, partial) and operation.func is _pointwise_scalar_multiple
+        ):
+            return _engine_scalar(operation.args[0]) * operands[0]
+        case _:
+            return None
+
+
+def _chartwise_family_agrees(manifold, expressions, order) -> None:
+    r"""Decide that a chart-wise family states one object on ``manifold``, or state where it does not.
+
+    ``expressions[chart.label()]`` is the tuple of components of one object in
+    that chart's coordinates, and ``order`` is the order of the object: ``0``
+    for a function, whose expression is read where it is, and ``1`` for a vector
+    field, whose components transform by the derivative of the coordinate
+    change.  Writing ``y`` for the coordinates of the target chart as functions
+    of the coordinates ``x`` of the source chart, the two statements are
+    ``h_t(y(x)) = h_s(x)`` and ``a_t^j(y(x)) = sum_i a_s^i(x) dy_j/dx_i``
+    (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 3).  The comparison
+    is made where the transition is stated -- its own expressions, on the
+    overlap its overlap functions cut out -- and a family that fails it is
+    refused, naming the two charts and the component.
+
+    Nothing is enumerated: the residuals are rational expressions in the
+    charts' coordinates, and their vanishing is decided exactly.
+    """
+    from sage_extensions.categories.functions.real_functions import _flat_ratio_form
+
+    labels = tuple(expressions)
+    dimension = int(manifold.dimension())
+    for source_label, target_label in combinations(labels, 2):
+        assert _composed_ambient_transition(
+            manifold, source_label, target_label
+        ) is not None, (
+            f"cannot decide whether the chart-wise family states one object on {manifold}: the "
+            f"charts {source_label} and {target_label} are both given, and no chain of stated "
+            f"coordinate changes joins them"
+        )
+        for transition in (
+            _composed_ambient_transition(manifold, source_label, target_label),
+            _composed_ambient_transition(manifold, target_label, source_label),
+        ):
+            source = transition.source()
+            target = transition.target()
+            variables = tuple(_engine_manifold_chart(source)[:])
+            images = tuple(_engine_manifold_chart(target)[:])
+            forward = tuple(
+                SR(_engine_manifold_expression(expression))
+                for expression in transition.forward_expressions()
+            )
+            stated = tuple(
+                SR(_engine_manifold_expression(expression))
+                for expression in expressions[source.label()]
+            )
+            pulled = tuple(
+                SR(_engine_manifold_expression(expression)).subs(
+                    dict(zip(images, forward, strict=True))
+                )
+                for expression in expressions[target.label()]
+            )
+            match int(order):
+                case 0:
+                    transported = stated
+                case 1:
+                    jacobian = tuple(
+                        tuple(formula.diff(variable) for variable in variables)
+                        for formula in forward
+                    )
+                    transported = tuple(
+                        sum(
+                            stated[index] * jacobian[position][index]
+                            for index in range(dimension)
+                        )
+                        for position in range(dimension)
+                    )
+                case _:
+                    assert False, (
+                        f"a chart-wise family states objects of order 0 or 1, and {order} is "
+                        f"neither"
+                    )
+            for position, (left, right) in enumerate(
+                zip(transported, pulled, strict=True)
+            ):
+                residual = SR(_flat_ratio_form(left - right)).simplify_rational()
+                assert residual == 0, (
+                    f"the chart-wise family on {manifold} does not state one object: on the "
+                    f"chart {source.label()} the component {position} is {transported[position]}, "
+                    f"and the component stated on the chart {target.label()} is {pulled[position]} "
+                    f"there, which leaves the residual {residual}"
+                )
+
+
+
+def _chart_bump_formulas(manifold, label, inner, outer, coordinate):
+    r"""The formulas, in every chart, of ``H`` or ``H x_k`` for the bump ``H`` of the chart ``label``.
+
+    In the coordinates ``x`` of the chart ``label``, ``H = h((outer^2 - |x|^2)/(outer^2 -
+    inner^2))`` with ``h`` the smooth step: ``H = 1`` where ``|x| <= inner`` and ``H = 0``
+    where ``|x| >= outer`` (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Lemma 2.22,
+    with ``|x|^2`` for ``|x|``, which keeps it smooth at the origin).  The chart is onto
+    ``R^n``, so the closed ball ``|x| <= outer`` is compact, hence closed in the Hausdorff
+    manifold, and ``H`` extended by ``0`` is smooth on the manifold.  In another chart
+    with coordinates ``y`` the atlas states ``x = x(y)`` on the overlap; with ``|x(y)|^2 =
+    N/D`` in lowest terms, ``N`` of no real zero and positive, ``D > 0`` on the overlap and
+    ``D = 0`` off it.  There ``H = h`` with ``t = (outer^2 D - N)/(c D)`` written through
+    :func:`flat_exponential` with the first argument ``c D``, ``c = outer^2 - inner^2``:
+    where ``D`` vanishes the argument ``outer^2 D - N = -N`` is negative and ``H`` is
+    ``0`` near the point, as the extension by zero is.  ``coordinate = k`` multiplies by
+    ``x_k = p/q``, whose pole lies where ``D`` vanishes: ``q`` divides ``D^m`` and the
+    factor ``D^m`` is absorbed by the power ``a^(-m)`` of the flat factor.
+    """
+    from sage_extensions.categories.functions.real_functions import flat_exponential
+    from sage_extensions.categories.vector_bundles import _decided_no_real_zero
+
+    home = manifold.atlas()[label]
+    assert home.cut_from() is None, (
+        f"cannot build the bump of the chart {label} of {manifold}: the bump is stated on a "
+        f"closed coordinate ball, which is compact when the chart is onto R^n, and {label} is "
+        f"cut from {home.cut_from()} by the conditions {home.nonvanishing()}"
+    )
+    inner = _engine_scalar(inner)
+    outer = _engine_scalar(outer)
+    assert bool(0 < inner) and bool(inner < outer), (
+        f"a bump is 1 on the ball of radius inner and 0 outside the ball of radius outer, "
+        f"0 < inner < outer, and inner = {inner}, outer = {outer}"
+    )
+    scale = outer**2 - inner**2
+    formulas = {}
+    for other in tuple(manifold.chart_labels()):
+        chart = manifold.atlas()[other]
+        symbols = tuple(_engine_manifold_chart(chart)[:])
+        if other == label:
+            images = symbols
+        else:
+            change = _composed_ambient_transition(manifold, other, label)
+            assert change is not None, (
+                f"cannot state the bump of the chart {label} of {manifold} on the chart "
+                f"{other}: the atlas states no chain of coordinate changes from {other} to "
+                f"{label}"
+            )
+            images = tuple(
+                SR(_engine_manifold_expression(expression))
+                for expression in change.forward_expressions()
+            )
+        squared = SR(sum(image**2 for image in images)).simplify_rational()
+        numerator = SR(squared.numerator())
+        denominator = SR(squared.denominator())
+        assert denominator.is_constant() or _decided_no_real_zero(numerator, symbols), (
+            f"cannot state the bump of the chart {label} of {manifold} on the chart {other}: "
+            f"|x|^2 = {squared} there, and its numerator {numerator} is not decided to have "
+            f"no real zero, so the points off the overlap are not decided to lie outside the "
+            f"bump's support"
+        )
+        origin = {symbol: 0 for symbol in symbols}
+        if bool((denominator if denominator.is_constant() else numerator).subs(origin) < 0):
+            numerator, denominator = -numerator, -denominator
+        rising = flat_exponential(0, 0, 0, scale * denominator, outer**2 * denominator - numerator)
+        falling = flat_exponential(0, 0, 0, scale * denominator, numerator - inner**2 * denominator)
+        if coordinate is None:
+            formulas[other] = rising / (rising + falling)
+            continue
+        factor = SR(images[int(coordinate)]).simplify_rational()
+        power = 0
+        while not SR((denominator**power / factor.denominator()).simplify_rational().denominator()).is_constant():
+            power += 1
+        absorbed = SR(
+            (factor * denominator**power).simplify_rational()
+        ) * scale**power * flat_exponential(
+            0, 0, power, scale * denominator, outer**2 * denominator - numerator
+        )
+        formulas[other] = absorbed / (rising + falling)
+    return formulas
+
+
+def _radial_bound_decided(expression, symbols, radius) -> bool:
+    r"""Whether ``expression > 0`` is decided on ``{|y| >= radius}``.
+
+    Decided when the expression is a polynomial in ``rho = |y|^2`` alone: then it is a
+    univariate rational polynomial ``P(rho)``, and ``P > 0`` on ``[radius^2, oo)`` exactly
+    when ``P(radius^2) > 0``, the leading coefficient is positive and ``P`` has no real root
+    beyond ``radius^2``.  Any other expression is undecided.
+    """
+    from sage.rings.qqbar import AA
+    from sage.rings.rational_field import QQ as SageQQ
+
+    rho = SR.var("radial_rho")
+    on_axis = SR(expression).subs(
+        {symbol: (sqrt(rho) if position == 0 else 0) for position, symbol in enumerate(symbols)}
+    )
+    norm = sum(symbol**2 for symbol in symbols)
+    if not bool(SR(on_axis.subs({rho: norm}) - expression).simplify_rational() == 0):
+        return False
+    if not on_axis.is_polynomial(rho):
+        return False
+    polynomial = SR(on_axis).polynomial(SageQQ)
+    if polynomial.is_zero():
+        return False
+    bound = SageQQ(SR(radius) ** 2)
+    return (
+        polynomial(bound) > 0
+        and polynomial.leading_coefficient() > 0
+        and all(root <= bound for root in polynomial.roots(AA, multiplicities=False))
+    )
+
+
+def _inner_balls_cover(manifold, inner) -> bool:
+    r"""Whether the balls ``|x| < inner`` of the charts cover ``manifold``.
+
+    Each point of a chart ``U_b`` outside its own ball, ``|y| >= inner``, must lie in the
+    ball of another chart ``U_a``: in the overlap, ``D > 0``, with ``|x(y)|^2 = N/D <
+    inner^2``, so ``inner^2 D - N > 0`` and ``D > 0`` on ``{|y| >= inner}``.  These are
+    decided by :func:`_radial_bound_decided`; a chart for which no other chart is decided
+    to cover the outside of its ball leaves the cover undecided, and that raises.
+    """
+    labels = tuple(manifold.chart_labels())
+    for other in labels:
+        chart = manifold.atlas()[other]
+        symbols = tuple(_engine_manifold_chart(chart)[:])
+        covered = False
+        for label in labels:
+            if label == other:
+                continue
+            change = _composed_ambient_transition(manifold, other, label)
+            if change is None:
+                continue
+            images = tuple(
+                SR(_engine_manifold_expression(expression))
+                for expression in change.forward_expressions()
+            )
+            squared = SR(sum(image**2 for image in images)).simplify_rational()
+            numerator = SR(squared.numerator())
+            denominator = SR(squared.denominator())
+            if bool(SR(denominator).subs({symbol: 1 for symbol in symbols}) < 0):
+                numerator, denominator = -numerator, -denominator
+            if _radial_bound_decided(denominator, symbols, inner) and _radial_bound_decided(
+                SR(inner) ** 2 * denominator - numerator, symbols, inner
+            ):
+                covered = True
+                break
+        if not covered:
+            raise CoverageUndecided(
+                f"whether the coordinate balls of radius {inner} of the charts {labels} cover "
+                f"{manifold} is undecided: no other chart is decided to contain the points of "
+                f"{other} outside its ball"
+            )
+    return True
+
+
+class _EffectiveSmoothAtlas:
+    r"""The uniformly presented chart gluing of an owned smooth manifold.
+
+    The points are chart-coordinate names modulo the stated overlap
+    diffeomorphisms. The input hypotheses are the identity, inverse and
+    cocycle laws on the actual overlaps, with open chart images and a
+    Hausdorff quotient. Sage charts here supply local coordinate
+    realizations, not the gluing relation: the retained atlas data are
+    its authority. Only addressed charts are materialized.
+    """
+
+    def __init__(self, manifold, indices, chart_box, overlap_box, derivatives):
+        self.manifold = manifold
+        self.indices = indices
+        self.chart_box = chart_box
+        self.overlap_box = overlap_box
+        self.derivatives = derivatives
+
+    def chart(self, label):
+        from uuid import uuid4
+
+        engine = _engine_manifold(self.manifold)
+        native = engine.open_subset("atlas_" + uuid4().hex).chart(
+            " ".join(f"u{i}" for i in range(int(self.manifold.dimension()))))
+        native._owned_atlas_label = label
+        native._owned_local_radius = lambda values: self.local_radius(label, values)
+        return self.manifold._register_chart(label, native)
+
+    @staticmethod
+    def label(native):
+        if hasattr(native, "_owned_atlas_label"):
+            return native._owned_atlas_label
+        labels = tuple(c._owned_atlas_label for c in native._supercharts
+                       if hasattr(c, "_owned_atlas_label"))
+        assert labels and all(label == labels[0] for label in labels)
+        return labels[0]
+
+    @staticmethod
+    def _box(coordinates, precision, radius=0):
+        from sage.rings.real_arb import RealBallField
+        from sage_extensions.categories.rings.ring_foundation import _owned_rationals
+
+        rational = _owned_rationals()
+        field = RealBallField(precision)
+        try:
+            return tuple((rational(lo.exact_rational()-radius),
+                          rational(hi.exact_rational()+radius))
+                         for coordinate in coordinates
+                         for lo, hi in (RR(coordinate)._arb_(field).endpoints(),))
+        except (ValueError, OverflowError):
+            return None
+
+    @staticmethod
+    def _certified(predicate, *args):
+        answer = predicate(*args)
+        assert answer is True or answer is False, "an open-box certificate is a finite-stage Boolean"
+        return answer
+
+    def point_membership(self, native, values):
+        from sage_extensions.logic import _default_comparison_precision
+
+        precision = _default_comparison_precision.get()
+        effort = NN(int(precision).bit_length())
+        box = self._box(values, precision)
+        if box is not None and self._certified(self.chart_box, self.label(native), box, effort):
+            return True
+        return None
+
+    def local_radius(self, label, values):
+        from itertools import count
+        from sage.rings.rational_field import QQ as SageQQ
+
+        for effort in count():
+            radius = SageQQ(1)/2**effort
+            box = self._box(values, 64+8*effort, radius)
+            if box is not None and self._certified(self.chart_box, label, box, NN(effort)):
+                from sage_extensions.categories.rings.ring_foundation import _owned_rationals
+                return _owned_rationals()(radius)
+
+    def change_jets(self, source, values, target, field, order):
+        from sage_extensions.categories.functions.smooth_germs import (
+            _TaylorJet, _indices, _valid_exact_coordinates,
+        )
+        from sage_extensions.logic import _default_comparison_precision
+        from sage_extensions.rings.real import _UndecidedRealDivision
+
+        if _valid_exact_coordinates(source, values) is not True:
+            return None
+        left, right = self.label(source), self.label(target)
+        dimension = len(values)
+        if left == right:
+            result = tuple(_TaylorJet.derivatives(field, dimension, order,
+                lambda alpha, i=i: values[i] if not any(alpha) else
+                field.one() if sum(alpha) == 1 and alpha[i] == 1 else field.zero())
+                for i in range(dimension))
+        else:
+            precision = _default_comparison_precision.get()
+            box = self._box(values, precision)
+            if box is None or not self._certified(
+                    self.overlap_box, left, right, box, NN(int(precision).bit_length())):
+                return None
+            try:
+                entries = {alpha: tuple(self.derivatives(left, right, values, alpha))
+                           for alpha in _indices(dimension, order)}
+            except _UndecidedRealDivision:
+                return None
+            assert all(len(row) == dimension for row in entries.values())
+            result = tuple(_TaylorJet.derivatives(field, dimension, order,
+                lambda alpha, i=i: entries[alpha][i]) for i in range(dimension))
+        if _valid_exact_coordinates(target, tuple(jet.value() for jet in result)) is not True:
+            return None
+        return result
+
+
+
 class _ManifoldTopologyData(SageObject):
     r"""Private topology realization supplied by SageManifolds.
 
@@ -786,13 +2057,201 @@ class _ManifoldTopologyData(SageObject):
     pretending that arbitrary subsets of an infinite manifold are enumerable.
     Exact arbitrary-subset openness is assertion-gated until a represented
     subset is carried by a native open-submanifold construction.
+
+    An open submanifold carries the initial topology along its inclusion: a
+    subset of it is open exactly when its image is open in the ambient manifold
+    (Mathlib, ``TopologicalSpace.induced`` -- the coarsest topology making the
+    inclusion continuous).  That is retained here as a predicate, ``induced_from``
+    naming the ambient manifold: the submanifold's decision is asked of the
+    ambient manifold on the image of the subset, and no subset of either
+    manifold is enumerated.  The ambient manifold decides what it can decide --
+    the empty set and itself -- and refuses the rest rather than guessing.
     """
 
-    def __init__(self, engine_manifold) -> None:
+    def __init__(self, engine_manifold, induced_from=None) -> None:
         self._engine_manifold = engine_manifold
+        self._induced_from = induced_from
+        self._chart_box_separators = []
+
+    def declare_chart_box_separation(self, separator, on_charts=None):
+        r"""Retain an effective name of the complement of the diagonal.
+
+        The supplied finite-stage predicate accepts two charts, their
+        rational closed coordinate boxes, and a natural-number effort.
+        True certifies disjoint images of the portions of the boxes in the
+        charts. False means no certificate at this stage, not intersection.
+        At every unequal pair of points, sufficiently small boxes around
+        their coordinates must be certified for all sufficiently large
+        efforts, uniformly for boxes contained in those neighborhoods.
+        Thus this datum represents an open complement of the diagonal,
+        not a decision of equality of points.
+        """
+        assert callable(separator)
+        assert on_charts is None or callable(on_charts)
+        self._chart_box_separators.append((separator, on_charts))
+
+    @staticmethod
+    def _coordinate_ancestors(chart):
+        while chart is not None:
+            yield chart
+            chart = chart._coordinate_restriction_of
+
+    def _shares_coordinate_chart(self, left, right):
+        r"""Whether both coordinate maps restrict a common injective chart."""
+        for a in self._coordinate_ancestors(left):
+            for b in self._coordinate_ancestors(right):
+                native_a, native_b = map(_engine_manifold_chart, (a, b))
+                if (native_a is native_b or native_a in native_b._subcharts
+                        or native_a in native_b._supercharts):
+                    return True
+        return False
+
+    def _has_direct_chart_box_separation(self, left, right):
+        return (self._shares_coordinate_chart(left, right)
+                or bool(self._separation_providers(left, right)))
+
+    @staticmethod
+    def _box_transport_charts(chart):
+        r"""Transport boxes along total coordinate changes in the atlas.
+
+        An actual domain inclusion makes the stated overlap with the
+        larger chart the entire smaller chart. This includes cut charts,
+        but also two coordinate choices on the same open set. Every
+        retained path is a composite of identity restrictions and
+        rational coordinate changes on their full source domains.
+        """
+        pending = [(chart, ())]
+        seen = set()
+        while pending:
+            chart, path = pending.pop()
+            if chart in seen:
+                continue
+            seen.add(chart)
+            yield chart, path
+            if chart._coordinate_restriction_of is not None:
+                pending.append((chart._coordinate_restriction_of, path))
+            source_domain = _engine_manifold_chart(chart).domain()
+            for change in chart.manifold()._preamble_transitions.values():
+                if (change.source() is chart and change.target() not in seen
+                        and source_domain.is_subset(_engine_manifold_chart(change.target()).domain())
+                        and change._rational_box_formulas() is not None):
+                    pending.append((change.target(), path+(change,)))
+
+    def _transported_separation_pairs(self, left, right):
+        for a, a_path in self._box_transport_charts(left):
+            for b, b_path in self._box_transport_charts(right):
+                if (a_path or b_path) and self._has_direct_chart_box_separation(a, b):
+                    yield a, a_path, b, b_path
+
+    def _has_chart_box_separation(self, left, right):
+        return (self._has_direct_chart_box_separation(left, right)
+                or next(self._transported_separation_pairs(left, right), None) is not None)
+
+    def _separation_providers(self, left, right):
+        r"""Pull separation certificates back along identity coordinate restrictions.
+
+        A box in a restricted chart represents a subset of the same box
+        in its parent chart. A certified separation of the latter images
+        therefore certifies the former. At each unequal pair of points
+        the parent certificate is locally complete on the restricted
+        coordinate domains as well.
+        """
+        providers = []
+        for a in self._coordinate_ancestors(left):
+            for b in self._coordinate_ancestors(right):
+                if a.manifold() is not b.manifold():
+                    continue
+                topology = a.manifold()._topology_data()
+                for separator, applies in topology._chart_box_separators:
+                    if applies is None or applies(a, b):
+                        providers.append((separator, a, b))
+        return tuple(providers)
+
+    def _directly_separates_chart_boxes(self, left, a, right, b, effort):
+        if self._shares_coordinate_chart(left, right):
+            if any(hi < lo2 or hi2 < lo for (lo, hi), (lo2, hi2) in zip(a, b, strict=True)):
+                return True
+        providers = self._separation_providers(left, right)
+        if not providers:
+            return False
+        from sage_extensions.categories.rings.ring_foundation import _owned_rationals
+        rational = _owned_rationals()
+        a = tuple((rational(lo), rational(hi)) for lo, hi in a)
+        b = tuple((rational(lo), rational(hi)) for lo, hi in b)
+        for separator, parent_left, parent_right in providers:
+            answer = separator(parent_left, a, parent_right, b, NN(effort))
+            assert answer is True or answer is False
+            if answer is True:
+                return True
+        return False
+
+    def _separates_chart_boxes(self, left, a, right, b, effort):
+        if self._has_direct_chart_box_separation(left, right):
+            return self._directly_separates_chart_boxes(left, a, right, b, effort)
+
+        def transport(box, path):
+            for change in path:
+                box = change._enclose_coordinate_box(box, effort)
+                if box is None:
+                    return None
+            return box
+
+        for parent_left, left_path, parent_right, right_path in self._transported_separation_pairs(left, right):
+            left_box = transport(a, left_path)
+            right_box = transport(b, right_path)
+            if left_box is not None and right_box is not None:
+                if self._directly_separates_chart_boxes(parent_left, left_box,
+                                                       parent_right, right_box, effort):
+                    return True
+        return False
+
+    def _excludes_chart_ball(self, home, center, radius, source, coordinates, effort):
+        r"""A finite compact-separation search, with no equality decision.
+
+        Cover an enclosing rational box of the coordinate ball by dyadic
+        boxes. Discard a box only by a strict lower distance bound from the
+        center or by a certified separation of its image from the query
+        point's enclosure. A successful finite cover proves exclusion.
+        For a point outside the compact ball, effective Hausdorff separation
+        and compactness give a uniform neighborhood size and finite effort
+        for the separating boxes, so refinement eventually succeeds.
+        """
+        from sage.rings.real_arb import RealBallField
+        precision = RealBallField(64 + 8 * effort)
+        field = home.manifold().coordinate_field()
+
+        def enclose(values):
+            return tuple(tuple(endpoint.exact_rational() for endpoint in
+                               field(value)._arb_(precision).endpoints()) for value in values)
+
+        c = enclose(center)
+        q = enclose(coordinates)
+        outer = tuple((lo-radius, hi+radius) for lo, hi in c)
+        pending = [(outer, effort)]
+        while pending:
+            box, remaining = pending.pop()
+            distance = sum(max(0, lo-hi2, lo2-hi)**2
+                           for (lo, hi), (lo2, hi2) in zip(c, box, strict=True))
+            if distance > radius**2:
+                continue
+            if self._separates_chart_boxes(source, q, home, box, effort):
+                continue
+            if remaining == 0:
+                return False
+            axis = max(range(len(box)), key=lambda i: box[i][1]-box[i][0])
+            lo, hi = box[axis]
+            middle = (lo+hi)/2
+            pending.append((box[:axis]+((lo, middle),)+box[axis+1:], remaining-1))
+            pending.append((box[:axis]+((middle, hi),)+box[axis+1:], remaining-1))
+        return True
 
     def _engine_manifold_realization(self):
-        return self._engine_manifold
+        engine = self._engine_manifold
+        match engine:
+            case _DeferredEngineRealization():
+                return engine.realize()
+            case _:
+                return engine
 
     def open_subsets(self, space):
         return space.power_set().condition_set(
@@ -802,17 +2261,36 @@ class _ManifoldTopologyData(SageObject):
     def is_open_subset(self, space, subset) -> bool:
         power = space.power_set()
         selected = power(subset)
-        match selected:
-            case _ if selected == power.bottom():
-                return True
-            case _ if selected == power.top():
-                return True
-            case _:
-                assert False, (
-                    f"cannot decide whether {selected} is open in the manifold {space}: "
-                    f"openness is decided only for the empty set, the whole manifold, "
-                    f"and open submanifolds constructed as such"
-                )
+        if selected is power.bottom() or ask(selected == power.bottom()) is True:
+            return True
+        if selected is power.top() or ask(selected == power.top()) is True:
+            return True
+        ambient = self._induced_from
+        if ambient is not None:
+            image = ambient.power_set().from_predicate(
+                lambda point: self._is_selected_on(space, selected, point)
+            )
+            return ambient.is_open_subset(image)
+        assert False, (
+            f"cannot decide whether {selected} is open in the manifold {space}: "
+            f"openness is decided only for the empty set, the whole manifold, "
+            f"and open submanifolds constructed as such"
+        )
+
+    def _is_selected_on(self, space, selected, point):
+        r"""Whether ``point`` of the ambient manifold is the image of a point of the subset.
+
+        The submanifold's points are the ambient manifold's points that lie in it
+        (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Example 1.4), so the
+        image of a subset is the subset itself read on the ambient manifold.  A
+        point outside the submanifold has no image to be in the subset, which the
+        submanifold's own point construction refuses.
+        """
+        try:
+            inner = space(point)
+        except (TypeError, ValueError):
+            return False
+        return inner in selected
 
 
 class _ChartDomainRealization:
@@ -836,6 +2314,10 @@ class _ChartDomainRealization:
         r"""The manifold this open subset is open in."""
         return self._containing_manifold
 
+    def defining_chart(self):
+        """The restricted chart whose domain defines this open submanifold."""
+        return self.atlas()[self._chart_label]
+
     def _element_constructor_(self, datum, chart_label=None):
         r"""The point of this open submanifold that a point of the ambient manifold in it is.
 
@@ -856,7 +2338,7 @@ class _ChartDomainRealization:
                 return self._element_constructor_(
                     tuple(
                         field(value)
-                        for value in engine_chart(_engine_manifold_point(datum))
+                        for value in _point_coordinates_in_engine_chart(datum, engine_chart, on_domain=True)
                     ),
                     label,
                 )
@@ -866,6 +2348,42 @@ class _ChartDomainRealization:
             f"{self.dimension()}-dimensional open submanifold {self.manifold_name()} of "
             f"{self.containing_manifold()}, the domain of its chart {self._chart_label}"
         )
+
+
+def _real_line_engine():
+    r"""The private Sage realization of the real line: one smooth 1-manifold, chart named ``x``."""
+    return _SageManifold(1, "RR", structure="smooth", unique_tag=object())
+
+
+def _real_line_smooth_structure(field):
+    r"""Establish the smooth structure of the real line on the exact field itself.
+
+    The real line is a one-dimensional smooth manifold whose charts are the
+    identity ``x: R -> R`` read on the whole space, and the topology it carries
+    is the one that chart presents (Lee, *Introduction to Smooth Manifolds*,
+    2nd ed., Example 1.2).  The field's own construction places it in
+    ``SmoothManifolds()``, so the manifold level's datum is recorded on the
+    field together with the topology that datum presents: the object placed in
+    the category is the field, and no manifold is built beside it, since a
+    second real line would be equal to ``RR`` in nothing (``CAT-15``,
+    ``CAT-23``).
+
+    The engine and the chart are stated as constructions rather than made here,
+    so constructing the field does not build a chart of it; the field's
+    ``_standard_charts`` states the chart, and the atlas read registers it.
+    """
+    engine = _DeferredEngineRealization(_real_line_engine)
+    TopologicalSpaces.ParentMethods._retain_topology(field, _ManifoldTopologyData(engine))
+    TopologicalManifolds.ParentMethods._retain_manifold_structure(
+        field,
+        engine,
+        1,
+        "RR",
+        "smooth",
+        Infinity,
+        "real",
+    )
+    return field
 
 
 class TopologicalManifolds(OwnedCategory):
@@ -926,6 +2444,8 @@ class TopologicalManifolds(OwnedCategory):
         coordinates of a point are elements of the coordinate field ``K``.
         """
 
+        _engine_point = None
+
         def __init__(self, parent: Parent, coordinates, chart_label) -> None:
             Element.__init__(self, parent)
             field = parent.coordinate_field()
@@ -934,6 +2454,27 @@ class TopologicalManifolds(OwnedCategory):
                 name=f"Coordinates of point of {parent}",
             )
             self._chart_label = chart_label
+            from sage_extensions.categories.functions.smooth_germs import (
+                _has_cauchy_coordinate, _valid_exact_coordinates, _effective_atlas, _read_on_open_cover,
+            )
+
+            native = _engine_manifold_chart(parent.atlas()[chart_label])
+            if _effective_atlas(native) is not None:
+                def certified(_):
+                    verdict = _valid_exact_coordinates(native, tuple(self._coordinates))
+                    if verdict is False:
+                        raise ValueError("the exact coordinates lie outside the stated chart")
+                    return True if verdict is True else None
+                _read_on_open_cover((native,), tuple(self._coordinates), certified, refine=True)
+                return
+            if (_has_cauchy_coordinate(tuple(self._coordinates))
+                    or getattr(native, "_owned_open_conditions", ())):
+                valid = _valid_exact_coordinates(native, tuple(self._coordinates))
+                if valid is False:
+                    raise ValueError("the exact coordinates lie outside the stated chart")
+                if valid is not True:
+                    raise CoverageUndecided("the exact coordinates do not certify membership of the stated chart")
+                return
             self._engine_point = _engine_manifold(parent)(
                 tuple(
                     _engine_manifold_expression(coordinate)
@@ -952,7 +2493,26 @@ class TopologicalManifolds(OwnedCategory):
             return self.parent().atlas()[self._chart_label]
 
         def _engine_manifold_point(self):
-            return self._engine_point
+            r"""The private engine point of this point.
+
+            A point built by this class keeps the engine point its coordinates
+            name.  An element that is the manifold's own element -- a real number
+            is a point of the real line -- keeps none, and is read here in the
+            chart it presents, at the one coordinate it states.
+            """
+            engine_point = self._engine_point
+            match engine_point:
+                case None:
+                    manifold = self.manifold()
+                    return _engine_manifold(manifold)(
+                        tuple(
+                            _engine_manifold_expression(coordinate)
+                            for coordinate in self.coordinates()
+                        ),
+                        chart=_engine_manifold_chart(self.chart()),
+                    )
+                case _:
+                    return engine_point
 
         def __eq__(self, other) -> bool:
             r"""Two points of one manifold are equal when they are the same point, in whichever charts they were given.
@@ -978,6 +2538,20 @@ class TopologicalManifolds(OwnedCategory):
                     )
                     return all(relation is True for relation in relations)
                 case False:
+                    from sage_extensions.categories.functions.smooth_germs import _has_cauchy_coordinate
+
+                    if (_has_cauchy_coordinate((*self.coordinates(), *other.coordinates()))
+                            or getattr(_engine_manifold_chart(self.chart()).domain().manifold(),
+                                       "_owned_coordinate_data", False)):
+                        values = _point_coordinates_in_engine_chart(other, _engine_manifold_chart(self.chart()))
+                        field = self.parent().coordinate_field()
+                        relations = tuple(ask(left == field(right))
+                                          for left, right in zip(self.coordinates(), values, strict=True))
+                        if any(r is False for r in relations):
+                            return False
+                        if all(r is True for r in relations):
+                            return True
+                        raise CoverageUndecided("the exact coordinate equalities are undecided")
                     return _engine_manifold_point(other) == self._engine_manifold_point()
 
         def __ne__(self, other) -> bool:
@@ -1017,6 +2591,38 @@ class TopologicalManifolds(OwnedCategory):
             Ch. 1), and ``manifold_field`` the field the charts take values
             in, read back by :meth:`coordinate_field`.
             """
+            self._retain_manifold_structure(
+                engine_manifold,
+                manifold_dimension,
+                manifold_name,
+                manifold_structure,
+                differentiability_degree,
+                manifold_field,
+                chart_index_set,
+                chart_provider,
+            )
+            super().__init__(**rest)
+
+        def _retain_manifold_structure(
+            self,
+            engine_manifold,
+            manifold_dimension,
+            manifold_name,
+            manifold_structure,
+            differentiability_degree,
+            manifold_field="real",
+            chart_index_set=None,
+            chart_provider=None,
+        ) -> None:
+            r"""Record this level's construction data on the object it is placed on.
+
+            What the data are is stated by the constructor
+            (:meth:`__init__`).  The constructor passes its keywords here, and
+            an object whose own construction places it in the category states
+            the same data from that construction -- the exact real line is the
+            field ``RR`` itself -- so the level records it in one place either
+            way.
+            """
             self._preamble_engine_manifold = engine_manifold
             self._preamble_manifold_dimension = NN(int(manifold_dimension))
             self._preamble_manifold_name = str(manifold_name)
@@ -1031,7 +2637,6 @@ class TopologicalManifolds(OwnedCategory):
             self._preamble_chart_index_set = chart_index_set
             self._preamble_chart_provider = chart_provider
             self._preamble_transitions = {}
-            super().__init__(**rest)
 
         def dimension(self):
             return self._preamble_manifold_dimension
@@ -1046,7 +2651,19 @@ class TopologicalManifolds(OwnedCategory):
             return self._preamble_manifold_field
 
         def coordinate_field(self):
-            r"""The field ``RR``: a chart of a real manifold is a homeomorphism onto an open subset of ``RR^n``."""
+            r"""The field ``RR``: a chart of a real manifold is a homeomorphism onto an open subset of ``RR^n``.
+
+            The field is one object, and it is returned resolved: ``RR`` is a lazy import in
+            this module, and returning the import the first time and the field afterwards
+            gave one manifold two function algebras -- the ring of a chart is keyed by this
+            field, so the chart's ring built on the import was a different object from the
+            manifold's smooth functions built on the field (measured: the first ask in a
+            process returned a ``LazyImport``, every later one the field).
+            """
+            from sage.misc.lazy_import import LazyImport as _LazyImport
+
+            if isinstance(RR, _LazyImport):
+                RR._get_object()
             return RR
 
         def regularity(self):
@@ -1070,12 +2687,31 @@ class TopologicalManifolds(OwnedCategory):
             return self._preamble_differentiability_degree == Infinity
 
         def _engine_manifold_realization(self):
-            return self._preamble_engine_manifold
+            engine = self._preamble_engine_manifold
+            match engine:
+                case _DeferredEngineRealization():
+                    return engine.realize()
+                case _:
+                    return engine
+
+        def declare_chart_box_separation(self, separator, *, on_charts=None):
+            r"""Specify effective Hausdorff separation of this manifold's atlas.
+
+            The certificate is a finite-stage predicate on pairs of charts
+            and rational coordinate boxes, as described by the topology's
+            closed-diagonal representation. It is defining topology data,
+            not an oracle for a particular smooth function. If on_charts
+            is supplied, its predicate on pairs of charts states precisely
+            the pairs covered by this representation. Multiple declarations
+            may cover different parts of the atlas.
+            """
+            self._topology_data().declare_chart_box_separation(separator, on_charts)
 
         def chart(self, label, coordinates):
             return self._register_chart(label, self._engine_manifold_realization().chart(coordinates))
 
-        def chart_on_open_subset(self, label, coordinates, source_label, nonvanishing):
+        def chart_on_open_subset(self, label, coordinates, source_label, nonvanishing, *,
+                                 same_coordinates=False):
             r"""Register the chart ``coordinates`` on the open subset where the given sections do not vanish.
 
             The sections are read in the chart ``source_label`` of this
@@ -1086,13 +2722,15 @@ class TopologicalManifolds(OwnedCategory):
             subset, an open submanifold
             (:meth:`ManifoldAtlasChart.domain`), not the whole manifold.  It is
             a chart of the same manifold as the chart that states the
-            condition, so a transition map is asked of this manifold.
+            condition, but specifying its domain does not specify its transition.
+            With same_coordinates=True the caller specifies the restriction
+            of the source coordinates in the given order (possibly renamed).
+            Otherwise the coordinate changes are separate defining data.
             """
             source = self.atlas()[source_label]
-            conditions = tuple(
-                _engine_manifold_expression(section) for section in nonvanishing
-            )
-            assert conditions, (
+            nonvanishing = tuple(nonvanishing)
+            conditions = _engine_nonvanishing_conditions(nonvanishing)
+            assert nonvanishing, (
                 f"cannot register the chart {label!r} on the open subset of {self} where no "
                 f"function is required to be nonzero: that subset is the whole chart "
                 f"{source_label!r}, and chart() registers the chart of the whole manifold"
@@ -1100,11 +2738,53 @@ class TopologicalManifolds(OwnedCategory):
             engine_chart = _engine_manifold_chart(source)
             engine_open = engine_chart.domain().open_subset(
                 str(label),
-                coord_def={engine_chart: conditions},
+                coord_def={engine_chart: conditions or []},
             )
-            return self._register_chart(label, engine_open.chart(coordinates))
+            native = engine_open.chart(coordinates)
+            guards = ()
+            if same_coordinates:
+                substitution = dict(zip(tuple(engine_chart[:]), tuple(native[:]), strict=True))
+                guards = tuple(SR(_engine_manifold_expression(c)).subs(substitution)
+                               for c in nonvanishing)
+                if conditions:
+                    native.add_restrictions([condition.subs(substitution)
+                                             for condition in conditions])
+            chart = self._register_chart(
+                label, native, cut_from=source_label,
+                cut_conditions=nonvanishing,
+            )
+            if same_coordinates:
+                chart._retain_coordinate_guards(guards)
+                self.transition_map(
+                    label, source_label, chart.coordinates(), source.coordinates(),
+                    target_overlap=nonvanishing,
+                )
+                chart._coordinate_restriction_of = source
+            return chart
 
-        def _register_chart(self, label, engine_chart, domain=None):
+        def restricted_chart(self, label, nonvanishing, *, local_radius=None):
+            r"""Restrict a chart to a local domain without adding a chart to this atlas.
+
+            The result charts the open submanifold where the supplied functions
+            are nonzero.  Its function ring therefore has that actual domain.
+            This is restriction of a chart, not a new coordinate choice (Lee,
+            Example 1.4 and Proposition 2.5).  Private realization uses Sage's
+            restriction of the existing chart; the owned atlas is unchanged.
+            """
+            source = self.atlas()[label]
+            if local_radius is not None:
+
+
+
+                guards = tuple(_admit_manifold_expression(entry, source) for entry in nonvanishing)
+                return source._restricted_by_owned_conditions(guards, local_radius)
+            conditions = _engine_nonvanishing_conditions(nonvanishing)
+            return source._restricted_by_engine_conditions(tuple(dict.fromkeys(conditions or ())))
+
+        def _register_chart(
+            self, label, engine_chart, domain=None, nonvanishing=(), cut_from=None,
+            cut_conditions=(),
+        ):
             r"""Record the chart ``engine_chart`` of this manifold's engine under ``label``.
 
             The chart is defined on ``domain``, an open subset of this manifold.
@@ -1125,8 +2805,20 @@ class TopologicalManifolds(OwnedCategory):
                     if engine_chart.domain() is self._engine_manifold_realization()
                     else self._chart_domain(label, engine_chart)
                 )
-            chart = ManifoldAtlasChart(self, label, engine_chart, domain)
+            chart = ManifoldAtlasChart(
+                self,
+                label,
+                engine_chart,
+                domain,
+                nonvanishing=nonvanishing,
+                cut_from=cut_from,
+                cut_conditions=cut_conditions,
+            )
             self._preamble_charts[label] = chart
+            if domain is not self and label in domain._preamble_charts:
+                local = domain._preamble_charts[label]
+                if _engine_manifold_chart(local) is engine_chart:
+                    local._coordinate_restriction_of = chart
             return chart
 
         def _chart_domain(self, label, engine_chart):
@@ -1135,7 +2827,7 @@ class TopologicalManifolds(OwnedCategory):
             return _object_of(
                 self.category(),
                 _engine=(self.category(), _ChartDomainRealization, None),
-                topology_data=_ManifoldTopologyData(engine_domain),
+                topology_data=_ManifoldTopologyData(engine_domain, induced_from=self),
                 engine_manifold=engine_domain,
                 manifold_dimension=self.dimension(),
                 manifold_name=str(label),
@@ -1197,13 +2889,13 @@ class TopologicalManifolds(OwnedCategory):
             r"""The chart label a point's coordinates are read in, defaulting to the atlas' first chart."""
             match chart_label:
                 case None:
-                    labels = tuple(self.chart_labels())
-                    if not labels:
+                    label = next(iter(self.chart_labels()), None)
+                    if label is None:
                         raise ValueError(
                             f"cannot give a point of {self} by its coordinates: the manifold has "
                             f"no chart to read them in"
                         )
-                    return labels[0]
+                    return label
                 case _:
                     return chart_label
 
@@ -1211,9 +2903,20 @@ class TopologicalManifolds(OwnedCategory):
             return self(coordinates, chart_label)
 
         def chart_labels(self):
+            self._standard_charts()
             if self._preamble_chart_index_set is not None:
                 return self._preamble_chart_index_set
             return self.selected_finite_chart_labels()
+
+        def _standard_charts(self):
+            r"""Register the charts this manifold's own construction states for it.
+
+            A manifold built by this category's constructor presents the charts its
+            caller registers.  A manifold placed in the category by its own
+            construction states its charts here, and they are registered when the
+            atlas is first read; a manifold that states none -- every manifold the
+            constructor builds -- is unaffected.
+            """
 
         def selected_finite_chart_labels(self):
             r"""Labels in the currently registered finite chart realization."""
@@ -1234,7 +2937,80 @@ class TopologicalManifolds(OwnedCategory):
             )
 
         def open_submanifold(self, open_inclusion):
-            pass
+            r"""Return the open submanifold of this manifold that the inclusion selects.
+
+            An open subset of a manifold, with the restricted atlas, is a manifold of
+            the same dimension and class (Lee, *Introduction to Smooth Manifolds*,
+            2nd ed., Example 1.4), and the inclusion is its presentation: the domain
+            of the inclusion is the open submanifold, and the inclusion selects it in
+            this manifold.  Nothing is rebuilt -- a second manifold on the same points
+            would be a second authority for the same subset (``OWN-15``) -- so the
+            object returned is the inclusion's domain.
+
+            The charts of this manifold restrict to charts of the submanifold: a chart
+            read on the intersection of its domain with the submanifold is a chart
+            there, and it is registered under the label it has here.  A chart whose
+            domain is already a chart of the submanifold is the same chart and is not
+            registered again.  Its topology is the initial one along the inclusion,
+            retained as the predicate that a subset is open exactly when its image is
+            (``_ManifoldTopologyData``); nothing about either manifold is enumerated.
+            """
+            domain = open_inclusion.domain()
+            assert open_inclusion.codomain() is self, (
+                f"{open_inclusion} ends at {open_inclusion.codomain()}, not at {self}: an "
+                f"open submanifold of {self} is selected by an inclusion into {self}"
+            )
+            assert domain in self.category(), (
+                f"an open submanifold of {self} is a manifold of its dimension and class, "
+                f"and {domain} is in {domain.category()}"
+            )
+            engine_subset = _engine_manifold(domain)
+            assert engine_subset.is_open() and engine_subset.is_subset(
+                _engine_manifold(self)
+            ), (
+                f"cannot select {domain} as an open submanifold of {self}: {domain} is not "
+                f"an open subset of the points of {self}"
+            )
+            present = tuple(domain.chart_labels())
+            bases = tuple(
+                label
+                for label in self.chart_labels()
+                if self.atlas()[label].domain() is domain
+            )
+            for label in self.chart_labels():
+                if label in present:
+                    continue
+                engine_chart = _engine_manifold_chart(self.atlas()[label])
+                overlap = engine_chart.domain().intersection(engine_subset)
+                domain._register_chart(
+                    label,
+                    engine_chart.restrict(overlap),
+                    nonvanishing=tuple(
+                        condition
+                        for base in bases
+                        for condition in _composed_ambient_transition(
+                            self, base, label
+                        ).target_overlap()
+                    ),
+                )
+            for (source_label, target_label), ambient in self.transitions().items():
+                if (source_label, target_label) in domain._preamble_transitions:
+                    continue
+                source_chart = domain.atlas()[source_label]
+                target_chart = domain.atlas()[target_label]
+                domain.transition_map(
+                    source_label,
+                    target_label,
+                    tuple(_raise_manifold_expression(_engine_manifold_expression(expression), source_chart)
+                          for expression in ambient.forward_expressions()),
+                    tuple(_raise_manifold_expression(_engine_manifold_expression(expression), target_chart)
+                          for expression in ambient.inverse_expressions()),
+                    source_overlap=tuple(_raise_manifold_expression(_engine_manifold_expression(condition), source_chart)
+                                         for condition in ambient.source_overlap()),
+                    target_overlap=tuple(_raise_manifold_expression(_engine_manifold_expression(condition), target_chart)
+                                         for condition in ambient.target_overlap()),
+                )
+            return domain
 
         def open_submanifold_inclusion(self, open_manifold):
             pass
@@ -1247,6 +3023,9 @@ class TopologicalManifolds(OwnedCategory):
             inverse_expressions,
             source_overlap=(),
             target_overlap=(),
+            *,
+            source_local=None,
+            target_local=None,
         ):
             r"""Record the coordinate change between the charts ``U_s`` and ``U_t`` on ``U_s \cap U_t``.
 
@@ -1263,6 +3042,34 @@ class TopologicalManifolds(OwnedCategory):
             """
             source = self.atlas()[source_label]
             target = self.atlas()[target_label]
+            if source_local is not None or target_local is not None:
+                from sage_extensions.categories.functions.smooth_germs import _function_jet
+
+                assert source_local is not None and target_local is not None
+                assert source_local.label() == source.label() and target_local.label() == target.label()
+                for local, ambient in ((source_local, source), (target_local, target)):
+                    assert _engine_manifold_chart(local).domain().is_subset(
+                        _engine_manifold_chart(ambient).domain())
+                forward = tuple(_admit_manifold_expression(entry, source_local) for entry in forward_expressions)
+                backward = tuple(_admit_manifold_expression(entry, target_local) for entry in inverse_expressions)
+                assert len(forward) == len(backward) == int(self.dimension())
+                transition = ManifoldAtlasTransition(
+                    source, target, None, forward, backward, source_overlap, target_overlap,
+                    _owned_local_charts=(source_local, target_local))
+                reverse = transition.inverse()
+                for local, other, entries in ((source_local, target_local, forward),
+                                               (target_local, source_local, backward)):
+                    native = _engine_manifold_chart(local)
+                    native.domain().manifold()._owned_coordinate_data = True
+                    def provider(coordinates, order, local=local, entries=entries):
+                        point = local.domain().point(coordinates, local.label())
+                        return tuple(_function_jet(entry, local, point, order) for entry in entries)
+                    edges = getattr(native, "_owned_coordinate_transitions", {})
+                    edges[_engine_manifold_chart(other)] = provider
+                    native._owned_coordinate_transitions = edges
+                self._preamble_transitions[source_label, target_label] = transition
+                self._preamble_transitions[target_label, source_label] = reverse
+                return transition
             forward_expressions = _admit_manifold_expression_family(
                 forward_expressions,
                 source,
@@ -1326,11 +3133,18 @@ class TopologicalManifolds(OwnedCategory):
             return transition
 
         def transition(self, source_label, target_label):
-            assert (source_label, target_label) in self._preamble_transitions, (
-                f"{self} has no transition map from the chart {source_label!r} to the "
-                f"chart {target_label!r}: none was defined with transition_map"
+            r"""Read a stated change or its composition along a represented chain.
+
+            A composite retains the actual intersection of the domains of
+            its legs. It is not added to the atlas as a new independent edge;
+            coordinate_changes reads the family of all represented paths
+            when one chain does not certify the entire overlap.
+            """
+            change = _composed_ambient_transition(self, source_label, target_label)
+            assert change is not None, (
+                f"{self} has no represented transition from {source_label!r} to {target_label!r}"
             )
-            return self._preamble_transitions[source_label, target_label]
+            return change
 
         def transitions(self):
             index_set = finite_ordered_set(tuple(self._preamble_transitions))
@@ -1338,6 +3152,43 @@ class TopologicalManifolds(OwnedCategory):
                 index_set,
                 lambda pair: self._preamble_transitions[pair],
                 description=lambda self=self: f"Atlas transitions of {self}",
+            )
+
+        def coordinate_changes(self, source_label, target_label):
+            r"""The local changes along all simple paths between two distinct charts.
+
+            Each composite retains the intersection of its edge domains.  A
+            single path need not cover the overlap of the endpoint charts.
+            Every valid finite path contains a simple path valid at the same
+            point: deleting a repeated-chart cycle preserves the coordinates
+            and removes restrictions.  Thus simple paths cover precisely the
+            overlap represented by the stated transitions, without adding a
+            chart or enlarging any transition domain (Lee, Proposition 1.17).
+            """
+            assert source_label != target_label
+            paths = []
+            pending = [(source_label,)]
+            edges = tuple(self.transitions().keys())
+            while pending:
+                path = pending.pop()
+                for left, right in edges:
+                    if left != path[-1] or right in path:
+                        continue
+                    extended = path + (right,)
+                    if right == target_label:
+                        paths.append(extended)
+                    else:
+                        pending.append(extended)
+
+            def composite(path):
+                change = self.transition(path[0], path[1])
+                for position in range(1, len(path) - 1):
+                    change = change.then(self.transition(path[position], path[position + 1]))
+                return change
+
+            return indexed_family(
+                finite_ordered_set(tuple(paths)), composite,
+                name=f"Local coordinate changes from {source_label} to {target_label}",
             )
 
         def _repr_(self):
@@ -1403,9 +3254,14 @@ class SmoothManifoldMor(CategoricalMor):
     """
 
     class ElementMethods:
-        def __init__(self, parent, representations, domains):
+        def __init__(self, parent, representations, domains, charts, evaluation=None, composition=None, locate=None, target_charts=None):
             self._representations = representations
             self._representation_domains = domains
+            self._representation_charts = charts
+            self._defining_evaluation = evaluation
+            self._defining_composition = composition
+            self._locate_representation = locate
+            self._representation_targets = target_charts
             self._map_of_points = Sets().Mor(parent.domain(), parent.codomain())(
                 lambda point: self._evaluate_point(point)
             )
@@ -1415,121 +3271,178 @@ class SmoothManifoldMor(CategoricalMor):
             return self._map_of_points
 
         def chart_maps(self):
-            r"""The coordinate representations of this map, indexed by the chart-label pairs they are given on."""
+            r"""Computed local representations, indexed by chart pairs and optional local indices.
+
+            A composite also retains its defining point-map composition;
+            incomplete transition data need not compute a covering family
+            of its coordinate descriptions.
+            """
             return self._representations
 
-        def chart_map(self, source_label, target_label):
-            r"""The coordinates of the target chart ``target_label``, as sections on the source chart ``source_label``."""
-            return self._representations[source_label, target_label]
+        def _local_keys(self, point):
+            if self._locate_representation is not None:
+                return (self._locate_representation(point),)
+            return self.chart_maps().keys()
 
-        def chart_map_domain(self, source_label, target_label):
-            r"""The sections on the source chart whose common nonvanishing locus is where the representation holds.
+        def local_representation(self, index):
+            """The actual source chart, target chart and coordinate functions."""
+            if self._representation_targets is not None:
+                return (self._representation_charts[index],
+                        self._representation_targets[index], self._representations[index])
+            return (self.chart_map_chart(*index), self.codomain().atlas()[index[1]],
+                    self.chart_map(*index))
+
+        def chart_map(self, source_label, target_label, *local_index):
+            r"""The target coordinates as smooth functions on the actual local source domain."""
+            key = (source_label, target_label) + local_index
+            if key not in self._representations.keys() and not local_index:
+                keys = tuple(k for k in self._representations.keys() if k[:2] == key)
+                assert len(keys) == 1, "name the local index of this chart representation"
+                key = keys[0]
+            return self._representations[key]
+
+        def chart_map_chart(self, source_label, target_label, *local_index):
+            r"""The restricted source chart that owns this representation's coefficient functions."""
+            key = (source_label, target_label) + local_index
+            if key not in self._representations.keys() and not local_index:
+                keys = tuple(k for k in self._representations.keys() if k[:2] == key)
+                assert len(keys) == 1, "name the local index of this chart representation"
+                key = keys[0]
+            return self._representation_charts[key]
+
+        def chart_map_domain(self, source_label, target_label, *local_index):
+            r"""The ordered nonvanishing guards defining the representation's domain.
 
             A coordinate representation need not hold on the whole of its
             source chart: the map it states is defined where the sections it was
             obtained from do not vanish -- a change of coordinates is defined on
             the overlap of two charts, and the representation restated through it
-            holds there.  The empty family is the whole chart.
+            holds there.  Each guard is defined where all preceding guards
+            hold; the empty family is the whole source chart.
             """
-            return self._representation_domains[source_label, target_label]
+            key = (source_label, target_label) + local_index
+            if key not in self._representation_domains.keys() and not local_index:
+                keys = tuple(k for k in self._representation_domains.keys() if k[:2] == key)
+                assert len(keys) == 1, "name the local index of this chart representation"
+                key = keys[0]
+            return self._representation_domains[key]
 
-        def _representation_at(self, source_label):
-            r"""The target chart, the representation and its domain on the source chart ``source_label``, or ``None`` when the map is written on another chart."""
-            pairs = tuple(
-                pair for pair in self._representations.keys() if pair[0] == source_label
-            )
-            assert len(pairs) <= 1, (
-                f"cannot read {self} on the chart {source_label!r}: the map has "
-                f"{len(pairs)} coordinate representations whose source chart it is, and the "
-                f"value of a point is read off the one on the chart the point is given in"
-            )
-            if not pairs:
-                return None
-            written_source, target_label = pairs[0]
-            return (
-                target_label,
-                self.chart_map(written_source, target_label),
-                self.chart_map_domain(written_source, target_label),
-            )
+        def _representations_written_on(self, source_label):
+            r"""All local representations in these coordinates, with their domains.
 
-        def _representation_on(self, source_label):
-            r"""The target chart, the representation and its domain that the map has on the source chart ``source_label``."""
-            representation = self._representation_at(source_label)
-            assert representation is not None, (
-                f"cannot read {self} on the chart {source_label!r}: the map has no coordinate "
-                f"representation whose source chart it is, and the value of a point is read off "
-                f"the one on the chart the point is given in"
-            )
-            return representation
-
-        def _representation_written_on(self, source_label):
-            r"""The representation on the chart ``source_label``, restated there through the atlas change of coordinates when the map is written on another chart.
-
-            A map written on the chart ``m'`` of its domain is the same map read in
-            the chart ``m``, wherever the coordinate change ``m -> m'`` is defined:
-            ``f_{mt} = f_{m't} o (phi_{m'} o phi_m^{-1})``, and the change is the
-            atlas transition from ``m`` to ``m'``.  The restated representation
-            holds where that change does, which the atlas states by the
-            transition's source overlap, and where the representation on ``m'``
-            already held, read through the same change; both are carried as the
-            restated representation's domain.
+            Private chart adapter: a change A -> B restates a representation
+            on B only on A intersect B intersect f^{-1}(its target chart).
+            The local index retains different pieces of the same chart pair.
             """
-            written = self._representation_at(source_label)
-            if written is not None:
-                return written
-            changes = tuple(
-                pair
-                for pair in self.domain().transitions().keys()
-                if pair[0] == source_label and self._representation_at(pair[1]) is not None
-            )
-            assert len(changes) == 1, (
-                f"cannot restate {self} on the chart {source_label!r}: the map is written on "
-                f"the source charts {tuple(pair[0] for pair in self._representations.keys())}, "
-                f"and {self.domain()} states {len(changes)} changes of coordinates from the "
-                f"chart {source_label!r} to one of them"
-            )
-            alternative_label = changes[0][1]
-            target_label, expressions, domain = self._representation_on(alternative_label)
-            change = self.domain().transition(source_label, alternative_label)
-            source = self.domain().atlas()[source_label]
-            alternative = self.domain().atlas()[alternative_label]
+            manifold = self.domain()
+            result = {}
+            for pair in self.chart_maps().keys():
+                written_label, target_label = pair[:2]
+                expressions = tuple(SR(_engine_manifold_expression(c)) for c in self.chart_map(*pair))
+                where = tuple(SR(_engine_manifold_expression(c)) for c in self.chart_map_domain(*pair))
+                if source_label == written_label:
+                    result[pair] = (target_label, tuple(expressions), tuple(where))
+                    continue
+                for path, change in manifold.coordinate_changes(source_label, written_label).items():
+                    symbols = tuple(_engine_manifold_chart(change.target())[:])
+                    substitutions = dict(zip(symbols, (
+                        _engine_manifold_expression(entry)
+                        for entry in change.forward_expressions()
+                    ), strict=True))
+                    domain = [SR(_engine_manifold_expression(c)) for c in change.source_overlap()]
+                    for condition in where:
+                        formula = condition.subs(substitutions)
+                        domain.append(formula)
+                        if formula == 0:
+                            break
+                    else:
+                        result[(pair, path)] = (
+                            target_label,
+                            tuple(entry.subs(substitutions) for entry in expressions),
+                            tuple(domain),
+                        )
+            return result
 
-            def restated(sections):
-                return tuple(
-                    _raise_manifold_expression(_engine_manifold_expression(section), source)
-                    for section in _substitute_chart_coordinates(
-                        sections, alternative, change.forward_expressions()
-                    )
-                )
+        def _read_local_representation(self, chart, point, read):
+            r"""Read a local representation on the supplied covering family.
 
-            return (
-                target_label,
-                restated(expressions),
-                tuple(change.source_overlap()) + restated(domain),
+            The source point belongs to chart; every admitted representation
+            is valid on its actual local domain. Both value and jet readers
+            use the same positive selection, retaining the finite exclusion
+            certificate when the caller has supplied a false covering claim.
+            """
+            from sage_extensions.categories.functions.smooth_germs import (
+                _coordinate_change_jets, _coordinates_in_chart, _read_on_open_cover, _effective_atlas,
             )
+            from sage_extensions.rings.real import _UndecidedRealDivision
+
+            field = self.domain().coordinate_field()
+            source = _engine_manifold_chart(chart)
+            values = _coordinates_in_chart(chart, point)
+
+            def attempt(key):
+                local, target, entries = self.local_representation(key)
+                change = _coordinate_change_jets(source, values, _engine_manifold_chart(local), field, 0)
+                if change is None:
+                    return None
+                return read(local, target, entries, change)
+
+            def check_exclusion():
+                if self._locate_representation is None:
+                    try:
+                        excluded = self._all_stated_domains_exclude(point)
+                    except (_UndecidedRealDivision, CoverageUndecided):
+                        return
+                    if excluded:
+                        raise AssertionError(f"the stated coordinate domains exclude {point}")
+
+            return _read_on_open_cover(self._local_keys(point), values, attempt,
+                                       check_exclusion=check_exclusion,
+                                       refine=_effective_atlas(source) is not None)
 
         def _evaluate_point(self, point):
-            r"""The point of the codomain that a point of the domain maps to.
-
-            The point is read in the chart it is given in, which is the source
-            chart of the map's representation there; each of that
-            representation's sections is a coordinate of the target chart, so
-            the values of the sections at the point are the coordinates of the
-            image, and the image is the codomain's point with them in that
-            target chart.
-            """
+            r"""Evaluate the local coordinate representation containing the point."""
             source_point = self.domain()(point)
-            label = source_point.chart().label()
-            target_label, representation, where = self._representation_on(label)
-            field = self.domain().coordinate_field()
-            decisions = tuple(ask(section(source_point) != field.zero()) for section in where)
-            assert all(decision is True for decision in decisions), (
-                f"cannot evaluate {self} at {source_point}: its representation on the chart "
-                f"{label!r} is stated where {tuple(where)} do not vanish, and one of them "
-                f"vanishes there or its value is undecided"
-            )
-            values = tuple(section(source_point) for section in representation)
-            return self.codomain().point(values, target_label)
+            if self._defining_evaluation is not None:
+                return self._defining_evaluation(source_point)
+
+            def value(local, target, entries, change):
+                local_point = local.domain().point(tuple(jet.value() for jet in change), local.label())
+                return target._point_of_local_image(tuple(entry(local_point) for entry in entries))
+
+            return self._read_local_representation(source_point.chart(), source_point, value)
+
+        def _all_stated_domains_exclude(self, point):
+            r"""Prove exclusion from every stated local domain by an exact zero guard.
+
+            A direct stated transition describes the overlap of its charts.
+            If a guard of that overlap vanishes, the target chart is excluded.
+            If no direct transition is stated, a failure to find a path is
+            not an exclusion proof. Read the guards in their defining order.
+            """
+            manifold = self.domain()
+            zero = manifold.coordinate_field().zero()
+            source_label = point.chart().label()
+            keys = tuple(self.chart_maps().keys())
+            if not keys:
+                return False
+            for key in keys:
+                written = key[0]
+                if written == source_label:
+                    guards = self.chart_map_domain(*key)
+                else:
+                    if (source_label, written) not in manifold.transitions().keys():
+                        return False
+                    guards = manifold.transition(source_label, written).source_overlap()
+                for guard in guards:
+                    value = guard(point)
+                    if ask(value == zero) is True:
+                        break
+                    if ask(value != zero) is not True:
+                        return False
+                else:
+                    return False
+            return True
 
         def _call_(self, point):
             return self._map_of_points(point)
@@ -1550,7 +3463,7 @@ class SmoothManifoldMor(CategoricalMor):
             map those substituted sections determine.  When ``self`` is written
             on another chart of that middle manifold, it is first restated on
             the chart ``other`` states its values in, through the atlas change
-            of coordinates (:meth:`_representation_written_on`), which is what
+            of coordinates (:meth:`_representations_written_on`), which is what
             restricts a map of a manifold to the open submanifold its chart is
             the domain of.
             """
@@ -1558,42 +3471,66 @@ class SmoothManifoldMor(CategoricalMor):
                 f"cannot compose {self} with {other}: the codomain {other.codomain()} of the "
                 f"first map is not the domain {self.domain()} of the second"
             )
+
+
+            if self._locate_representation is not None or other._locate_representation is not None:
+                return other.domain().Mor(self.codomain())._construct(
+                    {}, {}, evaluation=lambda point: self(other(point)), composition=(self, other))
+            outer_labels = tuple(key[0] for key in self.chart_maps().keys())
+            inner_labels = tuple(key[1] for key in other.chart_maps().keys())
+            if outer_labels and inner_labels and self._defining_evaluation is None and other._defining_evaluation is None:
+                assert any(
+                    middle == written or _composed_ambient_transition(self.domain(), middle, written) is not None
+                    for middle in inner_labels for written in outer_labels
+                ), "no stated coordinate change joins the two maps' middle charts"
+            try:
+                return self._compose_symbolic(other)
+            except (AssertionError, TypeError, ValueError, NotImplementedError, CoverageUndecided):
+                return other.domain().Mor(self.codomain())._construct(
+                    {}, {}, evaluation=lambda point: self(other(point)), composition=(self, other))
+
+        def _compose_symbolic(self, other):
+            """Optional cached local symbolic representations of the composition."""
             representations = {}
             domains = {}
-            for source_label, middle_label in other.chart_maps().keys():
-                inner = other.chart_map(source_label, middle_label)
-                inner_domain = other.chart_map_domain(source_label, middle_label)
-                target_label, outer, outer_domain = self._representation_written_on(
-                    middle_label
-                )
-                source = other.domain().atlas()[source_label]
+            for inner_key in other.chart_maps().keys():
+                source_label, middle_label = inner_key[:2]
+                inner = other.chart_map(*inner_key)
+                inner_domain = tuple(SR(_engine_manifold_expression(c)) for c in other.chart_map_domain(*inner_key))
+                if any(condition == 0 for condition in inner_domain):
+                    continue
                 middle = self.domain().atlas()[middle_label]
+                substitution = dict(zip(tuple(_engine_manifold_chart(middle)[:]),
+                    tuple(SR(_engine_manifold_expression(c)) for c in inner), strict=True))
 
-                def written(sections):
-                    return tuple(
-                        _raise_manifold_expression(
-                            _engine_manifold_expression(section), source
-                        )
-                        for section in _substitute_chart_coordinates(sections, middle, inner)
-                    )
+                for outer_key, (target_label, outer, outer_domain) in self._representations_written_on(middle_label).items():
+                    key = (source_label, target_label, (inner_key, outer_key))
+                    local_domain = list(inner_domain)
+                    for condition in outer_domain:
+                        pulled = condition.subs(substitution)
+                        local_domain.append(pulled)
+                        if pulled == 0:
+                            break
+                    else:
+                        representations[key] = tuple(formula.subs(substitution) for formula in outer)
+                        domains[key] = tuple(local_domain)
+            return other.domain().Mor(self.codomain())._construct(
+                representations, domains, evaluation=lambda point: self(other(point)),
+                composition=(self, other)
+            )
 
-                representations[source_label, target_label] = written(outer)
-                domains[source_label, target_label] = tuple(inner_domain) + written(
-                    outer_domain
-                )
-            return other.domain().Mor(self.codomain())(representations, domains=domains)
-
-    def _element_constructor_(self, representations, *, domains=None):
+    def _element_constructor_(self, representations, *, domains=None, local_charts=None, target_charts=None, locate=None):
         r"""Return the smooth map whose coordinate representations are ``representations``.
 
         ``representations`` maps a pair ``(s, t)`` of chart labels to the tuple
         of sections of the source chart ``s`` of the domain that are the
         coordinates of the target chart ``t`` of the codomain.  Each section is
         admitted by the source chart's own ring of functions, and there is one
-        representation per source chart, so that the value of a point is read
-        off the representation on the chart the point is given in.  The caller
-        states that the source charts cover the domain: no finite set of charts
-        is decided to cover a manifold here.
+        local representation per index.  An index is ``(s, t)`` or
+        ``(s, t, local_index)``; the latter permits several local formulas for
+        the same chart pair.  The caller supplies compatible formulas whose
+        actual domains cover the source, as in Lee, Corollary 2.8 (p. 35).
+        Evaluation selects a domain containing the point, not a chart label.
 
         ``domains`` maps a pair to the sections of that same source chart whose
         common nonvanishing locus is where the representation holds; a pair it
@@ -1601,6 +3538,30 @@ class SmoothManifoldMor(CategoricalMor):
         """
         domain = self.domain()
         codomain = self.codomain()
+        if locate is not None:
+
+
+
+            assert local_charts is not None and target_charts is not None and domains is None
+            indices = representations.index_set()
+            assert local_charts.index_set() is indices and target_charts.index_set() is indices
+
+            def admit(key):
+                local = local_charts[key]
+                target = target_charts[key]
+                assert target is codomain.atlas()[target.label()]
+                assert _engine_manifold_chart(local).domain().is_subset(
+                    _engine_manifold_chart(domain.atlas()[local.label()]).domain())
+                values = tuple(_admit_manifold_expression(entry, local)
+                               for entry in representations[key])
+                assert len(values) == int(codomain.dimension())
+                return finite_family(values)
+
+            return self.element_class(
+                self, indexed_family(indices, admit),
+                indexed_family(indices, lambda key: finite_family(())),
+                local_charts, locate=locate, target_charts=target_charts)
+        assert local_charts is None and target_charts is None
         domains = {} if domains is None else dict(domains)
         assert set(domains) <= set(representations), (
             f"cannot give the domain of a coordinate representation of a map "
@@ -1608,21 +3569,19 @@ class SmoothManifoldMor(CategoricalMor):
             f"the chart pairs {tuple(representations)}"
         )
         admitted = {}
+        owned_values = {}
+        symbolic = True
         admitted_domains = {}
         for pair, expressions in representations.items():
-            source_label, target_label = pair
-            assert source_label in tuple(domain.chart_labels()), (
+            assert len(pair) in (2, 3)
+            source_label, target_label = pair[:2]
+            assert source_label in domain.chart_labels(), (
                 f"cannot represent a map from {domain}: it has the charts "
                 f"{tuple(domain.chart_labels())} and not {source_label!r}"
             )
-            assert target_label in tuple(codomain.chart_labels()), (
+            assert target_label in codomain.chart_labels(), (
                 f"cannot represent a map to {codomain}: it has the charts "
                 f"{tuple(codomain.chart_labels())} and not {target_label!r}"
-            )
-            assert source_label not in tuple(label for label, _target in admitted), (
-                f"cannot represent a map from {domain} by two coordinate representations on "
-                f"the chart {source_label!r}: a point is given in one chart, and its value is "
-                f"read off the one representation on that chart"
             )
             values = _admit_manifold_expression_family(
                 expressions,
@@ -1638,8 +3597,13 @@ class SmoothManifoldMor(CategoricalMor):
                 f"{codomain.dimension()} coordinate functions, and {values.cardinality()} "
                 f"were given"
             )
-            admitted[pair] = values
-            admitted_domains[pair] = _admit_manifold_expression_family(
+            quotient_domains = tuple(value.denominator() for value in values if isinstance(value, _SectionRatio))
+            owned_values[pair] = tuple(values)
+            try:
+                admitted[pair] = tuple(SR(_engine_manifold_expression(value)) for value in values)
+            except (AssertionError, TypeError, ValueError, NotImplementedError):
+                symbolic = False
+            conditions = _admit_manifold_expression_family(
                 domains.get(pair, ()),
                 domain.atlas()[source_label],
                 name=(
@@ -1647,24 +3611,54 @@ class SmoothManifoldMor(CategoricalMor):
                     f"{target_label} of a smooth map to {codomain}"
                 ),
             )
-        assert admitted, (
+            quotient_domains += tuple(value.denominator() for value in conditions if isinstance(value, _SectionRatio))
+            admitted_domains[pair] = tuple(SR(_engine_manifold_expression(value)) for value in
+                quotient_domains + tuple(conditions))
+        assert owned_values, (
             f"cannot construct a smooth map {domain} -> {codomain} that states no "
             f"coordinate representation: its value at every point would be unstated"
         )
+        return self._construct(admitted if symbolic else owned_values, admitted_domains,
+                               owned=not symbolic)
+
+    def _construct(self, formulas, domains, evaluation=None, composition=None, *, owned=False):
+        r"""Raise already admitted local map formulas on their actual source domains.
+
+        Private map adapter shared by the public constructor and composition.
+        Composition retains the ordered intersections of the original domains;
+        the public constructor admits the caller's owned expressions first.
+        """
+        domain, codomain = self.domain(), self.codomain()
+        admitted, admitted_domains, charts = {}, {}, {}
+        for pair, values in formulas.items():
+            source = domain.atlas()[pair[0]]
+            if not owned:
+                admitted[pair], admitted_domains[pair], charts[pair] = _local_chart_expressions(
+                    source, values, domains[pair])
+            else:
+                from sage_extensions.categories.functions.smooth_germs import _SmoothGermFunction, _function_jet
+                _, admitted_domains[pair], local = _local_chart_expressions(source, (), domains[pair])
+                charts[pair] = local
+                admitted[pair] = tuple(local.function_ring()(_SmoothGermFunction(
+                    local.domain(), lambda chart, point, order, value=value:
+                        _function_jet(value, chart, point, order))) for value in values)
         pairs = finite_ordered_set(tuple(admitted))
         return self.element_class(
             self,
             indexed_family(
                 pairs,
-                lambda pair: admitted[pair],
+                lambda pair: finite_family(admitted[pair]),
                 name=f"Coordinate representations of a smooth map {domain} -> {codomain}",
             ),
             indexed_family(
                 pairs,
-                lambda pair: admitted_domains[pair],
+                lambda pair: finite_family(admitted_domains[pair]),
                 name=f"Domains of the coordinate representations of a smooth map "
                 f"{domain} -> {codomain}",
             ),
+            charts,
+            evaluation,
+            composition,
         )
 
     @object_level
@@ -1865,6 +3859,10 @@ class SmoothManifolds(OwnedCategory):
             ambient chart are its own coordinates -- not the ambient manifold
             itself, and not a chart of the whole manifold.
             """
+            if isinstance(open_manifold, _ChartDomainRealization) and open_manifold.containing_manifold() is self:
+                source = open_manifold.defining_chart()
+                label = source.label()
+                return open_manifold.Mor(self)({(label, label): source.coordinates()})
             labels = tuple(
                 label
                 for label in self.chart_labels()
@@ -1880,14 +3878,155 @@ class SmoothManifolds(OwnedCategory):
             source = open_manifold.atlas()[label]
             return open_manifold.Mor(self)({(label, label): source.coordinates()})
 
+        def _cotangent_spanning_functions(self):
+            r"""An optional certified global family for symbolic differentiation.
+
+            General manifolds need no finite compact-support spanning family.
+            The local inverse of a derivation uses Lee, Proposition 8.15,
+            independently of this optimization.
+            """
+            return None
+
+        def chart_bump(self, label, inner, outer):
+            r"""The bump ``H`` of the chart ``label``: ``1`` on ``|x| <= inner``, ``0`` off ``|x| < outer``.
+
+            ``H = h((outer^2 - |x|^2)/(outer^2 - inner^2))`` in the chart's coordinates,
+            with ``h`` the smooth step, extended by ``0`` (Lee, *Introduction to Smooth
+            Manifolds*, 2nd ed., Lemmas 2.20-2.22); its expression in every chart of the
+            atlas is :func:`_chart_bump_formulas`.
+            """
+            return self._glued_function(_chart_bump_formulas(self, label, inner, outer, None))
+
+        def _glued_function(self, formulas):
+            r"""The smooth function whose formula in each chart is ``formulas[label]``.
+
+            The formulas are raised to sections of the charts' function rings and stated
+            through :meth:`smooth_function`, which checks that they agree on the overlaps.
+            """
+            return self.smooth_function(
+                {
+                    label: _raise_manifold_expression(formula, self.atlas()[label])
+                    for label, formula in formulas.items()
+                }
+            )
+
         def as_ck_manifold(self):
             pass
 
         def underlying_topological_manifold(self):
             pass
 
+        @cached_method
+        def smooth_functions(self):
+            r"""``C^oo(M)``: the algebra of smooth real-valued functions on ``M``.
+
+            A smooth function is a map ``M -> R`` of class ``C^oo``, and the
+            smooth functions form an ``R``-algebra under the pointwise
+            operations (Lee, *Introduction to Smooth Manifolds*, 2nd ed.,
+            Ch. 2).  The algebra is the owned one: its elements are maps on this
+            manifold, evaluated at owned points, and the chart expressions that
+            state a derivative are the ones :meth:`smooth_function` retains.
+            """
+            from sage_extensions.categories.functions.real_functions import C
+
+            return C(Infinity, self, self.coordinate_field())
+
+        def smooth_function(self, expressions, *, check=True, local_charts=None, locate=None):
+            r"""The smooth function whose expression in each chart is ``expressions[label]``.
+
+            A smooth function is fixed by its expressions in the charts of an
+            atlas, provided they agree where the charts meet: on the overlap of
+            two charts each expression is the other read through the coordinate
+            change (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).
+            With check=True, certify the cover and overlap equalities by the
+            available exact symbolic procedures. With check=False the
+            caller supplies the mathematical hypotheses that these domains
+            cover and the smooth local functions agree on every overlap.
+            This is the usual gluing construction, not a demand that its
+            hypotheses be algorithmically decidable (OWN-22).
+
+            The expressions are sections of each chart's function ring
+            (:meth:`ManifoldAtlasChart.function_ring`); a quotient of two
+            sections is stated where its denominator does not vanish
+            (:meth:`ManifoldAtlasChart.section_ratio`).
+            """
+            if locate is not None:
+                from sage_extensions.categories.functions.smooth_germs import (
+                    _SmoothGermFunction, _function_jet,
+                )
+                assert not check and local_charts is not None
+                indices = expressions.index_set()
+                assert local_charts.index_set() is indices
+
+                def provider(chart, point, order):
+                    key = locate(point)
+                    local = local_charts[key]
+                    assert _engine_manifold_chart(local).domain().is_subset(
+                        _engine_manifold_chart(self.atlas()[local.label()]).domain())
+                    expression = _admit_manifold_expression(expressions[key], local)
+                    return _function_jet(expression, chart, point, order)
+
+
+                return self.smooth_functions()(_SmoothGermFunction(self, provider))
+            assert local_charts is None
+            atlas = self.atlas()
+            labels = tuple(expressions)
+            extra = tuple(label for label in labels if label not in self.chart_labels())
+            assert not extra, (
+                f"a smooth function on {self} is stated on the charts of the manifold, and the "
+                f"expressions given for {extra} are on charts it does not have"
+            )
+            coverage = _chart_family_covers(self, labels) if check else True
+            if coverage is not True:
+                if coverage is False:
+                    assert False, (
+                        f"a smooth function on {self} is stated on a cover of the manifold, and "
+                        f"the charts {labels} do not cover it: a chart of the atlas lies outside "
+                        f"every one of them, so its points would have no value"
+                    )
+                raise CoverageUndecided(
+                    f"whether the charts {labels} cover {self} is undecided: no certificate "
+                    f"decides it, and a family that is not certified to cover is not decided "
+                    f"not to cover either"
+                )
+            admitted = {
+                label: _admit_manifold_expression(expressions[label], atlas[label])
+                for label in labels
+            }
+            if check:
+                _chartwise_family_agrees(
+                    self, {label: (admitted[label],) for label in labels}, 0
+                )
+            formulas = {}
+            for label, expression in admitted.items():
+                try:
+                    formulas[label] = _engine_manifold_expression(expression)
+                except (AssertionError, TypeError, ValueError, NotImplementedError):
+                    pass
+            return self.smooth_functions()(
+                _ChartwiseFunction(
+                    self,
+                    admitted,
+                    formulas,
+                )
+            )
+
+        @cached_method
         def tangent_bundle(self):
-            pass
+            r"""``TM``, the tangent bundle of ``M``, as an owned smooth vector bundle.
+
+            The tangent space ``T_pM`` is the space of derivations of the algebra
+            of germs of smooth functions at ``p`` (Lee, *Introduction to Smooth
+            Manifolds*, 2nd ed., Ch. 3), so the disjoint union of the tangent
+            spaces is a smooth vector bundle of rank ``dim(M)`` whose sections
+            are the vector fields, and those sections are exactly the
+            derivations of ``C^oo(M)`` (Lee, Ch. 3 and Ch. 10).  Whether the
+            bundle is trivial is a separate question: a frame is a datum a
+            caller states, never a fact read off a list of charts.
+            """
+            from sage_extensions.categories.vector_bundles import SmoothVectorBundles
+
+            return SmoothVectorBundles(self).tangent_bundle()
 
         def weaken_to(self, degree):
             pass
@@ -1915,6 +4054,48 @@ class SmoothManifolds(OwnedCategory):
             differentiability_degree=Infinity,
             manifold_field="real",
         )
+
+    def from_atlas(self, dimension, name, indices, *, chart_box, overlap_box,
+                   derivatives, separate):
+        r"""Glue a uniformly presented finite or countable smooth atlas.
+
+        The enumerated index set is retained, never exhausted. For each
+        label i, chart_box(i, B, n) is a finite-stage certificate that the
+        closed rational coordinate box B lies in an open image W_i.
+        For each ordered pair i,j, overlap_box(i,j,B,n) is the analogous
+        certificate for the actual source overlap. True is sound; each
+        interior point has a neighborhood on whose closed boxes all
+        sufficiently large stages succeed. False is not nonmembership.
+
+        derivatives(i,j,x,alpha) supplies the tuple of actual partial
+        derivatives of the coordinate change at x in that overlap, for
+        every multi-index alpha, including the value at order zero. The
+        charts, inverse transitions and cocycles are defining hypotheses
+        of the gluing, not properties decided by finite samples.
+        separate is the uniform complete chart-box separation certificate
+        of declare_chart_box_separation. It presents the open complement
+        of the diagonal of the glued Hausdorff manifold.
+
+        This is a smooth atlas with effective (or oracle-presented) open
+        sets and jets, not a symbolic-formula or compactness restriction.
+        Only addressed charts are realized. The quotient of the disjoint
+        union of the W_i by the actual transition equivalence is the
+        underlying manifold. A valid point name includes membership of
+        its coordinates in its chart image.
+        """
+        from sage_extensions.categories.sets.set_categories import EnumeratedSets
+
+        assert indices in EnumeratedSets(), "the atlas has an enumerated chart index set"
+        assert all(callable(f) for f in (chart_box, overlap_box, derivatives, separate))
+        manifold = self(dimension, name)
+        datum = _EffectiveSmoothAtlas(manifold, indices, chart_box, overlap_box, derivatives)
+        manifold._preamble_chart_index_set = indices
+        manifold._preamble_chart_provider = datum.chart
+        engine = _engine_manifold(manifold)
+        engine._owned_effective_atlas = datum
+        engine._owned_coordinate_data = True
+        manifold.declare_chart_box_separation(separate)
+        return manifold
 
     @cached_method
     def sphere(self, dimension, name=None):
@@ -1986,6 +4167,37 @@ class SmoothManifolds(OwnedCategory):
             source_overlap=(north_overlap,), target_overlap=(south_overlap,),
         )
         engine.declare_union(engine.subsets())
+
+        def coordinate_sign(chart):
+            while chart._coordinate_restriction_of is not None:
+                chart = chart._coordinate_restriction_of
+            native = _engine_manifold_chart(chart)
+            for base, sign in ((north, 1), (south, -1)):
+                base_native = _engine_manifold_chart(base)
+                if native is base_native or native in base_native._subcharts:
+                    return sign
+            return None
+
+        def separate(left, a, right, b, effort):
+            from sage.rings.real_mpfi import RealIntervalField
+            rational = _owned_rationals()
+            intervals = RealIntervalField(64 + 8 * int(effort))
+
+            def embedding(chart, box):
+                sign = coordinate_sign(chart)
+                assert sign is not None
+                x = tuple(intervals(_engine_element(rational, lo),
+                                    _engine_element(rational, hi)) for lo, hi in box)
+                norm = sum(t**2 for t in x)
+                return tuple(2*t/(1+norm) for t in x)+(sign*(1-2/(1+norm)),)
+
+            x, y = embedding(left, a), embedding(right, b)
+            return any(u.upper() < v.lower() or v.upper() < u.lower()
+                       for u, v in zip(x, y, strict=True))
+
+        from sage_extensions.categories.rings.ring_foundation import _owned_rationals
+        sphere.declare_chart_box_separation(separate, on_charts=lambda left, right:
+            coordinate_sign(left) is not None and coordinate_sign(right) is not None)
         return sphere
 
 
@@ -2000,6 +4212,26 @@ class _StandardSphere:
     def _an_element_(self):
         r"""The south pole: the origin of the chart ``U_N``, stereographic projection from the north pole."""
         return self.point((0,) * self.dimension(), "U_N")
+
+    def _cotangent_spanning_functions(self):
+        r"""Coordinates of the standard embedding S^n into R^(n+1).
+
+        The north formula is (2x/(1+|x|^2), (|x|^2-1)/(1+|x|^2));
+        the south formula has the opposite last coordinate. The chart
+        inverses u/(1-z) and u/(1+z) show that the differential is
+        injective, so the coordinate differentials span each cotangent
+        space. This shortcut is specific to the standard sphere.
+        """
+        north, south = self.atlas()["U_N"], self.atlas()["U_S"]
+        expressions = []
+        for chart, sign in ((north, 1), (south, -1)):
+            x = tuple(chart.coordinates())
+            one = chart.function_ring().one()
+            norm = sum(c**2 for c in x)
+            expressions.append(tuple(chart.section_ratio(c+c, one+norm) for c in x)
+                               + (chart.section_ratio(sign*(norm-one), one+norm),))
+        return tuple(self.smooth_function({"U_N": a, "U_S": b})
+                     for a, b in zip(*expressions, strict=True))
 
     def _homotopy_group_module(self, base_point, degree):
         r"""``pi_k(S^n, x)`` for ``k < n``, ``k = n``, and ``(n, k) = (2, 3)``.
@@ -3038,8 +5270,6 @@ class ComplexManifolds(OwnedCategory):
         one = SR.one()
 
         def homogeneous(i):
-            # The engine's symbols for the homogeneous coordinates of a point of
-            # U_i, normalized by x_i = 1.
             affine = iter(tuple(_engine_manifold_chart(charts[i])[:]))
             return {k: one if k == i else next(affine) for k in indices}
 

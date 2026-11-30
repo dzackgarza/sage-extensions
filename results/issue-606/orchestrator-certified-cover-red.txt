@@ -1,0 +1,146 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 2.72 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+hypothesis profile 'default'
+rootdir: /repos/sage-extensions/.scratch/worker318-k606
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, xdist-3.8.0, shard-0.1.2, instafail-0.5.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, hypothesis-6.170.15
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 12 items / 11 deselected / 1 selected
+Running 1 items in this shard: tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover FAILED [100%]
+
+=================================== FAILURES ===================================
+_________ test_exact_point_selects_a_member_of_a_certified_chart_cover _________
+
+    def test_exact_point_selects_a_member_of_a_certified_chart_cover():
+        r"""The complements of x=0 and xy=1 cover the entire plane.
+    
+        Indeed x=0 implies xy-1=-1. At (a,1/a), a=2^(-5000), the
+        first chart contains the point and the second does not. Regular
+        Cauchy names of these coordinates need not certify either fact at
+        the initial finite precision. Both local functions equal xy+1;
+        applying the global vector field x d/dx gives xy.
+        """
+        plane = SmoothManifolds()(2, "asymptotic chart cover")
+        home = plane.chart("U", "x y")
+        x, y = home.coordinates()
+        first = plane.chart_on_open_subset("V", "v z", "U", (x,), same_coordinates=True)
+        second = plane.chart_on_open_subset("W", "w s", "U", (
+            x*y - home.function_ring().one(),), same_coordinates=True)
+        function = plane.smooth_function({
+            "V": first.coordinate(0)*first.coordinate(1) + first.function_ring().one(),
+            "W": second.coordinate(0)*second.coordinate(1) + second.function_ring().one(),
+        })
+        a = QQ(1) / QQ(2)**5000
+        def name(c):
+            return RR.of_cauchy(Sets().Mor(NN, QQ)(lambda n: c+QQ(1)/QQ(2)**int(n)))
+        point = plane.point((name(a), name(QQ(1)/a)), "U")
+        field = plane.tangent_bundle().sections().section(
+            {"U": (x, home.function_ring().zero())})
+>       result = function(point)
+                 ^^^^^^^^^^^^^^^
+
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage:425: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/sage_extensions/categories/functions/real_functions.py:836: in __call__
+    return self.underlying_element()(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/general_modules.py:597: in __call__
+    return self.underlying_element()(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:822: in __call__
+    image = function(point, *args, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <sage_extensions.categories.manifolds._ChartwiseFunction object at 0x7042a65ac830>
+point = Point (Limit of Generic morphism:
+  From: NN = {0, 1, 2, ...}
+  To:   Fraction Field of Integer Ring, Limit of Generic... 2, ...}
+  To:   Fraction Field of Integer Ring) in the chart U of 2-dimensional smooth manifold asymptotic chart cover
+
+    def __call__(self, point):
+        r"""The value of the function at ``point``, in the manifold's coordinate field.
+    
+        A function is written on a cover of the manifold, and a point may be given
+        in a chart outside that cover: the point's coordinates are then read in a
+        chart of the cover through the coordinate change the atlas states between
+        them (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Ch. 1).
+        """
+        from sage_extensions.categories.functions.smooth_germs import _coordinate_change_jets, _point_coordinate_values
+    
+        manifold = self._manifold
+        source = _engine_manifold_chart(point.chart())
+        values = _point_coordinate_values(point)
+        for label, expression in self._expressions.items():
+            chart = manifold.atlas()[label]
+            native = _engine_manifold_chart(chart)
+            change = _coordinate_change_jets(source, values, native, manifold.coordinate_field(), 0)
+            if change is None:
+                continue
+            local = chart.domain().point(tuple(jet.value() for jet in change), label)
+            return expression(local)
+>       raise CoverageUndecided("no stated function domain is certified to contain the point")
+E       sage_extensions.categories.manifolds.CoverageUndecided: no stated function domain is certified to contain the point
+
+src/sage_extensions/categories/manifolds.py:1483: CoverageUndecided
+------------------------------ Captured log call -------------------------------
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional smooth manifold asymptotic chart cover, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold V of 2-dimensional smooth manifold asymptotic chart cover, the domain of its chart V, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold U of 2-dimensional smooth manifold asymptotic chart cover, the domain of its chart U, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold W of 2-dimensional smooth manifold asymptotic chart cover, the domain of its chart W, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold U of 2-dimensional smooth manifold asymptotic chart cover, the domain of its chart U, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold V of 2-dimensional smooth manifold asymptotic chart cover, the domain of its chart V, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> C(Infinity, 2-dimensional open submanifold W of 2-dimensional smooth manifold asymptotic chart cover, the domain of its chart W, RR) accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Real Field retains its module laws as an undecided proposition
+=============================== warnings summary ===============================
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+  /sage/.venv/lib/python3.14/site-packages/sage/manifolds/chart.py:2309: DeprecationWarning: Chart.add_restrictions is deprecated; provide the restrictions at the time of creating the chart
+  See https://github.com/sagemath/sage/issues/32102 for details.
+    super().add_restrictions(restrictions)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /repos/sage-extensions/.scratch/worker318-k606/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+11.05s call     tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+0.00s teardown tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+0.00s setup    tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+=========================== short test summary info ============================
+FAILED tests/objects/test_a_derivation_is_local_on_a_noncompact_multichart_manifold.sage::test_exact_point_selects_a_member_of_a_certified_chart_cover
+================ 1 failed, 11 deselected, 2 warnings in 17.37s =================
+error: recipe `test` failed on line 135 with exit code 1

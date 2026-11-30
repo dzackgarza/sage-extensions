@@ -1748,6 +1748,51 @@ def infinite_cyclic_normalizer(group, isometry):
     return _infinite_order_centralizer_generators(group, isometry), inversion
 
 
+def _cyclotomic_integral_commutant_generators(group, isometry):
+    r"""Complete integral centralizer from the arithmetic commutant of a cyclotomic action.
+
+    When the involution trace form of the rational commutant is positive
+    definite, its exact finite short-vector enumeration gives *every*
+    integral centralizer element even on an indefinite trace lattice with
+    different Hermitian signs at different real embeddings. Otherwise use
+    the port's recognized arithmetic commutant group (e.g. binary
+    hyperbolic unitary lattices) for a complete infinite generating family.
+    Unrecognized noncompact models raise their exact missing-mathematics
+    exception rather than being misreported as a finite group.
+    """
+    from sage.matrix.constructor import matrix
+    from sage.rings.integer_ring import ZZ as SageZZ
+    from sage_extensions.algebras.isometry_commutant import IsometryCommutant
+
+    lattice = group.lattice()
+    basis = tuple(lattice.module_generators())
+    labels = tuple(lattice.module_generating_set())
+    gram = matrix(SageZZ, [[int(lattice.b(x, y)) for y in basis] for x in basis])
+    columns = matrix(SageZZ, [
+        [int(isometry(point).to_vector()(label)) for point in basis]
+        for label in labels
+    ])
+    commutant = IsometryCommutant(gram, (columns,))
+    if commutant.is_compact():
+        matrices = commutant.compact_centralizer_elements()
+    else:
+        from sage_indefinite_port.indefinite.commutant_groups import (
+            centralizer_generators as arithmetic_generators,
+        )
+        matrices = arithmetic_generators(commutant)
+    return tuple(
+        group({
+            label: sum(
+                (lattice.scalar_multiple(int(entry), point)
+                 for entry, point in zip(element.column(j), basis, strict=True) if entry),
+                lattice.zero(),
+            )
+            for j, label in enumerate(labels)
+        })
+        for element in matrices
+    )
+
+
 def _arithmetic_centralizer_group_generators(centralizer):
     r"""Compute a generating set of ``Z = Z_{O(L)}(f)`` for ``f`` of finite order.
 
@@ -1766,9 +1811,12 @@ def _arithmetic_centralizer_group_generators(centralizer):
       commit ``d135b70b``, ``lattices_with_isometry.jl:1737-1744``.
     - ``f`` of infinite order: the commutant algebra of ``f``, through
       :class:`~sage_extensions.algebras.isometry_commutant.IsometryCommutant`.
-    - One summand with ``d > 2`` of larger hermitian rank in an indefinite
-      ``L``: no route computes generators of its unitary group.  That frontier
-      asserts.
+    - A higher-rank cyclotomic unitary group definite at each real place,
+      even with mixed signs: enumerate its compact integral commutant.
+    - A noncompact cyclotomic unitary group with a recognized arithmetic
+      commutant model: use the port's exact integral generators and retain
+      its complete integral kernel. Unrecognized models retain a precise
+      unsupported-case exception rather than claiming full generators.
     """
     from sage.rings.infinity import Infinity
 
@@ -1820,12 +1868,7 @@ def _arithmetic_centralizer_group_generators(centralizer):
         ) is not None:
             generators = hyperbolic
         case (divisor,):
-            assert False, (
-                f"the centralizer of {isometry} in {group} is the unitary group of {lattice} "
-                f"as a hermitian lattice over ZZ[zeta_{divisor}], on which {isometry} acts "
-                f"by zeta_{divisor}; {lattice} is indefinite, and no route computes generators "
-                f"of that unitary group"
-            )
+            generators = _cyclotomic_integral_commutant_generators(group, isometry)
     return finite_ordered_set(tuple(centralizer(generator) for generator in generators))
 
 

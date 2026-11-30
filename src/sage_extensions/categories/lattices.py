@@ -154,6 +154,7 @@ from sage_extensions.categories.modules.base_change import (
 from sage_extensions.categories.modules.framed.formed.discriminant_modules import (
     DiscriminantBilinearModules,
     DiscriminantQuadraticModules,
+    _discriminant_gram_on,
     _discriminant_module,
 )
 from sage_extensions.categories.modules.framed.formed.form_modules import (
@@ -323,6 +324,25 @@ def _gram_key(gram):
     return tuple(
         tuple(int(gram[row, column]) for column in range(rank)) for row in range(rank)
     )
+
+
+def _representatives_of_the_box(counts):
+    r"""Yield every tuple of integers ``t`` with ``0 <= t[i] < counts[i]``.
+
+    The representatives of a quotient of `\mathbf Z^m` by the row lattice of an
+    upper triangular Hermite form are exactly the integer points of that box,
+    one per class, in the standard basis of the ambient free module.
+    """
+    total = 1
+    for count in counts:
+        total *= count
+    for position in range(total):
+        representative = []
+        remainder = position
+        for count in counts:
+            remainder, value = divmod(remainder, count)
+            representative.append(value)
+        yield tuple(representative)
 
 
 def _register_indecomposable_gram(name, gram):
@@ -2841,81 +2861,597 @@ class Lattices(OwnedCategoryOverBaseRing):
         are computed by integer linear algebra in this repository, from Dutour
         Sikirić--Hulek's block equations (Theorem 4.9, `theorem_isotropic_k_planes`,
         printed pp. 33--34), which determine them whether or not the plane splits off
-        the lattice.  The port's rank-two branch answers the same question by
-        converting each rational generator of its integral-structure action to
-        an integral isometry, and on \(T_{\mathrm{En}}\) that conversion does not
-        return (`TRAPS.md`).
+        the lattice.
 
-        A coslice marking asks for the pointwise stabilizer of the plane, and an
-        oriented plane for the kernel of the determinant on the plane; both are
-        proper subgroups of the parabolic, so they keep the port's route.
+        When it is a primitive isotropic *line* \\(I=\mathbf Z e\\), they are the two
+        factors of the Levi split (:meth:`_isotropic_line_stabilizer_generators`):
+        the quotient action on \\(K_I=I^\perp/I\\) is onto with the section its own
+        construction selects, so one lift of each generator of \\(O(K_I)\\), together
+        with the kernel's own generators, generates the whole of the stabilizer.
+        The port's rank-one branch answers the same question by converting every
+        member of the integral-structure action's orbit Schreier family to an
+        integral isometry, one conversion per `(orbit point, letter)` pair.
+
+        A coslice marking at a primitive *vector* asks for the pointwise
+        stabilizer of that vector: for an isotropic vector it is the kernel of
+        the sign of the action on it inside the rank-one parabolic
+        (:meth:`_pointed_vector_stabilizer_generators`), and for a non-isotropic
+        one the complement-and-glue construction of
+        :meth:`_nonisotropic_pointed_stabilizer_generators`.  An arrow marking at
+        a primitive non-isotropic vector asks for the setwise stabilizer of its
+        line, which is the same gluing construction with the sign on the line
+        allowed.  An oriented plane asks for the kernel of the determinant on the
+        plane, and a pointwise stabilizer of a sublattice of rank two and up is
+        not owned here: those keep the port's route.
         """
-        parabolic = (
-            None
-            if isinstance(diagram_category, (CosliceCategory, OrientedIsotropicFlags))
-            else self._isotropic_plane_parabolic_generators(marked)
-        )
-        if parabolic is not None:
-            return parabolic
+        if isinstance(diagram_category, CosliceCategory):
+            pointed = self._pointed_vector_stabilizer_generators(marked)
+        elif isinstance(diagram_category, _WalkingArrowFunctorCategory):
+            pointed = self._isotropic_parabolic_generators(marked)
+            if pointed is None:
+                pointed = self._nonisotropic_pointed_stabilizer_generators(
+                    marked, setwise=True
+                )
+        else:
+            # A chain is not a single lattice arrow: its functor has an
+            # indexing category as domain. Preserve all its marking legs
+            # through the port's finite-sequence or oriented-flag classifier.
+            pointed = None
+        if pointed is not None:
+            return pointed
         from sage_indefinite_port.indefinite.marked_lattices import (
             automorphism_group_generators,
         )
 
         return automorphism_group_generators(diagram_category, marked)
 
-    def _isotropic_plane_parabolic_generators(self, marked):
-        r"""Generators of the parabolic at a plane marking, or ``None`` when this is not one.
+    def _isotropic_parabolic_generators(self, marked):
+        r"""Generators of the parabolic at a primitive isotropic marking, or ``None``.
 
-        The marking must be an arrow whose source is a primitive totally
-        isotropic plane of an indefinite lattice over `ZZ`, and the lattice must
-        split along the plane; otherwise ``None`` is returned and the caller
-        keeps its own route.
+        Rank one is the Levi two-factor family
+        (:meth:`_isotropic_line_stabilizer_generators`) and rank two the block
+        family (:meth:`_isotropic_plane_parabolic_generators`).  Any other
+        marking -- a coslice object, a flag, another rank, another base ring --
+        is answered with ``None`` so the caller keeps its own route.
         """
-        from sage_extensions.categories.isotropic_parabolics import (
-            PrimitiveIsotropicSubobjects,
-        )
+        plane = self._isotropic_plane_parabolic_generators(marked)
+        if plane is not None:
+            return plane
+        return self._isotropic_line_stabilizer_generators(marked)
 
-        arrow_member = getattr(marked, "arrow", None)
-        if arrow_member is None:
+    def _marked_primitive_isotropic_subobject(self, marked):
+        r"""The primitive isotropic subobject an arrow marking names, or ``None``.
+
+        Shared by the two parabolic constructions below.  The marking is an
+        arrow whose source is a primitive totally isotropic sublattice of rank
+        one or two in an indefinite *even* lattice over `ZZ`; every other
+        marking is answered with ``None``.
+
+        Evenness is a hypothesis of both families, not a convenience: their
+        elementary members are the Eichler transvections, whose coefficient
+        ``q(x)/2`` is half-integral on an even lattice, and on an odd lattice
+        the elementary generators are the reflections in the norm-``\pm 1``
+        vectors instead.
+        """
+        arrow = self._marked_arrow(marked)
+        if arrow is None:
             return None
-        # The marking category exposes the arrow as a method, and a category that
-        # stores it as data exposes it as the arrow itself.
-        arrow = arrow_member() if callable(arrow_member) else arrow_member
         codomain = arrow.codomain()
         if not hasattr(codomain, "lattice_category") or codomain.base_ring() is not _owned_integers():
             return None
         if codomain.is_definite() is not False:
             return None
         if codomain.is_even() is not True:
-            # The radical's elementary transvections have the half-integral
-            # coefficient q(x)/2 of an even lattice; on an odd lattice the
-            # elementary generators are the reflections in the norm-+-1 vectors
-            # instead, and this construction is not stated for them.
             return None
         domain = arrow.domain()
-        if domain.module_rank() != cardinal(2):
+        rank = domain.module_rank()
+        if rank.is_finite() is not True or int(rank) not in (1, 2):
             return None
         images = tuple(
             arrow(domain.module_generator(label))
             for label in domain.module_generating_set()
         )
-        if len(images) != 2:
+        if len(images) != int(rank):
             return None
         zero = codomain.base_ring().zero()
-        if any(codomain.q(image) != zero for image in images) or codomain.b(
-            images[0], images[1]
-        ) != zero:
+        if any(codomain.q(image) != zero for image in images):
             return None
-        subobject = codomain.primitive_isotropic_subobject(*images)
-        # Without a splitting L = P + U + K the block-equation family is only a
-        # subgroup of the parabolic (is_parabolic_complete); the port's route
-        # computes the whole stabilizer there.
+        if any(
+            codomain.b(left, right) != zero
+            for index, left in enumerate(images)
+            for right in images[index + 1:]
+        ):
+            return None
+        return codomain.primitive_isotropic_subobject(*images)
+
+    def _isotropic_plane_parabolic_generators(self, marked):
+        r"""Generators of the parabolic at a plane marking, or ``None`` when this is not one.
+
+        The marking must be an arrow whose source is a primitive totally
+        isotropic plane of an indefinite even lattice over `ZZ`.  The block
+        family is returned once its own constructive completeness decision
+        establishes it; otherwise ``None`` leaves the caller's other route.
+        """
+        subobject = self._marked_primitive_isotropic_subobject(marked)
+        if subobject is None or int(subobject.module_rank()) != 2:
+            return None
+        # The plane projection is constructed by congruence right-coset
+        # presentation at split and non-split planes alike.
         if not subobject.is_parabolic_complete():
             return None
         family = subobject.parabolic_stabilizer_generators()
         if not family:
             return None
         return finite_ordered_set(family)
+
+    def _isotropic_line_stabilizer_generators(self, marked):
+        r"""Generators of the setwise stabilizer of a primitive isotropic line, or ``None``.
+
+        The marking must be an arrow whose source is a primitive isotropic line
+        `I = \mathbf Z e` of an indefinite even lattice over `ZZ` whose quotient
+        `K_I = I^\perp/I` has positive rank, and every generator of `O(K_I)`
+        must lie in the image of the quotient action; otherwise ``None`` is
+        returned and the caller keeps its own route.
+
+        The family is the two factors of that action.  `\rho: P_I -> O(K_I)`,
+        `g |-> g|_{I^\perp/I}`, is a surjective group morphism whose kernel is
+        the pointwise part of the parabolic, and the construction of
+        :meth:`sage_extensions.categories.lattices.Lattices.ParentMethods.isotropic_reduction`
+        states both: the section it selects on the image gives one lift of an
+        isometry of `K_I` (Zemel, arXiv:1902.08264v2, Proposition 1.6 on printed
+        p. 10, is the structure -- the parabolic maps onto the Levi quotient
+        with the unipotent radical as kernel), and its selected kernel
+        generators are `F^+(1) = K_{\mathbf Z}`, the integral Eichler
+        transvection kernel, together with one reversing element when that fibre
+        is nonempty.
+
+        For `g` in `P_I`, `\rho(g)` is a word in the selected generators of
+        `O(K_I)`; the same word in their lifts is an element of `P_I` with the
+        same image, so `g` differs from it by an element of the kernel and is a
+        word in the family.  Each lift carries a check that its isometry lies in
+        the image, so a proper image is refused here rather than answered with
+        a family that generates only a subgroup.
+
+        What the family costs is the size of the two factors -- the generators
+        of `O(K_I)` and the kernel's family -- not the `|orbit| * |letters|`
+        members of the orbit Schreier family that the port's rank-one branch
+        converts one by one.
+        """
+        subobject = self._marked_primitive_isotropic_subobject(marked)
+        if subobject is None or int(subobject.module_rank()) != 1:
+            return None
+        reduction = subobject.isotropic_reduction()
+        quotient = reduction.quotient_lattice()
+        rank = quotient.module_rank()
+        if rank.is_finite() is not True or int(rank) == 0:
+            return None
+        lifts = []
+        for generator in quotient.O().group_generators():
+            lift = reduction.levi_lift(generator)
+            if lift is None:
+                return None
+            lifts.append(lift)
+        kernel = tuple(reduction.levi_action().kernel().group_generators())
+        return finite_ordered_set(tuple(lifts) + kernel)
+
+    def _marked_arrow(self, marked):
+        r"""The arrow an arrow marking carries, or ``None`` for any other marking.
+
+        The marking categories expose the arrow as a method and a category that
+        stores it as data exposes it as the arrow itself.
+        """
+        arrow_member = getattr(marked, "arrow", None)
+        if arrow_member is None:
+            return None
+        return arrow_member() if callable(arrow_member) else arrow_member
+
+    def _pointed_vector_stabilizer_generators(self, marked):
+        r"""Generators of the stabilizer of a primitive *vector*, or ``None``.
+
+        The marking must be an arrow whose source is a rank-one lattice
+        ``<q(v)>`` and whose image is a primitive isotropic vector `v` of an
+        indefinite lattice over `ZZ`; every other marking is answered with
+        ``None`` and the caller keeps its own route.  Parity and divisibility
+        place no restriction on which lattice is answered: the constructions
+        behind :meth:`...PrimitiveIsotropicSubobjects.pointed_stabilizer_generators`
+        are exact on an odd lattice of any divisibility, and
+        :meth:`_nonisotropic_pointed_stabilizer_generators` -- whose own
+        docstring states why it needs no parity either -- answers a
+        non-isotropic `v`, so an odd lattice is no longer sent back to the
+        port's route.
+
+        The pointed stabilizer is ``P_I^1 = {g in P_I : g(v) = v}`` for
+        `I = \mathbf Z v`.  Its family is read from the pointwise
+        integral-structure action at the rank-one isotropic subobject
+        (:meth:`...PrimitiveIsotropicSubobjects.pointed_stabilizer_action`).
+        That action's rational generators are one lift of each certified
+        generator of `O(K_I)`, `K_I = I^\perp/I`, together with the pointwise
+        kernel at the common lift denominator.  Its finite residue module is
+        the stable orbit span of
+        ``2 d^2 |disc(K_I)|^2 [L : i^*(L)]``, and the stabilizer is cut out as
+        the preimage of a point stabilizer in that module.  The lift formulas
+        are the marked-line torsors of Gritsenko--Hulek--Sankaran,
+        arXiv:0810.1614v1, section 3.1, equations (4)--(5), printed pp. 8--9;
+        the quotient block is Dutour Sikiric--Hulek, arXiv:2302.01679v2,
+        Theorem 4.9, printed pp. 33--34.
+
+        At `K_I = 0` the perpendicular is the line itself, so ``P_I^1`` is the
+        pointwise perpendicular kernel
+        (:meth:`...IsotropicReductions.ParentMethods.pointwise_perpendicular_kernel`),
+        whose generators are the integral parameter module's -- integer linear
+        algebra, with no isometry search.  On `U` the pointed stabilizer is
+        trivial and the kernel family is empty, as it must be.
+
+        A non-isotropic `v` is answered by
+        :meth:`_nonisotropic_pointed_stabilizer_generators`.
+        """
+        arrow = self._marked_arrow(marked)
+        if arrow is None:
+            return None
+        domain = arrow.domain()
+        labels = tuple(domain.module_generating_set())
+        if int(domain.module_rank()) != 1 or len(labels) != 1:
+            return None
+        vector = arrow(domain.module_generator(labels[0]))
+        codomain = arrow.codomain()
+        if codomain.base_ring() is not _owned_integers():
+            return None
+        if codomain.is_definite() is not False:
+            return None
+        if vector.is_primitive() is not True:
+            return None
+        if vector.q() != codomain.base_ring().zero():
+            return self._nonisotropic_pointed_stabilizer_generators(marked, setwise=False)
+        subobject = codomain.primitive_isotropic_subobject(vector)
+        reduction = subobject.isotropic_reduction()
+        if int(reduction.quotient_lattice().module_rank()) == 0:
+            return finite_ordered_set(
+                tuple(reduction.pointwise_perpendicular_kernel().group_generators())
+            )
+        return finite_ordered_set(subobject.pointed_stabilizer_generators())
+
+    def _nonisotropic_pointed_stabilizer_generators(self, marked, *, setwise=False):
+        r"""Generators of the stabilizer of a primitive *non-isotropic* vector, or ``None``.
+
+        The marking must be an arrow whose source is a rank-one lattice
+        ``<q(v)>`` and whose image is a primitive vector `v` of an indefinite
+        lattice over `ZZ` with `b(v,v) != 0`; every other marking is answered
+        with ``None`` and the caller keeps its own route.
+
+        **The hypothesis is not parity.**  Let `K = v^\perp \cap L` and
+        `L_0 = Z v \perp K`.  `L_0` has finite index in `L`: every `x` in `L`
+        is `(b(x,v)/b(v,v)) v + k` with `k` in `K` over `QQ`, so `L/L_0` is
+        cyclic of order `|b(v,v)|/d`, `d` being the divisibility of the
+        functional `b(-, v)` -- of order dividing `|b(v,v)|`, and not
+        `|b(v,v)|` itself, since `v` primitive bounds `d` above and not
+        below.  Write `H = L/L_0`, read as a subgroup of `A_{L_0}`.  Three
+        steps, none of which reads `q` as anything but the norm
+        `x |-> b(x,x)`:
+
+        (i) an isometry `sigma` of `K` extends to `1 \oplus sigma` on `L_0`,
+        an isometry of the orthogonal direct sum `L_0 = <v> \perp K`, and it
+        preserves `L_0^\#` because it preserves `L_0`; so it induces an
+        automorphism of `A_{L_0} = L_0^\#/L_0`, and `L = pi^{-1}(H)` under
+        `pi: L_0^\# \to A_{L_0}` gives `(1 \oplus sigma)(L) = L` exactly when
+        `(1 \oplus sigma)(H) = H`;
+        (ii) `sigma |-> (1 \oplus sigma)|_L` is a bijection from those `sigma`
+        onto `Stab_{O(L)}(v)`: injective because the extension determines
+        `sigma`, surjective because an isometry of `L` fixing `v` preserves
+        `K = v^\perp \cap L` and agrees on `L_0`, a finite-index sublattice;
+        (iii) the stabilizer of a point under an action of a group `G` is
+        generated by the words `w_{tP}^{-1} t w_P` over a spanning tree of the
+        orbit: each fixes the point, and a running product rewritten through
+        the transversal at each step keeps its coset, so a word fixing the
+        point becomes a word in them.
+
+        No external theorem is quoted for any of the three: the only
+        overlattice involved is `L` itself, so the correspondence is the
+        definition of `H` rather than an appeal to the general one.
+
+        **Complement and glue.**  `K = v^\perp \cap L` is a primitive sublattice
+        of rank `n-1`, and `L_0 = \mathbf Z v \perp K` is a sublattice of finite
+        index.  An isometry `\sigma` of `K` extends to `L` fixing `v` exactly
+        when the isometry `1 \oplus \sigma` of `L_0` carries `L` onto itself,
+        and `L` is determined by its gluing subgroup `H = L/L_0` of the
+        discriminant group `A_{L_0} = A_{\mathbf Z v} \oplus A_K`: overlattices
+        of `L_0` correspond bijectively to the isotropic subgroups of
+        `A_{L_0}` (Nikulin, *Integral symmetric bilinear forms and some of their
+        applications*, Math. USSR Izv. 14 (1980), Proposition 1.4.1).  So
+        `\mathrm{Stab}_{O(L)}(v) = \{\sigma \in O(K) : (1 \oplus \sigma)(H) = H\}`,
+        and with `setwise=True` the setwise stabilizer of the line
+        `\{\sigma : (\epsilon \oplus \sigma)(H) = H` for `\epsilon = \pm 1\}`
+        is built by the same construction with `-1` on the line allowed.
+
+        **Why the family generates.**  The group `O(K)` acts on the finite set of
+        subgroups of `A_{L_0}` by `\sigma . H = (1 \oplus \sigma)(H)`, and the
+        stabilizer of a point under a group action is generated by the Schreier
+        family of a spanning tree of its orbit: with `w_P` an isometry carrying
+        `H` to the orbit point `P`, the words `w_{tP}^{-1} t w_P` lie in the
+        stabilizer -- each fixes the coset it is applied to -- and they generate
+        it, because every stabilizer element is a word in the generators and the
+        correction `w_{tP}^{-1} t w_P` is what keeps a running product in the
+        coset it has reached.  The family below is that one, extended to `L` by
+        `x \mapsto \epsilon (b(x,v)/b(v,v)) v + \sigma(x - (b(x,v)/b(v,v)) v)`,
+        which is integral precisely for the isometries that preserve `H`.
+
+        **Only the bilinear form is used**, so the lattice need not be even: the
+        overlattice correspondence is between overlattices of `L_0` and the
+        subgroups of `A_{L_0}` on which the form is integral, and `H` is `L/L_0`
+        read as such a subgroup.  The base ring is `ZZ`, where the classes are
+        integer tuples of the Smith form.
+
+        **What it costs, and what it recurses into.**  One isometry of `L` per
+        orbit point and generator, so `|orbit| * |generators of O(K)|` of them.
+        The complement `O(K)`'s own generating family is this construction's
+        input, exactly as the line and plane constructions take `O(K_I)`'s: for an
+        indefinite `K` that family is the indefinite port's, so what is owned here
+        is the *structure* -- the gluing subgroup and the Schreier family over its
+        orbit -- and not the generation of the ambient complement's group.
+        """
+        from sage.matrix.constructor import matrix as engine_matrix
+        from sage.rings.rational_field import QQ as SageQQ
+
+        arrow = self._marked_arrow(marked)
+        if arrow is None:
+            return None
+        labels = tuple(arrow.domain().module_generating_set())
+        if int(arrow.domain().module_rank()) != 1 or len(labels) != 1:
+            return None
+        vector = arrow(arrow.domain().module_generator(labels[0]))
+        lattice = arrow.codomain()
+        ring = lattice.base_ring()
+        if ring is not _owned_integers():
+            return None
+        if lattice.is_definite() is not False:
+            return None
+        if vector.is_primitive() is not True:
+            return None
+        square = SageZZ(int(lattice.b(vector, vector)))
+        if square == SageZZ.zero():
+            return None
+
+        framing = tuple(lattice.module_generating_set())
+        gram = _engine_component_matrix(lattice.gram_tensor()).change_ring(SageQQ)
+        inverse_gram = gram.inverse()
+
+        def coordinates(element):
+            r"""The coordinates of a vector in the framing, over ``QQ``."""
+            pairings = engine_vector(
+                SageQQ,
+                [
+                    SageQQ(int(lattice.b(element, lattice.module_generator(label))))
+                    for label in framing
+                ],
+            )
+            return engine_matrix(
+                SageQQ, 1, len(framing), [SageQQ(entry) for entry in (pairings * inverse_gram).list()]
+            )
+
+        complement = vector.orthogonal_complement()
+        quotient_labels = tuple(complement.module_generating_set())
+        complement_rank = len(quotient_labels)
+        inclusion = complement.inclusion()
+        complement_basis = tuple(
+            inclusion(complement.module_generator(label)) for label in quotient_labels
+        )
+        complement_coordinates = engine_matrix(
+            SageQQ, [coordinates(element).list() for element in complement_basis]
+        )
+        complement_gram = complement_coordinates * gram * complement_coordinates.transpose()
+        inverse_complement_gram = complement_gram.inverse()
+        vector_coordinates = coordinates(vector)
+        square_rational = SageQQ(square)
+
+        def quotient_coordinates(element):
+            pairings = engine_vector(
+                SageQQ,
+                [
+                    SageQQ(int(complement.b(element, complement.module_generator(label))))
+                    for label in quotient_labels
+                ],
+            )
+            return engine_matrix(
+                SageQQ,
+                1,
+                complement_rank,
+                [SageQQ(entry) for entry in (pairings * inverse_complement_gram).list()],
+            )
+
+        def isometry_matrix(isometry):
+            return engine_matrix(
+                SageQQ,
+                [
+                    quotient_coordinates(isometry(complement.module_generator(label))).list()
+                    for label in quotient_labels
+                ],
+            )
+
+        def split(element_coordinates):
+            coefficient = (
+                element_coordinates * gram * vector_coordinates.transpose()
+            )[0, 0] / square_rational
+            return coefficient, element_coordinates - coefficient * vector_coordinates
+
+        def applied(entry, element_coordinates):
+            sign, matrix = entry
+            coefficient, perpendicular = split(element_coordinates)
+            moved = (
+                perpendicular
+                * gram
+                * complement_coordinates.transpose()
+                * inverse_complement_gram
+            )
+            return sign * coefficient * vector_coordinates + (
+                moved * matrix * complement_coordinates
+            )
+
+        glue_gram = engine_matrix(SageZZ, len(framing), len(framing))
+        glue_gram[0, 0] = SageZZ(square)
+        for row in range(complement_rank):
+            for column in range(complement_rank):
+                entry = complement_gram[row, column]
+                assert SageQQ(entry).denominator() == 1, (
+                    f"the orthogonal complement {complement} of {vector} has a non-integral Gram "
+                    f"entry {entry}, so no gluing subgroup is formed here"
+                )
+                glue_gram[1 + row, 1 + column] = SageZZ(entry)
+        diagonal, left, _right = glue_gram.smith_form()
+        modules = tuple(int(diagonal[index, index]) for index in range(len(framing)))
+        glue_basis = engine_matrix(
+            SageQQ,
+            [vector_coordinates.list()] + [list(row) for row in complement_coordinates.rows()],
+        )
+
+        def invariant(element_coordinates):
+            r"""The class of a vector of `L_0^\vee` in `A_{L_0}`, as a tuple."""
+            pairings = element_coordinates * gram * glue_basis.transpose()
+            transformed = pairings * left.transpose()
+            return tuple(
+                int(transformed[0, index]) % modules[index]
+                for index in range(len(framing))
+            )
+
+        zero = tuple(0 for _ in modules)
+
+        def closed(values):
+            r"""The subgroup a family of classes generates, as a set of classes.
+
+            The orbit is over *subgroups* of `A_{L_0}`, not over generating sets:
+            an isometry preserving `H` may carry one generating set of it to a
+            different one, so a point keyed by its generators would split `H`
+            into several points and the Schreier family below would generate the
+            stabilizer of a chosen generating set -- a proper subgroup of the
+            stabilizer of `H` in general.  Closure is by addition in the finite
+            group `\oplus Z/d_i` the Smith form presents `A_{L_0}` in.
+            """
+            closure = {zero}
+            frontier = [zero]
+            generators_of_closure = tuple(value for value in values if value != zero)
+            while frontier:
+                current = frontier.pop()
+                for generator in generators_of_closure:
+                    following = tuple(
+                        (current[index] + generator[index]) % modules[index]
+                        for index in range(len(modules))
+                    )
+                    if following not in closure:
+                        closure.add(following)
+                        frontier.append(following)
+            return frozenset(closure)
+
+        def moved_point(entry, pairs):
+            moved = []
+            seen = set()
+            for value, representative in pairs:
+                new_representative = applied(entry, representative)
+                new_value = invariant(new_representative)
+                if new_value == zero or new_value in seen:
+                    continue
+                seen.add(new_value)
+                moved.append((new_value, new_representative))
+            return tuple(moved), closed(seen)
+
+        generators = tuple(complement.Aut().group_generators())
+        entries = tuple((1, isometry_matrix(generator)) for generator in generators) + tuple(
+            (1, isometry_matrix(generator).inverse()) for generator in generators
+        )
+        if setwise:
+            identity = engine_matrix(
+                SageQQ,
+                complement_rank,
+                complement_rank,
+                lambda row, column: SageQQ(1) if row == column else SageQQ(0),
+            )
+            entries = entries + ((-1, identity),)
+
+        initial = []
+        initial_values = set()
+        for label in framing:
+            representative = coordinates(lattice.module_generator(label))
+            value = invariant(representative)
+            if value == zero or value in initial_values:
+                continue
+            initial_values.add(value)
+            initial.append((value, representative))
+        initial_key = closed(initial_values)
+        identity_entry = (
+            1,
+            engine_matrix(
+                SageQQ,
+                complement_rank,
+                complement_rank,
+                lambda row, column: SageQQ(1) if row == column else SageQQ(0),
+            ),
+        )
+        pending = [(tuple(initial), initial_key)]
+        words = {initial_key: identity_entry}
+        stabilizers = []
+        while pending:
+            pairs, key = pending.pop()
+            word = words[key]
+            for entry in entries:
+                neighbour_pairs, neighbour_key = moved_point(entry, pairs)
+                composited = (entry[0] * word[0], word[1] * entry[1])
+                if neighbour_key not in words:
+                    words[neighbour_key] = composited
+                    pending.append((neighbour_pairs, neighbour_key))
+                    continue
+                # w_{t P}^{-1} t w_P: the correction that keeps a word in the
+                # coset it has reached, hence an element of the stabilizer.
+                target = words[neighbour_key]
+                stabilizers.append(
+                    (composited[0] * target[0], composited[1] * target[1].inverse())
+                )
+        family = tuple(
+            self._gluing_extension(lattice, entry, applied, coordinates, framing, ring)
+            for entry in stabilizers
+        )
+        if not setwise:
+            if not all(generator(vector) == vector for generator in family):
+                raise ValueError(
+                    f"the complement-and-glue family built at {vector} contains an element that "
+                    f"does not fix it, so the extension formula and the gluing subgroup disagree"
+                )
+        return finite_ordered_set(family)
+
+    def _gluing_extension(self, lattice, entry, applied, coordinates, framing, ring):
+        r"""The isometry of ``lattice`` that ``entry`` induces: fix `v` up to its sign, act on the complement.
+
+        ``entry`` is a pair of the sign of the action on `v` and the matrix of
+        the action on the complement's coordinates; ``applied`` is the same
+        action read on a vector of the framing.  An isometry of the complement
+        that preserves the gluing subgroup carries the lattice into itself, so
+        the images of the framing are integral; a non-integral image is a
+        disagreement between the two and raises rather than being rounded.
+        """
+        sign, matrix = entry
+
+        def images(entry_to_read):
+            moves = {}
+            for label in framing:
+                moved = applied(entry_to_read, coordinates(lattice.module_generator(label)))
+                coefficients = {}
+                for position, framing_label in enumerate(framing):
+                    value = moved[0, position]
+                    if value == 0:
+                        continue
+                    if value.denominator() != 1:
+                        raise ValueError(
+                            f"the complement isometry {entry_to_read!r} does not glue to an "
+                            f"isometry of {lattice}: the generator {framing_label} is carried to "
+                            f"{value}, which is not integral"
+                        )
+                    coefficients[framing_label] = _owned_engine_element(ring, SageZZ(int(value)))
+                moves[label] = lattice.linear_combination(coefficients)
+            return moves
+
+        forward = lattice.Mor(lattice)(images(entry))
+        return lattice.Isom(lattice)._from_inverse_computation(
+            forward,
+            lambda: self._gluing_extension(
+                lattice, (sign, matrix.inverse()), applied, coordinates, framing, ring
+            ),
+        )
 
     def _marking_component(self, source_marking, target_marking, apex):
         r"""Implementer side of the marked-diagram contract: ``alpha`` with ``kappa alpha = g iota``.
@@ -4400,9 +4936,7 @@ class Lattices(OwnedCategoryOverBaseRing):
             target = self.discriminant_group().orthogonal_group()
             trivial = target.subgroup_on(())
             subgroup = self.Aut().discriminant_preimage(trivial)
-            from sage_extensions.catalogue import NamedLattices
-
-            if self is NamedLattices.Tco:
+            if self._presents_the_coble_form():
                 from sage_extensions.categories.group.predicate_subgroups import (
                     _fix_selected_generating_morphism,
                 )
@@ -4416,27 +4950,67 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
             return subgroup
 
+        @cached_method
+        def _presents_the_coble_form(self) -> bool:
+            r"""Whether the module generators present \(T_{\mathrm{Co}}\) in the basis its kernel certificate is stated in.
+
+            The certificate of :meth:`stable_orthogonal_group_generators` is a
+            list of integral matrices, so it names isometries of the lattice
+            whose Gram matrix is the Coble one, in that order of the module
+            generators.  This reads the Gram matrix off the lattice in hand and
+            compares it entrywise with
+            \(T_{\mathrm{Co}} = \langle 2\rangle \oplus U(2) \oplus E_8(-2)\):
+            the matrices need no transport under such a comparison, and a
+            rescaling, a permuted basis or any other lattice is not this lattice.
+            A construction that rebuilds the lattice from its Gram tensor, as a
+            catalogue card's certifier does, is admitted on the same grounds as
+            the named lattice.
+            """
+            from sage_extensions.catalogue import NamedLattices
+
+            if self.base_ring() is not _owned_integers():
+                return False
+            coble = NamedLattices.Tco
+            if int(self.module_rank()) != int(coble.module_rank()):
+                return False
+            labels = tuple(self.module_generating_set())
+            coble_labels = tuple(coble.module_generating_set())
+            return all(
+                int(self.b(self.module_generator(left), self.module_generator(right)))
+                == int(
+                    coble.b(
+                        coble.module_generator(coble_left),
+                        coble.module_generator(coble_right),
+                    )
+                )
+                for left, coble_left in zip(labels, coble_labels, strict=True)
+                for right, coble_right in zip(labels, coble_labels, strict=True)
+            )
+
         def stable_orthogonal_group_generators(self):
             r"""Return a finite proved family of generators of the stable orthogonal group.
 
             The canonical Coble lattice ``T_Co = <2> + U(2) + E8(-2)`` has
             56 explicit ordinary integral kernel generators, proved complete
             in dzackgarza/research, theorem
-            ``thm:coble-fifty-six-ordinary-full-kernel-generation``
-            (research commit 99f7680924). The exact standard-basis matrices
-            are retained as a source-hashed package certificate. Their Gram
-            identities and mod-two congruences are checked when constructed.
-            The complete mathematical proof uses the canonical even neighbor
+            ``thm:coble-fifty-six-ordinary-full-kernel-generation``. The exact
+            standard-basis matrices are retained as a source-hashed package
+            certificate, and :meth:`Coble.kernel_generators` checks each one's
+            Gram identity and mod-two congruence when it constructs it. The
+            complete mathematical proof uses the canonical even neighbor
             ``U^2 + D7(-1)``, Eichler transvections and the spin congruence
             subgroup property, rather than applying Kneser's theorem to the
             scaled lattice, whose ``rank_2`` is zero.
 
+            The case is decided by the lattice's own Gram matrix
+            (:meth:`_presents_the_coble_form`), not by which catalogue name
+            built it: the matrices are isometries of a lattice with that Gram
+            matrix, so a lattice rebuilt from the Gram tensor --- as a
+            catalogue card's certifier does --- is the same case.
+
             The rank-ten Enriques lattice ``Lambda(2)`` remains a distinct
             case: Allcock's Bertini family proves a normal-generation result,
             not a finite ordinary generating set returned by this method.
-            The congruence calculations for the Coble lattice and their
-            limitation are superseded here by the cited full generation theorem.
-
             """
             from sage_extensions.categories.hyperbolic_lattices import HyperbolicLattices
 
@@ -4444,44 +5018,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             rank = self.module_rank()
             signature = self.signature_pair()
             cardinality = self.discriminant_group().cardinality()
-            # The exact 56-element ordinary generating theorem for the Coble
-            # level-two kernel is proved in dzackgarza/research, theorem
-            # thm:coble-fifty-six-ordinary-full-kernel-generation (99f7680924).
-            # Its source-hashed integral matrices are a *certificate*, not a
-            # substitute algorithm for general stable orthogonal groups.
-            if ring is _owned_integers() and int(rank) == 11:
-                import hashlib
-                import json
-                from importlib.resources import files
+            if self._presents_the_coble_form():
+                from sage_extensions.coble import Coble
 
-                certificate_path = files("sage_extensions").joinpath(
-                    "certificates/coble_kernel_fifty_six_congruence_generators.json"
-                )
-                assert hashlib.sha256(certificate_path.read_bytes()).hexdigest() == (
-                    "9708165fc7b7e0d5fa27c613260030935bd63146e5e1257d2dca78063886ace1"
-                )
-                certificate = json.loads(certificate_path.read_text())
-                labels = tuple(self.module_generating_set())
-                # The certificate records isometries, not the lattice Gram;
-                # identify the exact canonical basis via its Coble form.
-                from sage_extensions.catalogue import NamedLattices
-
-                if self is NamedLattices.Tco:
-                    assert len(labels) == 11
-                    assert certificate["generator_count"] == 56
-                    group = self.O()
-                    family = []
-                    for item in certificate["generators"]:
-                        entries = item["matrix_standard"]
-                        assert len(entries) == 11 and all(len(row) == 11 for row in entries)
-                        assert all(int(entries[i][j]) % 2 == int(i == j)
-                                   for i in range(11) for j in range(11))
-                        family.append(group({
-                            label: self.linear_combination({
-                                labels[j]: ring(int(entries[j][i])) for j in range(11)
-                            }) for i, label in enumerate(labels)
-                        }))
-                    return tuple(family)
+                return Coble.kernel_generators(self)
             covered = (
                 ring is _owned_integers()
                 and rank == 10
@@ -5403,8 +5943,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             r"""Return the spinor norm \(g\mapsto\mathrm{sn}_{K'}(g\otimes K')\) on \(O(L)\).
 
             Let \(K=\operatorname{Frac}(R)\), \(V=L\otimes_R K\) the quadratic
-            space :meth:`vector_space`, and \(c\in K^\times\) the
-            ``form_multiplier``.  Every \(g\in O(V)\) is a product
+            space :meth:`vector_space`, and let \(c\) be the
+            ``form_multiplier``, a nonzero scalar in the **target field**
+            \(K'\) when ``field_map: K -> K'`` is supplied (in \(K\)
+            otherwise). Every \(g\in O(V)\) is a product
             \(s_{v_1}\cdots s_{v_m}\) of reflections in anisotropic vectors,
             and the class
             \[\mathrm{sn}_K(g)=\prod_{i=1}^{m}c\,(v_i,v_i)\,(K^\times)^2\in K^\times/(K^\times)^2\]
@@ -5422,8 +5964,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             A field morphism \(\varphi\colon K\to K'\) (``field_map``, by
             default the identity of \(K\)) carries a factorization over \(K\)
             to one over \(K'\), so
-            \(\mathrm{sn}_{K'}(g\otimes K')=\varphi_*\,\mathrm{sn}_K(g)\) for
-            \(g\in O(V)\), with \(\varphi_*\) the square-class functor
+            \(\mathrm{sn}^{(c)}_{K'}(g\otimes K')=\varphi_*\,\mathrm{sn}^{(1)}_K(g)\,[c]^{\varepsilon(g)}\) for
+            \(g\in O(V)\), where \(\varepsilon(g)=0\) for determinant one
+            and \(1\) for determinant minus one, and \(\varphi_*\) is the square-class functor
             ``Monoids().Commutative().square_class_group()``.  The morphism returned
             is \(g\mapsto\varphi_*\,\mathrm{sn}_K(g\otimes K)\) on \(O(L)\): it
             is \(\mathrm{sn}_K\) of \(O(V)\) itself when \(R=K\), and along the
@@ -5434,7 +5977,14 @@ class Lattices(OwnedCategoryOverBaseRing):
             the Wall form of the isometry, by GAP's ``WallForm``; represented
             absolute number fields diagonalize the Gram matrix and use OSCAR's
             reflection factorization ``spin`` through their selected
-            primitive-element presentation.
+            primitive-element presentation. Over an odd finite field, GAP's
+            same exact Wall-form discriminant computes the square class;
+            this covers a ring map ``R -> F_q`` in positive characteristic
+            whenever the reduced form is nondegenerate, without pretending
+            there exists a field map ``Frac(R) -> F_q`` (which cannot exist
+            when ``R=ZZ``). The reflection multiplier is evaluated *after*
+            reduction in the actual coefficient field, preserving its
+            characteristic and the chosen normalization.
             """
             ring = self.base_ring()
             field = ring.fraction_field()
@@ -5442,11 +5992,61 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"{self!r} has no spinor norm: the spinor norm is defined on the orthogonal group of a nondegenerate quadratic space of finite dimension"
             )
             from sage.rings.rational_field import QQ as SageQQ
+            from sage.categories.finite_fields import FiniteFields as SageFiniteFields
 
             from sage_extensions.categories.rings.number_fields import (
                 NumberFieldsWithChosenPrimitiveElement,
                 OwnedNumberFields,
             )
+
+            # A reduction modulo an odd prime (or into an extension of its
+            # residue field) is a ring map out of R, *not* a field map out
+            # of Frac(R). The target's own spinor norm is well-defined only
+            # if the reduced quadratic form is nondegenerate. Its composite
+            # with the actual orthogonal-group base-change morphism is the
+            # integral G -> F_q^x/(F_q^x)^2 character.
+            if (field_map is not None and field_map.domain() is ring
+                    and _engine_ring(field_map.codomain()) in SageFiniteFields()):
+                if int(field_map.codomain().characteristic()) == 2:
+                    raise ValueError("the reduced spinor norm needs a target field of characteristic different from two")
+                # Determinant is a polynomial in the Gram coefficients:
+                # det(phi(B)) = phi(det(B)). This decides nondegeneracy
+                # exactly *before* constructing a degenerate quotient
+                # module; no flat-base-change inference is being made.
+                if field_map(self.determinant()) == field_map.codomain().zero():
+                    raise ValueError("the reduced quadratic form is degenerate over the selected finite field")
+                changed = self.base_change(field_map)
+                extension = self.orthogonal_group_base_change(field_map)
+                character = changed.spinor_norm(form_multiplier=form_multiplier)
+                return self.Aut().Mor(character.codomain())(
+                    lambda g: character(extension(g))
+                )
+
+            if _engine_ring(field) in SageFiniteFields():
+                if int(field.characteristic()) == 2:
+                    raise ValueError("the spinor norm requires characteristic different from two")
+                multiplier = _spinor_norm_multiplier(field, form_multiplier)
+                classes = field.square_class_group()
+
+                def finite_field_spinor(g):
+                    representative = lattice_engines._gap_finite_field_spinor_norm_class(
+                        self.gram_tensor(), g,
+                    )
+                    # A reflection has determinant -1; the parity of a
+                    # Cartan--Dieudonne factorization is exactly its sign.
+                    return classes(multiplier * representative
+                                   if g.determinant() == -field.one()
+                                   else representative)
+
+                finite_character = self.Aut().Mor(classes)(finite_field_spinor)
+                if field_map is None:
+                    return finite_character
+                if field_map.domain() is not field:
+                    raise ValueError("a finite-field spinor base change must begin at the coefficient field")
+                change_of_field = Monoids().Commutative().square_class_group()(field_map)
+                return self.Aut().Mor(change_of_field.codomain())(
+                    lambda g: change_of_field(finite_character(g))
+                )
 
             supported_number_field = field in OwnedNumberFields() and (
                 _engine_ring(field) is SageQQ
@@ -5455,10 +6055,23 @@ class Lattices(OwnedCategoryOverBaseRing):
                     and _engine_ring(field).is_absolute()
                 )
             )
-            assert supported_number_field, (
-                f"the spinor norm of {self!r} is computed here over represented absolute number fields, but Frac(R) = {field}"
-            )
-            multiplier = _spinor_norm_multiplier(field, form_multiplier)
+            if not supported_number_field:
+                raise NotImplementedError(
+                    f"the exact spinor norm of {self!r} over Frac(R) = {field} has no selected "
+                    "Wall-form or reflection-factorization implementation for this coefficient "
+                    "field. Supported intrinsic fields are QQ, represented absolute number "
+                    "fields and odd finite fields; integral lattices also admit exact base "
+                    "change to a selected field with decidable square classes (including "
+                    "the available local Q_p fields). No trivial spinor class is inferred."
+                )
+            # Compute the unscaled Wall/Cartan--Dieudonne spinor in K when a
+            # target field map is specified. Apply the scalar c in *K'*,
+            # after pushing the square class forward: c need not lie in K.
+            # For a product of m reflections its contribution is [c]^m,
+            # which depends only on det(g)=(-1)^m. In the unmapped case
+            # retain the existing normalized K-valued character unchanged.
+            multiplier = (_spinor_norm_multiplier(field, form_multiplier)
+                          if field_map is None else field.one())
             extension = self.orthogonal_group_base_change(ring.fraction_field_map())
             square_classes = field.square_class_group()
 
@@ -5486,8 +6099,14 @@ class Lattices(OwnedCategoryOverBaseRing):
                         f"the spinor norm of {self!r} is carried along a map out of Frac(R) = {field}, but {field_map} starts at {field_map.domain()}"
                     )
                     change_of_field = Monoids().Commutative().square_class_group()(field_map)
+                    target_multiplier = _spinor_norm_multiplier(field_map.codomain(), form_multiplier)
+                    target_classes = change_of_field.codomain()
+                    odd_multiplier_class = target_classes(target_multiplier)
                     return self.Aut().Mor(change_of_field.codomain())(
-                        lambda isometry: change_of_field(spinor_norm_class(isometry)),
+                        lambda isometry: change_of_field(spinor_norm_class(isometry)) * (
+                            odd_multiplier_class if isometry.determinant() == -ring.one()
+                            else target_classes.one()
+                        ),
                     )
 
         def spinor_kernel(self, field_map=None, form_multiplier=None):
@@ -6144,27 +6763,26 @@ class Lattices(OwnedCategoryOverBaseRing):
             The contraction ``x^T G y`` is one engine matrix-vector product on
             the framing coordinates; its value is raised into the Gram's ring.
             """
-            ring, labels, gram = self._engine_gram()
-            ambient = self._engine_coordinate_space()
+            ring, _labels, gram = self._engine_gram()
+            left_row = self._engine_coordinate_row(left)
+            right_row = left_row if right is left else self._engine_coordinate_row(right)
+            return _owned_engine_element(ring, left_row * gram * right_row)
 
+        def _engine_coordinate_row(self, element):
+            r"""Read one element in the retained finite Gram's framing."""
+            _ring, labels, _gram = self._engine_gram()
+            ambient = self._engine_coordinate_space()
             engine = ambient.base_ring()
             zero = engine.zero()
-
-            def row(element):
-                # The stored coefficients are the finitely supported function on the framing labels.
-                coefficients = element.to_vector()._coefficient_data()
-                return ambient(
-                    [
-                        zero
-                        if (value := coefficients.get(label)) is None
-                        else engine(_engine_element(element_parent(value), value))
-                        for label in labels
-                    ]
-                )
-
-            left_row = row(left)
-            right_row = left_row if right is left else row(right)
-            return _owned_engine_element(ring, left_row * gram * right_row)
+            coefficients = element.to_vector()._coefficient_data()
+            return ambient(
+                [
+                    zero
+                    if (value := coefficients.get(label)) is None
+                    else engine(_engine_element(element_parent(value), value))
+                    for label in labels
+                ]
+            )
 
         @cached_method
         def _engine_coordinate_space(self):
@@ -7101,6 +7719,15 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             match self.module_rank().is_finite():
                 case True:
+                    if self.value_module() is self.base_ring() and _engine_ring(self.base_ring()) is SageZZ:
+                        # The j-th entry of v^T G is b(v,e_j). One contraction
+                        # reads all pairings in the retained selected framing.
+                        ring, labels, gram = self._engine_gram()
+                        values = self._engine_coordinate_row(element) * gram
+                        return {
+                            label: _owned_engine_element(ring, value)
+                            for label, value in zip(labels, values, strict=True)
+                        }
                     return {
                         label: element.b(self.module_generator(label))
                         for label in self.module_generating_set()
@@ -7137,13 +7764,20 @@ class Lattices(OwnedCategoryOverBaseRing):
                     f"cannot compute the divisibility of {element!r} in {self!r}: the vector lies in {element.parent()!r}, not in this lattice"
                 )
 
+            return self._divisor_of_pairings(self._integral_generator_pairings(element))
+
+        def _integral_generator_pairings(self, element):
+            r"""The generator pairings used to read an integer divisibility."""
             ring = self.base_ring()
             assert _engine_ring(ring) is SageZZ, (
                 f"cannot compute the divisibility of {element!r} as an integer: {self!r} is over {ring}, not ZZ; use divisibility_ideal for the ideal b(v, L)"
             )
-            pairings = tuple(
-                abs(ring(value)) for value in self.generator_pairings(element).values()
-            )
+            return self.generator_pairings(element)
+
+        def _divisor_of_pairings(self, generator_pairings):
+            r"""The nonnegative generator of the integral pairing ideal."""
+            ring = self.base_ring()
+            pairings = tuple(abs(ring(value)) for value in generator_pairings.values())
             if not pairings:
                 return ring.zero()
             divisor = pairings[0]
@@ -7352,19 +7986,30 @@ class Lattices(OwnedCategoryOverBaseRing):
                 raise TypeError(
                     f"cannot form the primitive dual correlation(v)/div(v) of {element!r} in {self!r}: the vector lies in {element.parent()!r}, not in this lattice"
                 )
-            correlation_image = self.correlation_morphism()(element)
             if element.is_zero():
-                return correlation_image
-            divisibility = self.div(element)
+                return self.correlation_morphism()(element)
+            pairings = self._integral_generator_pairings(element)
+            divisibility = self._divisor_of_pairings(pairings)
             if divisibility <= self.base_ring().zero():
                 raise ArithmeticError(
                     f"the nonzero vector {element!r} of {self!r} has divisibility {divisibility}, but the divisibility of a nonzero vector is a positive integer"
                 )
+            return self._primitive_dual_from_pairings(element, pairings, divisibility)
+
+        def _primitive_dual_from_pairings(self, element, pairings, divisibility):
+            r"""Divide the correlation coordinates in the selected metric-dual basis.
+
+            The basis is dual to the lattice's selected basis. Its coordinates
+            on the correlation of v are exactly b(v,e_i), so the same owned
+            pairing family determines both the positive generator of the
+            pairing ideal and every coefficient of the divided dual vector.
+            """
             dual_lattice = self.dual_lattice()
             divided_coefficients = {}
-            coordinates = correlation_image.to_vector()
-            for label in coordinates.support().domain():
-                coefficient = coordinates(label)
+            for label, value in pairings.items():
+                coefficient = self.base_ring()(value)
+                if coefficient == 0:
+                    continue
                 quotient = coefficient // divisibility
                 if divisibility * quotient != coefficient:
                     raise ArithmeticError(
@@ -7379,12 +8024,13 @@ class Lattices(OwnedCategoryOverBaseRing):
                 raise TypeError(
                     f"cannot form the discriminant class of correlation(v)/div(v) for {element!r} in {self!r}: the vector lies in {element.parent()!r}, not in this lattice"
                 )
-            divisibility = self.div(element)
+            pairings = self._integral_generator_pairings(element)
+            divisibility = self._divisor_of_pairings(pairings)
             if divisibility == 0:
                 raise ValueError(
                     f"{element!r} has divisibility 0 in {self!r}, so correlation(v)/div(v) is undefined; the discriminant class [v/div(v)] needs a vector with nonzero pairing against the lattice"
                 )
-            return self.discriminant_class(self.primitive_dual(element))
+            return self.discriminant_class(self._primitive_dual_from_pairings(element, pairings, divisibility))
 
         def divided_class_residue(self, divided_class, divisibility):
             r"""Return the residue ``v mod d L`` of the divided class ``[v/d]``, by coordinates.
@@ -9750,28 +10396,38 @@ class Lattices(OwnedCategoryOverBaseRing):
             anti-isometry ``gamma`` between a subgroup ``H_d`` of
             ``A_<d>`` and a subgroup ``H_C`` of ``A_C``, and two such ``delta``
             are ``O(T)``-equivalent exactly when the glue data are equivalent
-            under ``O(<d>) x O(C)``.  ``O(<d>) = {+-1}`` fixes every class of
-            ``A_<d>``, and ``O(C)`` reaches ``A_C`` only through
-            ``rho_C: O(C) -> O(q_C)``, so the collapse is the orbit
-            decomposition of a finite set under a finite group acting on
-            ``A_C``.  ``O(T)`` is never enumerated and no vector of ``T`` is
-            ever searched for.
+            under ``O(<d>) x O(C)``.  ``O(<d>) = {+-1}`` negates the
+            ``<d>``-component of a glue class, which is the negation ``-1`` of
+            ``O(C)`` applied to the ``C``-component, so the collapse is the
+            orbit decomposition of the finite set of ``C``-components under the
+            finite image ``rho_C(O(C))`` acting on ``A_C``.  ``O(T)`` is never
+            enumerated and no vector of ``T`` is ever searched for.
 
             ``A_<d>`` is cyclic, so ``H_d`` is the subgroup of order
             ``[T : <d> perp C]`` and one class carries it; this is the case
             implemented here.  Each yielded entry is the pair ``(delta,
-            isometry)`` -- ``isometry`` maps the overlattice ``L`` onto ``T``
-            and carries ``L``'s generator of the ``<d>`` summand to ``delta``,
+            isometry)`` -- ``isometry`` maps ``T`` onto the overlattice ``L``
+            and carries ``delta`` to ``L``'s generator of the ``<d>`` summand,
             which is the certificate the operation is asked for.
 
-            ``rho_C`` is known to be onto for an even, 2-elementary, indefinite
-            ``C`` of rank at least three (Nikulin, Thm. 3.6.3) and for a rank-one
-            ``C``, whose ``O(C) = {+-1}`` is the whole automorphism group of its
-            cyclic form.  Outside those cases collapsing by ``O(q_C)`` would
-            merge orbits that are not ``O(T)``-equivalent, so this raises with
-            the named gap instead of answering with too few vectors.
+            The collapse is by ``rho_C(O(C))``.  A rank one ``C`` has
+            ``O(C) = {+-1}``, whose image in ``O(q_C)`` is the negation of
+            ``A_C`` -- the identity class when ``A_C`` has order two, whatever
+            further automorphisms the cyclic form itself has -- so that image is
+            constructed.  A ``C`` of higher rank is collapsed by the whole
+            ``O(q_C)`` when that is the image, which it is for an even,
+            2-elementary, indefinite ``C`` of rank at least three (Nikulin,
+            *Integral symmetric bilinear forms and some of their applications*,
+            Theorem 3.6.3), and otherwise by the image of ``O(C)`` computed from
+            its own generators, which a definite ``C`` has finitely many of.  An
+            indefinite ``C`` outside the theorem's case would have to be
+            collapsed by a group that is not known, so this raises with the
+            named gap instead of answering with too few vectors.
             """
-            from math import isqrt
+            from math import isqrt, prod
+
+            import numpy
+            from sage.rings.rational_field import QQ as SageQQ
 
             from sage_extensions.categories.lattices import Lattices
 
@@ -9829,63 +10485,233 @@ class Lattices(OwnedCategoryOverBaseRing):
             # The glue is isotropic in A_M = A_<d> perp A_C, so the C-component
             # of a glue class carries exactly the negated value of the <d> one.
             line_value = complement_values(line_form.q(subgroup_generator))
-            if int(summand.module_rank()) == 1:
-                automorphisms = complement_form.orthogonal_group()
-                assert int(automorphisms.order()) == 2, (
-                    f"cannot collapse the gluing classes of {summand!r} by its automorphism group: a "
-                    f"rank-one lattice's orthogonal group is {{+-1}}, but the automorphisms of "
-                    f"{complement_form} have order {automorphisms.order()}"
-                )
-            else:
+            rank = int(summand.module_rank())
+            target_value = zero_value - line_value
+            # The collapse group is rho_C(O(C)): the whole O(q_C) when that is
+            # the image, which it is for an even 2-elementary indefinite C of
+            # rank at least three, and otherwise the image of the generators of
+            # O(C) itself, which a definite C has finitely many of.  An
+            # indefinite C outside the theorem's case has no known generating
+            # set, so it is refused rather than collapsed by too small a group.
+            collapse_by_theorem = False
+            collapse_by_image = False
+            if rank > 1:
                 elementary = summand.is_p_elementary(ring(2))
                 real, imaginary = summand.signature()
-                assert (
-                    elementary is True and int(real) > 0 and int(imaginary) > 0 and int(summand.module_rank()) >= 3
-                ), (
-                    f"cannot collapse the gluing classes of {summand!r} by O(q_C): that needs rho_C: "
-                    f"O(C) -> O(q_C) to be onto, which is known for an even 2-elementary indefinite C of "
-                    f"rank at least three (Nikulin, Thm. 3.6.3) and for rank one, but {summand!r} has "
-                    f"rank {int(summand.module_rank())}, signature {summand.signature()} and "
-                    f"2-elementary {elementary}; the non-cyclic and non-elementary cases are the gap this "
-                    f"operation does not cover"
+                collapse_by_theorem = (
+                    elementary is True and int(real) > 0 and int(imaginary) > 0 and rank >= 3
+                )
+                collapse_by_image = summand.definiteness() in (
+                    "positive_definite",
+                    "negative_definite",
+                )
+                assert collapse_by_theorem or collapse_by_image, (
+                    f"cannot collapse the gluing classes of {summand!r} by rho_C(O(C)): that image is "
+                    f"O(q_C) for an even 2-elementary indefinite C of rank at least three (Nikulin, "
+                    f"Thm. 3.6.3) and is the image of a finite generating set for a definite C, but "
+                    f"{summand!r} has rank {rank}, signature {summand.signature()} and "
+                    f"2-elementary {elementary}, and it is indefinite, so no generating set of O(C) is "
+                    f"available here to compute the image"
                 )
 
-            candidates = tuple(
-                element
-                for element in complement_form.elements()
-                if complement_form.q(element) + line_value == zero_value
-                and int(element.additive_order()) == index
+            # The candidates and their collapse are both computations on the
+            # invariant factor coordinates of A_C.  In that decomposition a class
+            # is a coordinate vector modulo the invariant factors, so `q` is one
+            # quadratic function of the coordinates, the additive order is read
+            # off them, and an automorphism of the form acts linearly: the filter
+            # over the whole group and the orbits under it are one pass over the
+            # coordinates each, and no class of A_C is asked for its value or its
+            # order.  `O(T)` is still never enumerated.
+            unformed = complement_form.unformed_module()
+            engine = unformed._smith_engine()
+            assert engine is not None, (
+                f"cannot list vectors of square {value} with complement {summand!r} in {lattice!r}: the "
+                f"classes of {complement_form} are enumerated in its invariant factor decomposition, which "
+                f"has not been computed for {complement_form}"
             )
+            invariant_factors = tuple(int(factor) for factor in engine.invariants())
+            coordinate_rank = len(invariant_factors)
+            moduli = numpy.array(invariant_factors, dtype=numpy.int64)
+            strides = numpy.array(
+                [
+                    prod(invariant_factors[position + 1 :], start=1)
+                    for position in range(coordinate_rank)
+                ],
+                dtype=numpy.int64,
+            )
+            smith_coordinates = (
+                numpy.stack(
+                    numpy.unravel_index(numpy.arange(prod(invariant_factors, start=1)), invariant_factors),
+                    axis=1,
+                ).astype(numpy.int64)
+                if coordinate_rank
+                else numpy.zeros((1, 0), dtype=numpy.int64)
+            )
+
+            def class_of(code):
+                r"""Raise the class whose code is ``code`` to ``A_C``."""
+                if not coordinate_rank:
+                    return complement_form.zero()
+                return complement_form._element_from_unformed_module(
+                    unformed._from_smith_engine_element(
+                        engine.linear_combination_of_smith_form_gens(
+                            tuple(int(entry) for entry in smith_coordinates[code])
+                        )
+                    )
+                )
+
+            def code_of(element):
+                r"""Lower a class of ``A_C`` to its code."""
+                if not coordinate_rank:
+                    return 0
+                return int(
+                    numpy.ravel_multi_index(
+                        tuple(
+                            int(entry) % modulus
+                            for entry, modulus in zip(
+                                unformed._to_smith_engine_element(
+                                    complement_form._element_of_unformed_module(element)
+                                ).vector(),
+                                invariant_factors,
+                                strict=True,
+                            )
+                        ),
+                        invariant_factors,
+                    )
+                )
+
+            smith_generators = tuple(
+                class_of(
+                    int(
+                        numpy.ravel_multi_index(
+                            tuple(int(position == other) for other in range(coordinate_rank)),
+                            invariant_factors,
+                        )
+                    )
+                )
+                for position in range(coordinate_rank)
+            )
+            # On the Smith coordinates q(x) = x^T G x, with the norms of the
+            # generators on the diagonal and the lifted pairing off it.  One
+            # pullback computes G; the filter compares values as integers scaled
+            # by the common denominator of G and of the target value.
+            gram = _discriminant_gram_on(complement_form, smith_generators, quadratic=True)
+            field = ring.fraction_field()
+            lifted_gram = tuple(
+                tuple(
+                    SageQQ(_engine_element(field, complement_values.lift(gram[left][right])))
+                    for right in range(coordinate_rank)
+                )
+                for left in range(coordinate_rank)
+            )
+            lifted_target = SageQQ(_engine_element(field, complement_values.lift(target_value)))
+            denominator = SageZZ(1)
+            for row in lifted_gram:
+                for entry in row:
+                    denominator = denominator.lcm(entry.denominator())
+            denominator = denominator.lcm(lifted_target.denominator())
+            assert all(
+                (entry * denominator).denominator() == 1 for row in lifted_gram for entry in row
+            ) and (lifted_target * denominator).denominator() == 1, (
+                f"the values of the form {complement_form} do not lie in one cyclic subgroup of its "
+                f"value module scaled by {denominator}"
+            )
+            # The value module is a quotient of the fraction field, so the
+            # congruence is taken modulo its period: for an even lattice, two.
+            period = 1
+            while complement_values(period) != zero_value:
+                period += 1
+            modulus = period * int(denominator)
+            residue = int(lifted_target * denominator) % modulus
+            integral_gram = numpy.array(
+                [[int(entry * denominator) for entry in row] for row in lifted_gram],
+                dtype=numpy.int64,
+            ).reshape(coordinate_rank, coordinate_rank)
+            values_on_codes = (
+                numpy.einsum("ij,jk,ik->i", smith_coordinates, integral_gram, smith_coordinates)
+                if coordinate_rank
+                else numpy.zeros(1, dtype=numpy.int64)
+            )
+            orders_on_codes = (
+                numpy.lcm.reduce(
+                    numpy.where(
+                        smith_coordinates % moduli != 0,
+                        moduli // numpy.gcd(smith_coordinates, moduli),
+                        1,
+                    ),
+                    axis=1,
+                )
+                if coordinate_rank
+                else numpy.ones(1, dtype=numpy.int64)
+            )
+            candidates = [
+                int(code)
+                for code in numpy.flatnonzero(values_on_codes % modulus == residue)
+                if int(orders_on_codes[int(code)]) == index
+            ]
             if not candidates:
                 return
 
-            automorphisms = complement_form.orthogonal_group()
-            generators = tuple(automorphisms.group_generators())
-
-            def orbit_of(seed):
-                found = {seed}
-                frontier = [seed]
-                while frontier:
-                    current = frontier.pop()
-                    for generator in generators:
-                        image = generator(current)
-                        if image not in found:
-                            found.add(image)
-                            frontier.append(image)
-                return found
+            if rank == 1:
+                # O(C) = {+-1} for a rank one lattice and its image in O(q_C) is
+                # the negation of A_C, which is the identity on a cyclic form of
+                # order two; that image is constructed, so a cyclic form with
+                # further automorphisms is not collapsed by them.
+                actions = (-numpy.eye(coordinate_rank, dtype=numpy.int64),)
+            else:
+                # A generator of the collapse group acts on the Smith
+                # coordinates as the matrix of its images of the generators.
+                # Where the theorem applies the group is the whole O(q_C); for a
+                # definite C it is the computed image of O(C), whose generators
+                # are its isometries' images in the discriminant form.
+                collapse_generators = (
+                    complement_form.orthogonal_group().group_generators()
+                    if collapse_by_theorem
+                    else summand.discriminant_image().group_generators()
+                )
+                actions = tuple(
+                    numpy.array(
+                        [
+                            [
+                                int(entry)
+                                for entry in numpy.unravel_index(
+                                    code_of(generator(smith_generators[position])),
+                                    invariant_factors,
+                                )
+                            ]
+                            for position in range(coordinate_rank)
+                        ],
+                        dtype=numpy.int64,
+                    ).transpose()
+                    for generator in collapse_generators
+                )
 
             remaining = set(candidates)
             representatives = []
             while remaining:
-                seed = next(iter(remaining))
-                orbit = orbit_of(seed)
+                seed = remaining.pop()
+                orbit = {seed}
+                frontier = [seed]
+                while frontier:
+                    current = frontier.pop()
+                    point = smith_coordinates[current]
+                    for action in actions:
+                        image = int((action @ point % moduli) @ strides)
+                        if image not in orbit:
+                            orbit.add(image)
+                            frontier.append(image)
                 representatives.append(seed)
                 remaining -= orbit
 
             pair_dual = pair.dual_lattice()
             pair_labels = tuple(pair_dual.module_generating_set())
             complement_labels = tuple(summand.dual_lattice().module_generating_set())
-            for representative in representatives:
+            for code in representatives:
+                representative = class_of(code)
+                assert complement_form.q(representative) + line_value == zero_value, (
+                    f"the glue class {representative} of {complement_form} does not carry the negated "
+                    f"value of the <{value}> summand's class, so it is not isotropic against it"
+                )
                 lifted = complement_form.dual_lattice_lift(representative)
                 coordinates = lifted.to_vector()
                 glue_class = pair.discriminant_class(
@@ -9906,22 +10732,24 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
                 if enlarged.is_isometric_to(lattice) is not True:
                     continue
-                isometry = enlarged.isometry_to(lattice)
+                realizing = enlarged.isometry_to(lattice)
                 # the overlattice's selected basis is its own, recomputed from
                 # the glue; the vector to follow is the image of the <d>
                 # summand's generator under this embedding, not a basis vector
                 # of the enlarged lattice that happens to come first.
-                delta = isometry(
+                delta = realizing(
                     inclusion(pair.module_generator(tuple(pair.module_generating_set())[0]))
                 )
                 assert delta.q() == value, (
-                    f"the isometry {isometry} carries the <{value}> generator to {delta}, whose square is "
+                    f"the isometry {realizing} carries the <{value}> generator to {delta}, whose square is "
                     f"{delta.q()}"
                 )
                 assert delta.is_primitive() is True, (
                     f"the vector {delta} obtained from the gluing is not primitive in {lattice!r}"
                 )
-                yield delta, isometry
+                # the certificate is the isometry from T to the overlattice, so
+                # delta is the image of the <d> summand's generator under it
+                yield delta, realizing.inverse()
 
         def covering_discriminant_classes(self, square):
             r"""Return discriminant classes covering primitive vectors of ``square``.
@@ -9970,8 +10798,9 @@ class Lattices(OwnedCategoryOverBaseRing):
 
             targets_by_order = {}
             matches = []
-            for position in range(int(engine.cardinality())):
-                engine_element = engine[position]
+            # The finite Smith module's indexing materializes its full list.
+            # Iteration visits the same elements in the same order, exactly once.
+            for engine_element in engine:
                 order = int(engine_element.additive_order())
                 target_value = targets_by_order.get(order)
                 if target_value is None:
@@ -10127,10 +10956,18 @@ class Lattices(OwnedCategoryOverBaseRing):
             return functor(self), functor
 
         def indefinite_reduction(self):
-            r"""Return the source's isometric indefinite pre-reduction of this lattice."""
-            from sage_indefinite_port.indefinite.indefinite_reduction import indefinite_reduced_presentation
+            r"""Return the source's isometric indefinite pre-reduction of this lattice.
 
-            return indefinite_reduced_presentation(self)
+            The source's restart perturbation is random
+            (``Indefinite_LLL.h:190-213``, ``:215-319``), so it is pinned to
+            this lattice's presentation here: one Gram has one reduction in
+            every process, and consumers of the memoized reduction agree.
+            """
+            from sage_indefinite_port.indefinite.indefinite_reduction import indefinite_reduced_presentation
+            from sage_extensions.categories import lattice_engines
+
+            with lattice_engines._pinned_source_randomness(self):
+                return indefinite_reduced_presentation(self)
 
         def approximate_canonical_presentation(self):
             r"""Return the source's approximate canonical form as an isometric presentation.
@@ -10944,9 +11781,22 @@ class Lattices(OwnedCategoryOverBaseRing):
                     )
                     + (kernel.inclusion().lift(self),)
                 )
-                projection = relations.inclusion().cokernel_projection()
-                for residue in projection.codomain():
-                    lifted = partner + kernel.inclusion()(projection.preimage(residue))
+                # ``modulus*v`` lies among the relations for every ``v`` of the
+                # kernel, so every class of ``K/(ZZ*self + modulus*K)`` is killed
+                # by ``modulus``.  This construction states that torsion
+                # placement, and the placement is what enumerates the classes;
+                # the quotient map sends the generator of each name to the
+                # generator of the same name.
+                residues = Modules(ring).FinitelyPresented().Torsion()(
+                    relations.inclusion()
+                )
+                residue_projection = Modules(ring).Mor(kernel, residues)(
+                    lambda label: residues.module_generator(label)
+                )
+                for residue in residues:
+                    lifted = partner + kernel.inclusion()(
+                        residue_projection.preimage(residue)
+                    )
                     quotient, residue_square = lifted.q().quo_rem(modulus)
                     if residue_square == ring.zero():
                         partner, correction = lifted, quotient
@@ -11160,6 +12010,13 @@ class Lattices(OwnedCategoryOverBaseRing):
             if norm == ring.zero():
                 # s_r exists only for b(r, r) != 0, so a vector of square zero is not one.
                 return False
+            if parent.module_rank().is_finite() and parent.value_module() is ring and _engine_ring(ring) is SageZZ:
+                # b(r,e_j) are the entries of the selected Gram contraction.
+                # Divisibility of their doubles by b(r,r) is the exact
+                # integral coefficient criterion, without field coercions.
+                _ring, _labels, gram = parent._engine_gram()
+                pairings = parent._engine_coordinate_row(self) * gram
+                return all(2 * entry % int(norm) == 0 for entry in pairings)
             fraction_field = ring if ring.is_field() else ring.fraction_field()
             norm_in_fraction_field = fraction_field(norm)
             return all(
@@ -12612,57 +13469,16 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
 
         @cached_method
         def _levi_integral_lift_or_none(self, isometry):
-            r"""An integral lift at a rank other than one, with the quotient map prescribed.
-
-            The setwise quotient action \(P_I\to O(K_I)\) leaves the plane's own
-            action on \(I\) free, so a lift of ``isometry`` is a solution of the
-            block equations of Dutour Sikirić--Hulek, Theorem 4.9, printed
-            pp. 33--34, for a pair \((Q_1, Q_3)\) with \(Q_3\) prescribed
-            (Zemel, arXiv:1902.08264v2, section 1, Lemma 1.1 on printed p. 5 and
-            Proposition 1.6 on printed p. 10, is the structure: the parabolic maps
-            onto the Levi quotient, and the kernel is the unipotent radical).  The
-            solve is
-            :meth:`...PrimitiveIsotropicSubobjects.ParentMethods.levi_quotient_lift`,
-            which decides the plane actions over the whole of \(GL_2(ZZ)\): it
-            returns a lift, raises
-            :class:`...isotropic_parabolics.LeviQuotientLiftAbsent` when no plane
-            action admits an integral block at all, and raises
-            ``NotImplementedError`` only when plane actions of a possible lift do
-            exist and the one block equation left undecided there -- the paper's
-            system (13) for \(P_2\) -- has no integral solution at any of them.
-            The first of those refusals is a proof of absence and the second is
-            not, so only the first is answered as ``None`` here.
-            """
+            r"""Decide a prescribed quotient action by integral block lifts."""
             subobject = self.isotropic_sublattice()
             if int(subobject.module_rank()) == 0:
                 return subobject.pointwise_quotient_lift(isometry)
-            return subobject.levi_quotient_lift(isometry)
+            return subobject.levi_quotient_lift_or_none(isometry)
 
         def _levi_image_contains(self, isometry):
-            r"""Whether the prescribed quotient isometry has an integral parabolic lift.
-
-            At rank at least two this answers ``True`` exactly when
-            :meth:`_levi_integral_lift_or_none` constructs a lift, and ``False``
-            exactly when that call proves there is none: the setwise quotient
-            action is decided by
-            :meth:`...PrimitiveIsotropicSubobjects.ParentMethods.plane_action_congruence_classes`,
-            whose necessary conditions are read on a complete residue system of
-            \(GL_2(ZZ)\), and
-            :class:`...isotropic_parabolics.LeviQuotientLiftAbsent` is raised only
-            when no class of that system satisfies them.  The
-            ``NotImplementedError`` naming the undecided \(P_2\) equation is *not*
-            an absence, and it is left to propagate.
-            """
-            from sage_extensions.categories.isotropic_parabolics import (
-                LeviQuotientLiftAbsent,
-            )
-
+            r"""Whether the prescribed quotient isometry has an integral parabolic lift."""
             if self.isotropic_sublattice().module_rank() != NN(1):
-                try:
-                    self._levi_integral_lift_or_none(isometry)
-                except LeviQuotientLiftAbsent:
-                    return False
-                return True
+                return self._levi_integral_lift_or_none(isometry) is not None
             return any(
                 fibre.integral_base_point_or_none() is not None
                 for fibre in self._levi_fibres(isometry)
@@ -12817,38 +13633,53 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             than rebuilding one.  What each rank asks for:
 
             * rank zero: \(U_I\) is trivial and the family is empty;
-            * rank one \(I=\mathbf Z e\): the Eichler transvections
-              \(E_{e,x}\) over one lift \(x\) of each generator of
-              \(K_I=I^\perp/I\).  The assignment \(x\mapsto E_{e,x}\) is a
-              group morphism killing \(e\)
+            * rank one \(I=\mathbf Z e\), of any divisibility \(d\): the
+              Eichler transvections \(E_{e,x}\) over a `ZZ`-basis of the
+              parameter lattice \(X\) that
+              :meth:`_pointwise_kernel_parameter_vectors` builds.  The
+              assignment \(x\mapsto E_{e,x}\) is a group morphism whose kernel
+              is \((1/d)\mathbf Z e\)
               (Gritsenko--Hulek--Sankaran, arXiv:0810.1614, section 3.1,
               equations (4)--(5), the additivity of the transvection
-              parameter) and every element of \(U_I\) acts on \(I^\perp\) by
-              \(y\mapsto y+\lambda(\bar y)e\) for one
-              \(\lambda\in\operatorname{Hom}(K_I,\mathbf Z)\), so the family
-              generates \(U_I\) once the parameters \(b(x,-)\), \(x\in K_I\),
-              exhaust \(\operatorname{Hom}(K_I,\mathbf Z)\) -- that is, once
-              \(K_I\) is unimodular.  Where they do not, the exact group is
-              the integral kernel of the marked-line reduction
-              (``integral_kernel_group_generators`` of
-              :mod:`sage_extensions.categories.isotropic_lifts`) and the call
-              refuses rather than returning a family of finite index in the
-              radical;
-            * rank at least two: the plane's own family, whose completeness
-              is the parameter lattice
-              :meth:`...unipotent_parameter_lattice` decides -- one element
-              over each vector of the exact integral parameter lattice
-              together with a generator of the centre.  That is the family
-              :meth:`...unipotent_radical_generators` presents, and the
-              completeness claim travels with it: a parameter outside that
-              lattice is a missing generator, which is what is open at
-              Sterk's `P_2` of \(T_{\mathrm{En}}\).
-
-            The line case also needs the splitting hypothesis: a complement
-            \(U\) of \(I^\perp\) pairing trivially with \(K_I\) is what makes
-            the transvection parameters the whole of the radical, and where
-            \(U\) pairs nontrivially with \(K_I\) that step is not justified
-            here.
+              parameter), and it is an isomorphism onto \(U_I\): fix a partner
+              \(w\) with \(b(e,w)=d\), so that \(L=J+\\mathbf Z w\) with
+              \(J=I^\perp\).  An element of \(U_I\) sends \(y\in J\) to
+              \(y+c(y)e\) with \(c\in\operatorname{Hom}(J,\mathbf Z)\)
+              vanishing on \(e\), and \(w\) to \(w+z\) with \(z\in J\); the
+              isometry equations are \(d\,c(y)=-b(y,z)\) and
+              \(b(z,z)+2b(w,z)=0\), and the transvection at \(x\) satisfying
+              them is exactly the \(g\) that \(z\) describes, so \(U_I\) is the
+              image of \(X/((1/d)\mathbf Z e)\), of rank
+              \(\operatorname{rank}K_I\).  A basis of \(X\) therefore maps onto
+              a generating family, and no parameter outside \(X\) is one: the
+              three coefficients of the transvection's update are what \(X\)
+              is cut out by.  The parameters are \(X\), not
+              \(\operatorname{Hom}(K_I,\mathbf Z)\) and not \(K_I\): at
+              \(d=1\) a parameter of odd square has a non-integral
+              \(q(x)/2\), and \(\operatorname{Hom}(K_I,\mathbf Z)\) is larger
+              than \(K_I\) by \(|{\rm disc}(K_I)|\) where \(K_I\) is not
+              unimodular -- neither is the parameter lattice;
+            * rank at least two: the plane's own family,
+              :meth:`...unipotent_radical_generators` -- its Eichler
+              transvections that fix the plane pointwise and act trivially on
+              \(I^\perp/I\), together with one block element over each vector
+              of :meth:`...unipotent_parameter_lattice` and a generator of the
+              centre \(\ker\tau\).  That lattice is decided and not sampled:
+              the block form is Dutour Sikiric--Hulek, Theorem 4.9, printed
+              pp. 33--34, the element is determined by its parameter \(c\), and
+              the two equations that determine it are linear and quadratic in
+              \(c\), so both are conditions on its class at the modulus
+              :meth:`...unipotent_parameter_modulus` computes and every class
+              there is decided.  A parameter outside the lattice is therefore
+              not a parameter of any element of \(U_I\), and the family is
+              the whole radical: its translations span
+              \(\tau(U_I)\) and its centre member generates the centre, so
+              :meth:`...unipotent_radical_index` is one.  At Sterk's `P_2` of
+              \(T_{\mathrm{En}}\) the modulus is \(2\), \(4096\) of
+              \(65536\) classes lift, and the lattice has rank and index
+              \(16\) in \(\mathbf Z^{16}\); the fourteen transvections that
+              lie in \(U_I\) translate only \(12\) of the \(16\) dimensions,
+              which is why the block generators are needed.
             """
             lattice = self.isotropic_embedding().codomain()
             subobject = self.isotropic_sublattice()
@@ -12861,37 +13692,504 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                     parabolic(generator)
                     for generator in subobject.unipotent_radical_generators()
                 )
-            quotient = self.quotient_lattice()
-            if quotient.is_unimodular() is not True:
-                raise NotImplementedError(
-                    f"cannot present the radical of the pointwise stabilizer of {self} from its "
-                    f"Eichler transvections: they realize the functionals b(x, -) for x in "
-                    f"K_I = {quotient}, whose image has index |disc(K_I)| in Hom(K_I, ZZ), and "
-                    f"K_I is not unimodular, so those parameters span only a proper sublattice of "
-                    f"the radical.  The exact integral group there is the integral kernel of the "
-                    f"marked-line reduction, "
-                    f"isotropic_lifts.IsotropicReductionLiftTorsors.integral_kernel_group_generators"
-                )
-            if subobject.splitting_complement() is None:
-                raise NotImplementedError(
-                    f"cannot present the radical of the pointwise stabilizer of {self} from its "
-                    f"Eichler transvections: I = {subobject} has no complement in {lattice} that "
-                    f"pairs trivially with K_I = {quotient}, so an element of the radical may also "
-                    f"act on such a complement, and the transvection parameters alone are not "
-                    f"shown to generate the whole radical"
-                )
             family = []
             identity = lattice.Aut().identity()
-            frame = subobject.quotient_frame_lifts()
-            for label in sorted(frame, key=int):
-                vector = frame[label]
-                if vector.is_zero():
-                    continue
-                transvection = subobject.eichler_transvection(vector)
+            for parameter in self._pointwise_kernel_parameter_vectors():
+                transvection = self._pointwise_kernel_transvection(parameter)
+                if transvection is None:
+                    raise ArithmeticError(
+                        f"the parameter {parameter} of the radical at {self} is not an "
+                        f"integral transvection: the parameter lattice is exactly the "
+                        f"integrality locus of the Eichler transvection, so a parameter "
+                        f"it contains and the rational transvection at it disagree"
+                    )
                 if transvection == identity:
                     continue
                 family.append(parabolic(transvection))
             return tuple(family)
+
+        @cached_method
+        def _isotropic_bezout_partner(self):
+            r"""Return `w` with `b(e, w) = d`, for `e` the marked isotropic vector of divisibility `d`.
+
+            `e` is primitive, so `b(e, -)` is a nonzero functional, and its
+            image is `d Z` by the definition of the divisibility.  A preimage
+            of `d` is read from one Smith normal form of the single row of
+            pairings: with `u A v = (g, 0, ..., 0)` and `g` the gcd of that
+            row, `A (v (d/g) e_1) = u^{-1} (d, 0, ..., 0) = +- d`.
+            """
+            from sage.matrix.constructor import matrix
+
+            lattice = self.isotropic_embedding().codomain()
+            ring = lattice.base_ring()
+            subobject = self.isotropic_sublattice()
+            marked = subobject.embedded_module_generators()[
+                subobject.module_generating_set()[0]
+            ]
+            labels = tuple(lattice.module_generating_set())
+            divisibility = int(marked.div())
+            pairings = matrix(
+                SageZZ,
+                1,
+                len(labels),
+                tuple(
+                    int(lattice.b(marked, lattice.module_generator(label)))
+                    for label in labels
+                ),
+            )
+            smith, left, right = pairings.smith_form()
+            common = abs(int(smith[0, 0]))
+            if common == 0 or divisibility % common:
+                raise ArithmeticError(
+                    f"the pairings b({marked}, -) have image {common} ZZ, but the "
+                    f"divisibility of {marked} is {divisibility}"
+                )
+            scale = (int(left[0, 0]) * divisibility) // common
+            coordinates = right * matrix(
+                SageZZ, len(labels), 1, [scale] + [0] * (len(labels) - 1)
+            )
+            return lattice.linear_combination(
+                {
+                    label: ring(int(coordinates[position, 0]))
+                    for position, label in enumerate(labels)
+                    if coordinates[position, 0]
+                }
+            )
+
+        @cached_method
+        def pointwise_levi_image_generators(self):
+            r"""Return integral lifts of generators of ``M_I``, by Schreier over its coset graph.
+
+            Membership in `M_I` is decidable -- :meth:`pointwise_levi_lift`
+            answers with an integral lift or with ``None`` -- and `M_I`
+            contains the principal congruence subgroup `\Gamma_{K_I}(d)`, so
+            `O(K_I)/M_I` is finite.  Breadth first from the identity class over
+            the certified generators of `O(K_I)`, a candidate being placed in an
+            existing class exactly when the quotient of the two words lifts,
+            therefore terminates, and the classes found are the cosets.
+
+            Over such a transversal the words `w_{P'}^{-1} t w_P` lie in `M_I`
+            -- each returns from the class of `t w_P` to its representative, so
+            it fixes that class, and it fixes the identity class in particular
+            -- and they generate `M_I`: a word that fixes the identity class
+            can be rewritten through the transversal at every step, which is the
+            coset-rewriting argument and uses nothing beyond the transversal.
+            Each such word is lifted by the same predicate, so the returned
+            tuple is one integral isometry per generator of `M_I`.
+            """
+            quotient = self.quotient_lattice()
+            generators = tuple(quotient.O().group_generators())
+            identity = quotient.O().one()
+
+            def in_the_image(element):
+                return self.pointwise_levi_lift(element) is not None
+
+            def representative_of(element, representatives):
+                for representative in representatives:
+                    if in_the_image(~representative * element):
+                        return representative
+                return None
+
+            representatives = [identity]
+            words = []
+            frontier = [identity]
+            while frontier:
+                current = frontier.pop()
+                for generator in generators:
+                    moved = generator * current
+                    representative = representative_of(moved, representatives)
+                    if representative is None:
+                        representatives.append(moved)
+                        frontier.append(moved)
+                        continue
+                    words.append(~representative * moved)
+            lifts = tuple(self.pointwise_levi_lift(word) for word in words)
+            if any(lift is None for lift in lifts):
+                raise ArithmeticError(
+                    f"a Schreier word of the coset graph of {self} was found in the "
+                    f"Levi image and then had no integral lift: membership in M_I is "
+                    f"decided by that same lift, so the two answers disagree"
+                )
+            return lifts
+
+        @cached_method
+        def _pointwise_kernel_parameter_vectors(self):
+            r"""Return a `ZZ`-basis of the radical's parameter lattice, as vectors of `I^\perp`.
+
+            Write `I = Z e`, `d` for the divisibility of `e` and `J = I^\perp`,
+            and fix a partner `w` with `b(e, w) = d`, so that `L = J + Z w`.
+            An element of `U_I` sends `y in J` to `y + c(y) e` and `w` to
+            `w + z`, and the isometry equations are `d c(y) = -b(y, z)` and
+            `b(z, z) + 2 b(w, z) = 0`.  The Eichler transvection at a rational
+            parameter `x` sends `y` to `y - b(y, x) e` and `w` to
+            `w + d x - (b(w, x) + (d/2) b(x, x)) e`, and substituting it in
+            those equations leaves the second one satisfied identically: with
+            `z = d x - (b(w,x) + (d/2) b(x,x)) e` one gets
+            `b(z,z) + 2b(w,z) = d^2 b(x,x) + 2d b(w,x) - 2d(b(w,x) + (d/2)b(x,x))
+            = 0`.  The map `x |-> E_{e,x}` is therefore onto `U_I`, and its
+            kernel is `{x : b(x, J) = 0, d x in Z e} = (1/d) Z e`.
+
+            What remains is the integrality of that transvection, and it is
+            three conditions on `u = d x`, which lies in `J` exactly when `x`
+            does: `b(u, J) <= d Z`, which is the coefficient of `e` along
+            `J`; `u in L`, which is the coefficient of `x` along `w`; and
+            `b(u, u) + 2 b(w, u) in 2d Z`, which is the coefficient of `e`
+            along `w`.  Write `X` for the vectors satisfying them.
+            `b(u,u) + 2b(w,u)` is additive modulo `2d` on
+            `{u : b(u, J) <= dZ}`: the cross term of two such `u, u'` is
+            `2b(u,u')`, and `u' in J` gives `b(u,u') in d Z`.  Hence `X` is a
+            sublattice, its first two conditions are read off one Smith normal
+            form of the Gram matrix of `J`, and its third is the kernel of the
+            class of `b(u,u) + 2b(w,u)` in `Z/2d`.
+
+            At `d = 1` the three conditions are `u in J`, nothing, and
+            `b(u,u)` even, so `X` is the even part of `J`; the basis returned
+            here is that one in that case, and the family it indexes is the
+            same family, not a second construction.
+            """
+            from sage.matrix.constructor import matrix
+
+            lattice = self.isotropic_embedding().codomain()
+            ring = lattice.base_ring()
+            subobject = self.isotropic_sublattice()
+            marked = subobject.embedded_module_generators()[
+                subobject.module_generating_set()[0]
+            ]
+            divisibility = int(marked.div())
+            perpendicular = self.orthogonal_complement()
+            inclusion = perpendicular.inclusion()
+            labels = tuple(perpendicular.module_generating_set())
+            basis = tuple(
+                inclusion(perpendicular.module_generator(label)) for label in labels
+            )
+            gram = matrix(
+                SageZZ,
+                [[int(lattice.b(left, right)) for right in basis] for left in basis],
+            )
+            smith, _left, right = gram.smith_form()
+            columns = []
+            for index in range(smith.nrows()):
+                entry = abs(int(smith[index, index]))
+                step = 1 if entry == 0 else int(divisibility // gcd(entry, divisibility))
+                columns.append([int(value) * step for value in right.column(index)])
+
+            def combination(row, vectors):
+                return sum(
+                    (
+                        lattice.scalar_multiple(ring(coefficient), vector)
+                        for coefficient, vector in zip(row, vectors, strict=True)
+                        if coefficient
+                    ),
+                    lattice.zero(),
+                )
+
+            parameters = [combination(column, basis) for column in columns]
+            partner = self._isotropic_bezout_partner()
+            classes = [
+                int(lattice.q(vector)) + 2 * int(lattice.b(partner, vector))
+                for vector in parameters
+            ]
+            modulus = 2 * divisibility
+            class_row = matrix(SageZZ, 1, len(classes), classes)
+            class_smith, _class_left, class_right = class_row.smith_form()
+            common = abs(int(class_smith[0, 0]))
+            if common == 0:
+                return tuple(parameters)
+            step = int(modulus // gcd(common, modulus))
+            kernel_rows = [
+                [int(value) * step for value in class_right.column(0)]
+            ] + [
+                [int(value) for value in class_right.column(index)]
+                for index in range(1, len(classes))
+            ]
+            return tuple(combination(row, parameters) for row in kernel_rows)
+
+        def _pointwise_kernel_transvection(self, parameter):
+            r"""Return `E_{e, u/d}` as an isometry of `L`, or ``None`` if it is not one.
+
+            ``parameter`` is a vector `u` of
+            :meth:`_pointwise_kernel_parameter_vectors`; the transvection is
+            built at the rational parameter `u/d` in the rationalized lattice
+            and restricted to `L`.  The restriction exists exactly on the
+            parameter lattice -- the three conditions that define it are the
+            coefficients of `e`, of `x` and of `e` in the transvection's
+            update -- so a ``None`` here is a parameter outside it, and never
+            a rounded isometry.
+            """
+            from sage_extensions.categories.modules.pure.modules import (
+                ModulesOverIntegralDomains,
+            )
+
+            lattice = self.isotropic_embedding().codomain()
+            ring = lattice.base_ring()
+            subobject = self.isotropic_sublattice()
+            marked = subobject.embedded_module_generators()[
+                subobject.module_generating_set()[0]
+            ]
+            divisibility = int(marked.div())
+            fraction_map = ring.fraction_field_map()
+            rational = lattice.base_change(fraction_map)
+            rationalize = ModulesOverIntegralDomains(ring)(lattice).generic_fibre_map()
+            rational_marked = rationalize(marked).underlying_element()
+            rational_parameter = rational.scalar_multiple(
+                rational.base_ring().one() / rational.base_ring()(divisibility),
+                rationalize(parameter).underlying_element(),
+            )
+            extension = rational.eichler_transvection(
+                rational_marked, rational_parameter
+            )
+            return extension.integral_restriction(lattice, lattice)
+
+
+        @cached_method
+        def _rational_pointwise_levi_lift(self, isometry):
+            r"""Return a rational lift of ``isometry`` fixing the marked vector, with its denominator.
+
+            The marked vector is fixed and the lifts of `K_I`'s frame are sent
+            to lifts of their images; the extension to `L \otimes QQ` is then
+            forced, and it is
+            :func:`...isotropic_parabolics._extend_isotropic_basis_isometry`'s
+            Witt extension.  The second entry is the positive generator of the
+            denominator ideal of that extension, so the correction search of
+            :meth:`_corrected_pointwise_levi_lift` runs inside
+            `(1/(d D)) J`, `d` the marked vector's divisibility and `D` this
+            denominator.
+            """
+            from sage_extensions.categories.isotropic_parabolics import (
+                _extend_isotropic_basis_isometry,
+            )
+
+            lattice = self.isotropic_embedding().codomain()
+            quotient = self.quotient_lattice()
+            perpendicular = self.orthogonal_complement().inclusion()
+            frame = self.coordinate_frame()
+            labels = tuple(quotient.module_generating_set())
+            lifts = {label: perpendicular(frame(label)) for label in labels}
+            line = self.isotropic_sublattice()
+            vector = self.isotropic_embedding()(
+                line.module_generator(line.module_generating_set()[0])
+            )
+            basis = (vector, *(lifts[label] for label in labels))
+
+            def lift(element):
+                coordinates = element.to_vector()
+                return sum(
+                    (
+                        lattice.scalar_multiple(coordinates(label), lifts[label])
+                        for label in labels
+                        if coordinates(label)
+                    ),
+                    lattice.zero(),
+                )
+
+            images = (
+                vector,
+                *(
+                    lift(isometry(quotient.module_generator(label)))
+                    for label in labels
+                ),
+            )
+            return _extend_isotropic_basis_isometry(self, self, basis, images)
+
+        def _corrected_pointwise_levi_lift(self, isometry):
+            r"""Return an integral lift of ``isometry``, or ``None`` when its fibre has none.
+
+            Integrality of one rational lift is constant on the cosets of the
+            radical's parameter lattice `X`: the composition law
+            `E_{v,x} E_{v,y} = E_{v,x+y}` (Gritsenko--Hulek--Sankaran,
+            arXiv:0810.1614, section 3.1, equation (5), printed p. 9) makes
+            `g~ E_{v,x_0 + u} = (g~ E_{v,x_0}) E_{v,u}` integral for `u` in
+            `X`, whose transvections are integral by equation (4), printed
+            p. 8, and conversely `E_{v,x_1} E_{v,x_2}^{-1} = E_{v,x_1-x_2}`
+            integral forces `x_1 - x_2` into `X`.  So the admissible parameters
+            are empty or one coset, and it is enough to try one representative
+            of every class of `(1/N) J` modulo `X`, `N` the product of the
+            divisibility and the rational lift's denominator.  Each class is
+            decided by whether the corrected rational isometry carries the
+            framing of `L` into `L`, and that matrix is the rank-two update
+            `g~ E_{v,x}(z) = g~(z) - b(x,z) g~(v) + b(v,z) g~(x)
+            - (q(x)/2) b(v,z) g~(v)` of the lift's own: the lift is read once
+            on the framing and every representative is decided in coordinates.
+            An integral matrix of a rational isometry preserves `L` in both
+            directions, because its determinant is a unit -- the discriminant
+            is preserved -- so one side suffices.  No parity enters, unlike
+            the marked-line torsor, whose cosets are those of the transvection
+            kernel and whose argument needs an even lattice.
+            """
+            from sage.matrix.constructor import matrix
+            from sage.rings.rational_field import QQ as SageQQ
+            from sage_extensions.categories.modules.pure.modules import (
+                ModulesOverIntegralDomains,
+            )
+
+            lattice = self.isotropic_embedding().codomain()
+            ring = lattice.base_ring()
+            line = self.isotropic_sublattice()
+            marked = line.embedded_module_generators()[
+                line.module_generating_set()[0]
+            ]
+            divisibility = int(marked.div())
+            fraction_map = ring.fraction_field_map()
+            rational = lattice.base_change(fraction_map)
+            rationalize = ModulesOverIntegralDomains(ring)(lattice).generic_fibre_map()
+            extension, denominator = self._rational_pointwise_levi_lift(isometry)
+            scale = divisibility * int(denominator)
+
+            labels = tuple(lattice.module_generating_set())
+            perpendicular = self.orthogonal_complement()
+            jlabels = tuple(perpendicular.module_generating_set())
+            jbasis = tuple(
+                perpendicular.inclusion()(perpendicular.module_generator(label))
+                for label in jlabels
+            )
+            width = len(labels)
+
+            def coordinates_of(element):
+                values = element.to_vector()
+                return [int(values(label)) for label in labels]
+
+            jrows = matrix(
+                SageQQ, [coordinates_of(vector) for vector in jbasis]
+            )
+            gram = jrows * jrows.transpose()
+            inverse = gram.inverse()
+
+            def on_the_perpendicular(element):
+                row = matrix(SageQQ, 1, width, coordinates_of(element))
+                return row * jrows.transpose() * inverse
+
+            parameters = matrix(
+                SageZZ,
+                [
+                    [int(value) * scale for value in on_the_perpendicular(parameter)[0]]
+                    for parameter in self._pointwise_kernel_parameter_vectors()
+                ],
+            )
+            diagonal = parameters.hermite_form()
+            representative_counts = [
+                int(diagonal[index, index]) for index in range(diagonal.nrows())
+            ]
+            for step, count in enumerate(representative_counts):
+                if count <= 0:
+                    raise ArithmeticError(
+                        f"the parameter lattice of the radical at {self} is not full rank "
+                        f"in the perpendicular: its Hermite form has "
+                        f"{count} on the diagonal at position {step}"
+                    )
+            form = matrix(
+                SageZZ,
+                width,
+                width,
+                [
+                    [
+                        int(
+                            lattice.b(
+                                lattice.module_generator(left),
+                                lattice.module_generator(right),
+                            )
+                        )
+                        for right in labels
+                    ]
+                    for left in labels
+                ],
+            )
+            rational_labels = tuple(rational.module_generating_set())
+            if len(rational_labels) != width:
+                raise ArithmeticError(
+                    f"the rational framing of {lattice} has "
+                    f"{len(rational_labels)} labels and the integral one has {width}"
+                )
+
+            def as_rational(entry):
+                numerator = getattr(entry, "numerator", entry)
+                numerator = numerator() if callable(numerator) else numerator
+                denominator = getattr(entry, "denominator", 1)
+                denominator = denominator() if callable(denominator) else denominator
+                return SageQQ(int(numerator)) / SageQQ(int(denominator))
+
+            def column_of(element):
+                values = extension(rationalize(element).underlying_element()).to_vector()
+                return matrix(
+                    SageQQ,
+                    width,
+                    1,
+                    [as_rational(values(label)) for label in rational_labels],
+                )
+
+            zero_column = matrix(SageQQ, width, 1, [SageQQ(0)] * width)
+            marked_column = matrix(
+                SageQQ, width, 1, [SageQQ(value) for value in coordinates_of(marked)]
+            )
+            if column_of(marked) != marked_column:
+                raise ArithmeticError(
+                    f"the rational pointwise lift of {isometry} does not fix the "
+                    f"marked vector {marked}, so the correction below would decide "
+                    f"another fibre"
+                )
+            basis_columns = [
+                matrix(
+                    SageQQ,
+                    width,
+                    1,
+                    [SageQQ(value) for value in coordinates_of(vector)],
+                )
+                for vector in jbasis
+            ]
+            basis_images = [column_of(vector) for vector in jbasis]
+            generator_images = [
+                column_of(lattice.module_generator(label)) for label in labels
+            ]
+            pairing_with_marked = form * marked_column
+
+            for representative in _representatives_of_the_box(representative_counts):
+                coefficients = [int(value) for value in representative]
+                parameter = sum(
+                    (
+                        SageQQ(value) * column
+                        for value, column in zip(coefficients, basis_columns, strict=True)
+                        if value
+                    ),
+                    zero_column,
+                ) / SageQQ(scale)
+                image_of_parameter = sum(
+                    (
+                        SageQQ(value) * column
+                        for value, column in zip(coefficients, basis_images, strict=True)
+                        if value
+                    ),
+                    zero_column,
+                ) / SageQQ(scale)
+                half_norm = (
+                    parameter.transpose() * form * parameter
+                )[0, 0] / SageQQ(2)
+                images = []
+                for column in generator_images:
+                    image = (
+                        column
+                        - (parameter.transpose() * form * column)[0, 0]
+                        * marked_column
+                        + (pairing_with_marked.transpose() * column)[0, 0]
+                        * (image_of_parameter - half_norm * marked_column)
+                    )
+                    entries = image.list()
+                    if any(not entry.is_integer() for entry in entries):
+                        break
+                    images.append([int(entry) for entry in entries])
+                else:
+                    columns = matrix(
+                        SageZZ,
+                        width,
+                        width,
+                        lambda row, position: images[position][row],
+                    )
+                    if columns.transpose() * form * columns != form:
+                        raise ArithmeticError(
+                            f"the corrected lift of {isometry} at the parameter "
+                            f"{coefficients} is integral but does not preserve the "
+                            f"form of {lattice}"
+                        )
+                    return lattice.Aut()._isometry_from_column_matrix(columns)
+            return None
 
         @cached_method
         def _pointwise_levi_integral_lift_or_none(self, isometry):
@@ -12905,8 +14203,12 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             * rank zero: \(I=0\), so \(K_I=L\), \(P_I^1=O(L)\), and the class
               isometry is carried across the identification of the two by
               :meth:`...PrimitiveIsotropicSubobjects.pointwise_quotient_lift`;
-            * rank one: \(g\) fixes the single generator \(e\), so the fibre
-              is the marked-line lift torsor \(F^+(\gamma)\) of
+            * rank one: \(g\) fixes the single generator \(e\).  When `L`
+              splits along the chosen lifts as `M + K'` with `M` unimodular,
+              \(\mathrm{id}_M+\sigma\) is an integral lift for every
+              \(\sigma\in O(K_I)\), which is
+              :meth:`_split_pointwise_levi_lift`; otherwise the fibre is the
+              marked-line lift torsor \(F^+(\gamma)\) of
               :meth:`_levi_fibres`, and
               :meth:`...IsotropicReductionLiftTorsors.integral_base_point_or_none`
               decides emptiness from the finite integral residue locus rather
@@ -12924,10 +14226,35 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             subobject = self.isotropic_sublattice()
             rank = int(subobject.module_rank())
             if rank == 1:
+                split_lift = self._split_pointwise_levi_lift(isometry)
+                if split_lift is not None:
+                    return split_lift
+                corrected = self._corrected_pointwise_levi_lift(isometry)
+                if corrected is not None:
+                    return corrected
                 fixing, _reversing = self._levi_fibres(isometry)
                 point = fixing.integral_base_point_or_none()
                 return None if point is None else lattice.integral_isometry(point)
             return subobject.pointwise_quotient_lift(isometry)
+
+        def _split_pointwise_levi_lift(self, isometry):
+            r"""Return ``id_M + sigma`` when `L` splits along the lifts, else ``None``.
+
+            The splitting is :meth:`_reduction_lift_splitting`'s: when `L`
+            is `M + K'` with `M` unimodular, every isometry of `K_I` extends
+            to `L` fixing `M` pointwise, and `M` contains the marked line, so
+            the extension fixes the line as well.  The image of the pointwise
+            Levi action is then all of `O(K_I)`, and this section answers
+            every element of it without a residue orbit over
+            `2 d^2 |disc(K_I)|^2 [L : i^*(L)]` residue classes.
+
+            ``None`` says the lattice does not split along these lifts, and
+            the caller keeps the marked-line torsor, which decides the same
+            question from the finite integral residue locus.
+            """
+            if self._reduction_lift_splitting() is None:
+                return None
+            return self.lift_isometry(isometry)
 
         def _pointwise_levi_section(self, isometry):
             r"""An element of the pointwise parabolic realizing an isometry in its image."""
@@ -12961,6 +14288,45 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             r"""Return the joint kernel on I and I-perp/I, with its integral generators."""
             return self.pointwise_levi_action(subgroup=subgroup).kernel()
 
+        @cached_method
+        def _reduction_lift_splitting(self):
+            r"""Return the splitting \\(L=M\\perp K'\\) along the chosen lifts, or ``None``.
+
+            The chosen lifts of the generators of \\(K_I\\) span
+            \\(K'\\subseteq I^\\perp\\), a copy of \\(K_I\\), and
+            \\(M=K'^\\perp\\) contains \\(I\\) because the lifts lie in
+            \\(I^\\perp\\).  The pair is a splitting of `L` exactly when `K'`
+            is primitive and `M` is unimodular, and only then is
+            \\(g=\\mathrm{id}_M\\perp\\sigma\\) an integral isometry for every
+            \\(\\sigma\\in O(K_I)\\).  The returned quadruple is
+            ``(embedded_lifts, complement, complement_inclusion,
+            unimodular_summand)``; ``None`` says this lattice does not split
+            along these lifts, which is a property of the lattice and the
+            lifts and not of any one isometry.
+            """
+            lattice = self.isotropic_embedding().codomain()
+            perpendicular_inclusion = self.orthogonal_complement().inclusion()
+            lifts = self.reduction_lifts()
+            labels = self.module_generating_set()
+            embedded_lifts = finite_indexed_family(
+                labels,
+                lambda label: perpendicular_inclusion(lifts(label)),
+                name="Embedded isotropic-reduction lifts",
+            )
+            complement = lattice.subobject_on(embedded_lifts)
+            unimodular_summand = complement.orthogonal_complement()
+            if (
+                complement.is_primitive() is not True
+                or unimodular_summand.is_unimodular() is not True
+            ):
+                return None
+            return (
+                embedded_lifts,
+                complement,
+                complement.inclusion(),
+                unimodular_summand,
+            )
+
         def lift_isometry(self, isometry):
             r"""Return \(g\in P_I\) with \(\bar g=\) ``isometry``, when \(L\) splits along the lifts.
 
@@ -12974,27 +14340,25 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             Unimodularity of \(M\) is what makes the splitting computable:
             the correlation \(M\to M^\vee\) is then an isomorphism, and the
             \(M\)-component of \(x\in L\) is the correlation's inverse
-            applied to \(b(x,-)|_M\).
+            applied to \(b(x,-)|_M\).  The splitting itself is
+            :meth:`_reduction_lift_splitting`'s, so a caller that must
+            answer ``None`` instead of refusing reads it there.
             """
             automorphisms = self.Aut()
             assert isometry.parent() is automorphisms, (
                 f"cannot lift {isometry!r} to P_I: it lies in {isometry.parent()!r}, not in O(K_I) for K_I = {self!r}"
             )
             lattice = self.isotropic_embedding().codomain()
-            perpendicular_inclusion = self.orthogonal_complement().inclusion()
-            lifts = self.reduction_lifts()
-            labels = self.module_generating_set()
-            embedded_lifts = finite_indexed_family(
-                labels,
-                lambda label: perpendicular_inclusion(lifts(label)),
-                name="Embedded isotropic-reduction lifts",
-            )
-            complement = lattice.subobject_on(embedded_lifts)
-            unimodular_summand = complement.orthogonal_complement()
-            assert complement.is_primitive() and unimodular_summand.is_unimodular(), (
+            splitting = self._reduction_lift_splitting()
+            assert splitting is not None, (
                 f"cannot lift {isometry!r} from O(K_I) to P_I by id_M + sigma for K_I = {self!r}: the lifts of K_I span a sublattice K' of {lattice!r} that is not primitive or whose orthogonal complement M is not unimodular, so {lattice!r} does not split as M + K'"
             )
-            complement_inclusion = complement.inclusion()
+            (
+                embedded_lifts,
+                complement,
+                complement_inclusion,
+                unimodular_summand,
+            ) = splitting
             summand_inclusion = unimodular_summand.inclusion()
             into_complement = self.module_category().Mor(self, complement)(
                 lambda label: complement_inclusion.lift(embedded_lifts(label))

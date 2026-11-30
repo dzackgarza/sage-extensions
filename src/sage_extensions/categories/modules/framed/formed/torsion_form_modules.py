@@ -2654,17 +2654,33 @@ class TorsionFormOrthogonalGroup(CategoricalMor):
             self._point_elements, points, inverse=self._point_of_elements
         )
 
-    def orbit(self, subgroup):
-        r"""Return the orbit of the submodule ``subgroup`` under ``O(q)``, as submodules.
+    def orbit(self, point):
+        r"""Return the orbit of a submodule, or of an element, of the form under ``O(q)``.
 
-        The image of :meth:`orbit_points` under the submodule map, so the cardinality
-        is the orbit's and one submodule is built per orbit point only when it is
-        read.  The submodules are the form's, from its registry keyed by element set,
-        and the map is injective on the orbit because a submodule is its element set.
+        Two sorts are acted on, and the argument's own sort decides which action is
+        read: a submodule of the form is a point of the subobject action and an
+        element of the form is a point of the element action, so one name serves
+        both and neither spelling is taken from the other.  Anything that is
+        neither sort is refused rather than guessed at.
+
+        For a submodule the orbit is the image of :meth:`orbit_points` under the
+        submodule map, so the cardinality is the orbit's and one submodule is built
+        per orbit point only when it is read; the submodules are the form's, from
+        its registry keyed by element set, and the map is injective on the orbit
+        because a submodule is its element set.  For an element it is
+        :meth:`orbit_of_element`'s orbit through the element action.
         """
-        points = self.subobject_orbit_action(subgroup).point_set()
-        return Sets().image_set(
-            self._subobject_of_point, points, inverse=self._element_point
+        form = self.domain()
+        if point in ModuleSubobjects(form.base_ring()):
+            points = self.subobject_orbit_action(point).point_set()
+            return Sets().image_set(
+                self._subobject_of_point, points, inverse=self._element_point
+            )
+        if point in form:
+            return self.orbit_of_element(point)
+        raise TypeError(
+            f"the orbit under {self} is of a submodule of {form} or of an element of it, "
+            f"but {point!r} is neither"
         )
 
     def _engine_transversals(self, free, orbit, section, engine_letters, engine):
@@ -2806,6 +2822,62 @@ class TorsionFormOrthogonalGroup(CategoricalMor):
                 self._from_engine(engine(generator))
                 for generator in libgap.GeneratorsOfGroup(equation)
             )
+        )
+
+    @cached_method
+    def class_orbits(self):
+        r"""Return this group's orbits on the classes of its form, as tuples of indices.
+
+        The classes are taken in the order :meth:`...elements` gives them, and an
+        orbit is a tuple of positions in that order, so a caller reads a class of
+        an orbit back without inverting any conversion: ``form.elements()[position]``
+        is the class itself.
+
+        **The computation.**  The engine holding ``O(q)`` is an automorphism group
+        of the abelian group ``A``, and the orbits of a finite group on a set it
+        acts on are the maintained computation (GAP's ``Orbits`` with the group's
+        own action, the orbit walk of Holt, Eick and O'Brien, *Handbook of
+        Computational Group Theory*, Chapman & Hall/CRC, 2005, Section 4.1,
+        p. 79).  Each class crosses into that action by
+        :meth:`_engine_abelian_element` and the orbits come back as engine
+        elements; the positions are read off a table of those same elements, one
+        entry per class, so no engine element has to be converted back into an
+        owned one.
+
+        The orbits are ordered by size, largest first, and their sizes sum to
+        ``|A|`` because the action is on the whole class set.
+        """
+        from sage.libs.gap.libgap import libgap
+
+        form = self.domain()
+        classes = tuple(form.elements())
+        engine = self._engine_group()
+        engine_classes = [self._engine_abelian_element(element) for element in classes]
+        position = {repr(element): index for index, element in enumerate(engine_classes)}
+        decomposition = libgap.Orbits(engine.gap(), engine_classes)
+        orbits = tuple(
+            tuple(position[repr(element)] for element in libgap.AsList(orbit))
+            for orbit in libgap.AsList(decomposition)
+        )
+        return tuple(sorted(orbits, key=lambda orbit: (-len(orbit), orbit)))
+
+    def class_orbit_sizes(self):
+        r"""Return the sizes of :meth:`class_orbits`, largest first."""
+        return tuple(len(orbit) for orbit in self.class_orbits())
+
+    def isotropic_class_orbits(self):
+        r"""Return the orbits of :meth:`class_orbits` all of whose classes are isotropic.
+
+        ``O(q)`` preserves the quadratic form, so an orbit is isotropic exactly
+        when one of its classes is: one ``q`` evaluation per orbit decides it,
+        which is why this is not an enumeration of the form.
+        """
+        form = self.domain()
+        classes = tuple(form.elements())
+        return tuple(
+            orbit
+            for orbit in self.class_orbits()
+            if form.q(classes[orbit[0]]) == form.q(form.zero())
         )
 
     def _repr_(self):
@@ -3167,7 +3239,14 @@ def _engine_two_primary_odd_orthogonal_generators(part, gens):
         # zero, so the only `q`-preserving linear map is the identity.
         return [], SageZZ.one()
     kernel = delta.right_kernel().basis_matrix()
-    assert kernel.nrows() == n - 1 and c * kernel.transpose() == 0, (
+    # The complement of the half-integral direction is its orthogonal
+    # complement, and that is stated with the polar form: `c` was solved out of
+    # `c B = delta`, so `B(c, w) = delta(w)`, which vanishes on the kernel by
+    # definition.  The plain dot product with `c` is a different functional --
+    # it vanishes on the kernel only when `c` is `delta` itself -- so it is not
+    # the pairing this split is stated in.  That the two factors span `A` is
+    # checked where the frame is built below.
+    assert kernel.nrows() == n - 1 and (c * bilinear) * kernel.transpose() == 0, (
         "the complement of the half-integral direction must be its orthogonal complement"
     )
     basis = []

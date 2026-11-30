@@ -1,6 +1,7 @@
 """Subgroups specified by a membership predicate rather than generators."""
 
 from sage.misc.cachefunc import cached_method
+from sage.structure.element import parent as element_parent
 
 from sage_extensions.categories.abstract_categories.cat import Cat
 from sage_extensions.categories.abstract_categories.objects import (
@@ -34,7 +35,9 @@ def _retains_group_resolution(group) -> bool:
     return group.has_selected_resolution(OwnedGroups())
 
 
-def _fix_selected_generating_morphism(subgroup, generating_morphism, *, replace=False) -> None:
+def _fix_selected_generating_morphism(
+    subgroup, generating_morphism, *, replace=False
+) -> None:
     r"""Retain ``E ->> H`` from a free group as ``H``'s selected resolution, realized at first read.
 
     ``generating_morphism`` computes, from the constructed subgroup, a group
@@ -75,7 +78,10 @@ def _preimage_coset_space(subgroup, morphism, target, generators):
     from sage_extensions.categories.group.g_sets import FiniteGSets
 
     return FiniteGSets(subgroup.supergroup()).preimage_coset_space(
-        subgroup, morphism, target, _free_cover(subgroup.supergroup(), generators),
+        subgroup,
+        morphism,
+        target,
+        _free_cover(subgroup.supergroup(), generators),
     )
 
 
@@ -136,15 +142,20 @@ def _predicate_subgroup_category(category):
     in Ab, whereas the equalizer of arbitrary group maps need not.
     """
     group = category.base()
-    return Cat().meet((
-        category,
-        *_finite_if_bounded_by(group),
-        *((OwnedGroups().Commutative(),) if group in OwnedGroups().Commutative() else ()),
-    ))
+    return Cat().meet(
+        (
+            category,
+            *_finite_if_bounded_by(group),
+            *(
+                (OwnedGroups().Commutative(),)
+                if group in OwnedGroups().Commutative()
+                else ()
+            ),
+        )
+    )
 
 
 class PredicateSubgroups(OwnedParameterizedCategory):
-
     @staticmethod
     def __classcall__(cls, supergroup):
         return OwnedParameterizedCategory.__classcall__(cls, _owned_group(supergroup))
@@ -220,13 +231,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
         ) -> None:
             self._predicate = predicate
             self._admitted_members = {}
-            # The clause that cuts this subgroup out, declared and set at the
-            # level that introduces it: it is what the rendering prints beside
-            # the ambient group and what a record names, and it is not the
-            # realization's ``_description``, which says what a whole group
-            # prints.  It is the constructing owner's own words for the
-            # condition, as a function of nothing, asked where it is read and
-            # never here.
+
             assert callable(description), (
                 f"the condition cutting a subgroup of {supergroup} out is stated as a "
                 f"function of nothing, but {description!r} is not callable"
@@ -241,14 +246,16 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             self._specified_cardinality_decision = cardinality_decision
             self._specified_enumeration = enumeration
             super().__init__(supergroup=supergroup, **rest)
-            # A generating morphism E -> G supplied by the constructing owner,
-            # with image this subgroup, is a selected datum; its corestriction
-            # to this subgroup is realized at the first read.  A bare
-            # predicate supplies none.
+
+
+
+
             if generating_morphism is not None:
                 _fix_selected_generating_morphism(
                     self,
-                    lambda subgroup: generating_morphism._corestrict_to_subgroup(subgroup),
+                    lambda subgroup: generating_morphism._corestrict_to_subgroup(
+                        subgroup
+                    ),
                 )
 
         def defining_predicate(self):
@@ -260,9 +267,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
         predicate = defining_predicate
 
-        # The subgroup is the same predicate subset of its ambient group.
-        # Reuse the set owner's membership, admission and enumeration rules;
-        # group closure is a premise of this subgroup construction.
+
+
+
         __contains__ = _ConditionSetEngine.__contains__
         is_parent_of = __contains__
         _points_satisfying = _ConditionSetEngine._points_satisfying
@@ -292,7 +299,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
         def _element_constructor_(self, datum):
             r"""Read ambient group literals, then use the set owner's predicate admission."""
-            return _ConditionSetEngine._element_constructor_(self, self.supergroup()(datum))
+            return _ConditionSetEngine._element_constructor_(
+                self, self.supergroup()(datum)
+            )
 
         def finite_index_schreier_generators(self, *, index_bound, generators=None):
             r"""Generate a finite-index predicate subgroup by coset traversal.
@@ -330,7 +339,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             """
             ambient = self.supergroup()
             if generators is None:
-                assert ambient.has_selected_group_resolution() and ambient.has_selected_finite_group_generating_set(), (
+                assert (
+                    ambient.has_selected_group_resolution()
+                    and ambient.has_selected_finite_group_generating_set()
+                ), (
                     f"cannot compute finite Schreier generators of {self}: {ambient} has no "
                     "selected finite generating set; pass a finite generating family"
                 )
@@ -357,12 +369,18 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         if representative_of(candidate) is None:
                             representatives.append(candidate)
                             if len(representatives) > bound:
-                                raise ValueError("the subgroup index exceeds the supplied bound")
+                                raise ValueError(
+                                    "the subgroup index exceeds the supplied bound"
+                                )
             from sage_extensions.categories.sets.finite_families import finite_family
 
             return finite_family(
                 (
-                    self((~representative_of(generator * representative)) * generator * representative)
+                    self(
+                        (~representative_of(generator * representative))
+                        * generator
+                        * representative
+                    )
                     for representative in representatives
                     for generator in generators
                 ),
@@ -381,10 +399,20 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             from sage_extensions.categories.sets.indexed_families import IndexedFamily
             from sage_extensions.categories.sets.set_categories import FiniteSets, Sets
 
-            if not isinstance(words, IndexedFamily) or words.index_set() not in FiniteSets():
-                raise TypeError("Schreier augmentation requires an owned finite generator family")
-            if not all(self.is_parent_of(words.value(label)) is True for label in words.index_set()):
-                raise ValueError("Schreier augmentation generators must be admitted in the actual subgroup")
+            if (
+                not isinstance(words, IndexedFamily)
+                or words.index_set() not in FiniteSets()
+            ):
+                raise TypeError(
+                    "Schreier augmentation requires an owned finite generator family"
+                )
+            if not all(
+                self.is_parent_of(words.value(label)) is True
+                for label in words.index_set()
+            ):
+                raise ValueError(
+                    "Schreier augmentation generators must be admitted in the actual subgroup"
+                )
             free = OwnedGroups.Free(index_set=words.index_set())
             ambient_map = free.Mor(self.supergroup())(
                 Sets().Mor(words.index_set(), self.supergroup())(
@@ -393,7 +421,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             )
             return ambient_map.factor_through(self.inclusion())
 
-        def finite_index_schreier_generating_morphism(self, *, index_bound, generators=None):
+        def finite_index_schreier_generating_morphism(
+            self, *, index_bound, generators=None
+        ):
             r"""The free generating epimorphism onto a bounded finite-index subgroup."""
             words = self.finite_index_schreier_generators(
                 index_bound=index_bound, generators=generators
@@ -475,11 +505,17 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             A bare predicate instead supplies only its members, enumerated
             by the existing finite-supergroup rule.
             """
-            generators = tuple(self.group_generators()) if _retains_group_resolution(self) else self
+            generators = (
+                tuple(self.group_generators())
+                if _retains_group_resolution(self)
+                else self
+            )
             return self.supergroup()._engine_subgroup_from_generators(generators)
 
         def _to_engine(self, element):
-            assert element in self, f"{element} is not an element of the subgroup {self}"
+            assert element in self, (
+                f"{element} is not an element of the subgroup {self}"
+            )
             return self.supergroup()._to_subgroup_engine(element, self._engine_group())
 
         def _from_engine(self, engine_element):
@@ -497,7 +533,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             pointwise stabilization; intersection retains the subgroup's
             finite character and generating morphisms.
             """
-            return self.intersection(self.supergroup().stabilizer(target, action=action))
+            return self.intersection(
+                self.supergroup().stabilizer(target, action=action)
+            )
 
         def intersection(self, other):
             r"""Intersect subgroups through their common owning construction."""
@@ -581,7 +619,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             )
             quotient = self.finite_character_quotient()
             return _preimage_coset_space(
-                self, quotient.character_representation(), quotient._character_target(), generators,
+                self,
+                quotient.character_representation(),
+                quotient._character_target(),
+                generators,
             )
 
         def vector_orbit_representatives(self, square):
@@ -601,9 +642,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
         def isotropic_orbit_representatives(self, rank, *, flag=False):
             r"""Return subgroup null orbits; ``flag=True`` accepts a ``FlagType`` or complete-flag rank."""
-            return _subgroup_isotropic_orbit_representatives(
-                self, rank, flag=flag
-            )
+            return _subgroup_isotropic_orbit_representatives(self, rank, flag=flag)
 
         def isotropic_vector_reduction_image(self, representative):
             r"""Return the group that ``Stab_Gamma(v)`` induces on ``v^perp/<v>``.
@@ -642,7 +681,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
             return IsotropicVectorReductionImage(self, representative)
 
-        def isotropic_plane_orbits(self, representatives=None, *, stabilizer_generators=None):
+        def isotropic_plane_orbits(
+            self, representatives=None, *, stabilizer_generators=None
+        ):
             r"""Return this subgroup's orbits of primitive isotropic planes, one per divided-class point.
 
             The planes of an indefinite lattice are classified inside each
@@ -751,22 +792,26 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
         def isotropic_orbit_iterator(self, rank, *, height_bound=None):
             r"""Yield the first primitive isotropic subobject of each orbit of this subgroup."""
-            from sage_extensions.categories.isotropic_orbits import _isotropic_orbit_iterator
+            from sage_extensions.categories.isotropic_orbits import (
+                _isotropic_orbit_iterator,
+            )
 
-            return _isotropic_orbit_iterator(self, self.supergroup().domain(), rank, height_bound)
+            return _isotropic_orbit_iterator(
+                self, self.supergroup().domain(), rank, height_bound
+            )
 
         def isotropic_are_equivalent(self, left, right, *, flag=False) -> bool:
 
-            return self.isotropic_equivalence_witness(left, right, flag=flag) is not None
+            return (
+                self.isotropic_equivalence_witness(left, right, flag=flag) is not None
+            )
 
         def isotropic_equivalence_witness(self, left, right, *, flag=False):
             from sage_extensions.categories.orthogonal_quotients import (
                 _subgroup_isotropic_equivalence_witness,
             )
 
-            return _subgroup_isotropic_equivalence_witness(
-                self, left, right, flag=flag
-            )
+            return _subgroup_isotropic_equivalence_witness(self, left, right, flag=flag)
 
         @cached_method
         def cusps(self, rank=1):
@@ -896,9 +941,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
             lattice = self.supergroup().domain()
             line_cusps = self.cusps(1)
-            # Drive the plane split and incidence walk together: exhausting
-            # cusps(2) first retains every plane lift before the first edge is
-            # read, although the walk needs each lift only at its own plane.
+
+
+
             plane_cusps = []
 
             def matching_cusps(term, cusps):
@@ -911,31 +956,31 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         matches.append((cusp, witness))
                 return matches
 
-            # A cusp and the plane it is the orbit of are one span: the cusp
-            # rows are built from the orbit rows, so a term whose span is a
-            # cusp representative's is that cusp's, carried there by the
-            # identity -- an isometry of the lattice, hence an element of this
-            # subgroup.  Reading the vertex off the span is exact and costs one
-            # key; asking the cusp row instead costs one witness question per
-            # cusp, and a kernel row has 189720 plane cusps at every one of its
-            # 189720 planes.  A term that is no representative -- the flag
-            # route's planes are not transported from a retained one -- keeps
-            # the witness search, which is the only statement available there.
+
+
+
+
+
+
+
+
+
+
             plane_cusp_by_span = {}
             line_cusp_by_span = {cusp.span(): cusp for cusp in line_cusps}
             identity = self.supergroup().one()
 
-            # A line of a plane is no representative of the line row, so its
-            # span identifies no cusp and the witness search is what remains --
-            # one question per line cusp, at every line of every plane.  What
-            # does identify it is the finite image: the divided class pair
-            # ``{c, -c}`` of a line is carried by a subgroup element onto the
-            # pair of the image line, so the ``rho(Gamma)``-orbit of that pair
-            # is an invariant of the line orbits of this row (D. Dutour
-            # Sikirić and K. Hulek, arXiv:2302.01679v2, Lemma 3.6, printed
-            # p. 22, which is the reduction the row itself was split by).  The
-            # row is indexed by it once; a line's own key then names the cusps
-            # that can contain it, and the witness is asked only of those.
+
+
+
+
+
+
+
+
+
+
+
             quotient = self.finite_character_quotient()
             line_cusps_by_key = None
             if quotient._has_discriminant:
@@ -952,19 +997,19 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     bucket = line_cusps_by_key.get(
                         _isotropic_line_image_key(quotient, term)
                     )
-                    # A key no cusp carries is a line of no cusp of this row:
-                    # the key is the invariant, so the empty answer is exact.
+
+
                     if not bucket:
                         return []
                     if len(bucket) == 1:
-                        # One cusp carries the key, and the key is an invariant
-                        # of the row's orbits, so the vertex is decided: the
-                        # question that remains is the certificate's
-                        # transporter.  Where the row's own words already
-                        # exhibit one -- the two objects' chains share a root,
-                        # which is what makes their composite a transporter
-                        # rather than a bridge -- that composite is read off
-                        # them, and no stabilizer word section is built.
+
+
+
+
+
+
+
+
                         term_root, _term_word = quotient.transported_from_root(term)
                         cusp_root, _cusp_word = quotient.transported_from_root(
                             bucket[0].representative()
@@ -984,31 +1029,31 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     return [(cusp, identity)]
                 return matching_cusps(term, plane_cusps)
 
-            # A covering of the incidence by flags: at each plane
-            # representative cover the Stab_Gamma(P)-orbits of the lines of P
-            # from the plane's own parabolic, and use the flag row wherever
-            # that route does not apply.  The lines of P need not form one orbit of the
-            # parabolic -- the divisibility of a line of P is an invariant the
-            # parabolic preserves -- so the Stab_Gamma(P)-orbits are computed
-            # per orbit of the parabolic on the lines of P, and those orbits
-            # are the ambient flag orbits read at this plane: the ambient
-            # flags whose plane term is carried to P by an ambient isometry,
-            # transported by it.
+
+
+
+
+
+
+
+
+
+
             orthogonal_group = self.supergroup()
             ambient_sources = _incidence_ambient_sources(self, quotient)
-            # The building incidence is a relation between two orbit vertices, not
-            # the quotient's set of flag orbits.  Several flags can witness the
-            # same relation, and the parabolic covering can repeat one of its
-            # K-orbits when the selected line-fixing generators are a proper
-            # subgroup of the full line stabilizer, so one actual flag certificate
-            # is retained for each endpoint pair.  The certificate is made while
-            # the row holds the plane that produced it, and the flag and the
-            # registered transport of its line are spent at that point: a row that
-            # kept them would hold one flag and one transport datum for every line
-            # of every plane -- three of each per plane, for 189720 planes --
-            # beside the relation it returns.  Identity is intentional below:
-            # every vertex is one of the retained objects of the two cusp rows, and
-            # comparing distinct cusps would start another orbit search.
+
+
+
+
+
+
+
+
+
+
+
+
+
             incidences = []
             endpoint_pairs = set()
 
@@ -1051,20 +1096,22 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                 return certificate
 
             parabolic_routed = True
-            # The row's covering is one datum per source family: it is computed
-            # at one plane, retained by the quotient, and carried to every other
-            # plane by the composite of the two planes' registered lifts.  The
-            # carry is exact because the quotient decides whether the subgroup
-            # is invariant under conjugation by an ambient isometry; where it
-            # is, the carried family is the other plane's -- same orbits, same
-            # count -- so the plane's parabolic, its images, its word section
-            # and its double cosets are paid once for the row.
+
+
+
+
+
+
+
+
             transported_covering = quotient.preserves_conjugation()
-            # Drive the split itself: each yielded plane is wrapped as its cusp
-            # and its incidence is consumed before the next plane is requested.
-            # The plane vertex is read from that cusp, never searched for among
-            # a pre-materialized 189720-element plane row.
-            plane_iterator = iter(_yield_subgroup_isotropic_orbit_representatives(self, 2))
+
+
+
+
+            plane_iterator = iter(
+                _yield_subgroup_isotropic_orbit_representatives(self, 2)
+            )
             for plane in plane_iterator:
                 plane_cusp = _arithmetic_cusp(self, plane)
                 plane_cusps.append(plane_cusp)
@@ -1084,20 +1131,22 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         else None
                     )
                     if known is not None:
-                        # The row's covering was computed at this plane: it is
-                        # the family here, and needs no carrying.
+
+
                         plane_flags.extend(known[1])
                         covered_here = True
                         continue
                     if transported_covering and target_lift is not None:
-                        # Every other plane is that one covering carried here.
-                        # The composite of the two planes' registered lifts
-                        # carries the computed plane onto this one, and the
-                        # subgroup is invariant under it, so the family it gives
-                        # is this plane's -- same orbits, same count.
+
+
+
+
+
                         reference = quotient.isotropic_covering_reference(position)
                         if reference is not None:
-                            _reference_plane, reference_lift, reference_flags = reference
+                            _reference_plane, reference_lift, reference_flags = (
+                                reference
+                            )
                             carried = quotient.transport_covering(
                                 reference_lift, reference_flags, target_lift
                             )
@@ -1105,10 +1154,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                             carried_lines.extend(flag.terms()[0] for flag in carried)
                             covered_here = True
                             continue
-                    # The source row now meets the source lift at one registered
-                    # plane.  Composing that normalization with the row's own
-                    # lifts gives an exact ambient witness to each target plane,
-                    # without an isometry search against the transported target.
+
+
+
+
                     if source_lift is not None and target_lift is not None:
                         witness = target_lift * ~source_lift
                         if source_witness is not None:
@@ -1155,34 +1204,36 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         "its complete parabolic covering produced no new line endpoint"
                     )
                 if carried_lines:
-                    # The plane's certificates retain their own transporters, so
-                    # the carried lines' registered data is spent: released here,
-                    # the registry is the row's coverings and not its planes.
+
+
+
                     quotient.release_isotropic_transports(carried_lines)
-                # The covering registry retains its reference lift.  The
-                # target lift has been consumed and must not accumulate with
-                # the 189720 planes of a Coble kernel row.
+
+
+
                 quotient.release_isotropic_lift(plane)
                 plane_cusp_by_span.pop(plane_key, None)
             if not parabolic_routed:
-                # The fallback's flag planes are not the row's representatives,
-                # so it needs the complete cusp row for witness matching.  Finish
-                # the split while immediately releasing each unused plane lift.
+
+
+
                 for plane in plane_iterator:
                     plane_cusps.append(_arithmetic_cusp(self, plane))
                     quotient.release_isotropic_lift(plane)
                 plane_cusp_by_span = {cusp.span(): cusp for cusp in plane_cusps}
-                # The flag row's planes are no representatives, so the vertices of
-                # its flags are searched for rather than read, and the whole row is
-                # read at once: two certificates over one endpoint pair there
-                # expose an over-split flag row, which the covering route cannot.
+
+
+
+
                 incidences = []
                 endpoint_pairs = set()
                 candidate_incidences = tuple(
                     retain_flag(flag)
                     for flag in self.isotropic_orbit_representatives(2, flag=True)
                 )
-                covered_planes = {id(incidence.plane_cusp()) for incidence in incidences}
+                covered_planes = {
+                    id(incidence.plane_cusp()) for incidence in incidences
+                }
                 missing_planes = tuple(
                     cusp for cusp in plane_cusps if id(cusp) not in covered_planes
                 )
@@ -1192,24 +1243,32 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         "plane cusps without an incidence edge"
                     )
                 for position, first in enumerate(candidate_incidences):
-                    for second in candidate_incidences[position + 1:]:
-                        if first.line_cusp() is not second.line_cusp() or first.plane_cusp() is not second.plane_cusp():
+                    for second in candidate_incidences[position + 1 :]:
+                        if (
+                            first.line_cusp() is not second.line_cusp()
+                            or first.plane_cusp() is not second.plane_cusp()
+                        ):
                             continue
-                        if self.isotropic_equivalence_witness(first.flag(), second.flag(), flag=True) is not None:
+                        if (
+                            self.isotropic_equivalence_witness(
+                                first.flag(), second.flag(), flag=True
+                            )
+                            is not None
+                        ):
                             raise ArithmeticError(
                                 f"the flags {first.flag()} and {second.flag()} of {lattice} are "
                                 f"equivalent under {self}, yet they are recorded as two flag orbits "
                                 f"over the line cusp {first.line_cusp()} and the plane cusp "
                                 f"{first.plane_cusp()}: the flag orbits are over-split"
                             )
-            # retain_flag admitted exactly one certificate per pair of cusp
-            # *identities*, and the two cusp rows contain distinct orbits.
-            # Thus these edges are pairwise distinct by construction.  Their
-            # hash is intentionally constant for one subgroup, so the literal
-            # finite_ordered_set ingress would compare every pair of the
-            # 569160 Coble kernel edges (quadratic time).  The distinct-point
-            # ingress retains that already-proved injectivity and ranks by
-            # identity without a second equality search.
+
+
+
+
+
+
+
+
             return _distinct_finite_ordered_set(incidences)
 
         def tits_building_incidence_by_divided_classes(self):
@@ -1273,33 +1332,61 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             both cases :meth:`tits_building_incidence` remains the route that
             answers.
 
+            **How the row is walked.**  The edges are decided one plane at a time
+            by :meth:`divided_class_incidence_of_planes`, over this subgroup's own
+            cusps, and this call is that composition: a row too large to hold its
+            planes first asks the per-plane call directly, handing it the walk that
+            makes the cusps, and the lift each plane costs is released as its edges
+            are made rather than at the end of the row.
+
             The returned relation is a set of
             :class:`...isotropic_orbits.DividedClassCuspIncidence` records: one
             per endpoint pair, carrying the two vertices and the class pair that
             decided it, and no transporter.  A reader who wants a transporter in
             hand asks :meth:`tits_building_incidence`.
             """
-            from itertools import chain
-
-            from sage_extensions.categories.isotropic_orbits import (
-                DividedClassCuspIncidence,
-                _arithmetic_cusp,
-            )
-            from sage_extensions.categories.orthogonal_quotients import (
-                _carried_divided_classes,
-                _composite_divided_class_action,
-                _isotropic_line_class_points,
-                _isotropic_line_image_key,
-                _plane_parabolic_incidence_flags,
-                _yield_subgroup_isotropic_orbit_representatives,
-            )
             from sage_extensions.categories.sets.finite_ordered_sets import (
                 FiniteOrderedSets,
                 finite_ordinal_set,
             )
 
-            lattice = self.supergroup().domain()
             quotient = self.finite_character_quotient()
+            self._divided_class_refusal(quotient)
+            incidences = []
+            for _plane_cusp, entries in self.divided_class_incidence_of_planes(
+                self.cusps(2)
+            ):
+                incidences.extend(entries)
+
+
+
+
+
+
+
+
+
+
+
+
+            points = tuple(incidences)
+            positions = {id(point): position for position, point in enumerate(points)}
+            return FiniteOrderedSets().from_indexed(
+                finite_ordinal_set(len(points)),
+                lambda position: points[int(position)],
+                index_of=lambda point: positions.get(id(point)),
+            )
+
+        def _divided_class_refusal(self, quotient) -> None:
+            r"""Refuse the divided-class route where the class data cannot name the vertices.
+
+            The route decides an edge only where the row's own key separates the
+            line cusps and only where one covering can be carried from a plane to
+            the others, so a subgroup that cuts no discriminant condition, or that
+            is not invariant under conjugation by an isometry of its ambient group,
+            is refused here by name and :meth:`tits_building_incidence` is the
+            route that answers instead.
+            """
             if not quotient._has_discriminant:
                 raise ValueError(
                     f"the building incidence of {self} cannot be decided by divided classes: the "
@@ -1313,180 +1400,296 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     "group, so every plane's covering has to be computed at that plane, which is the "
                     "certificate route's work; tits_building_incidence is that route"
                 )
-            orthogonal_group = self.supergroup()
-            line_cusps = self.cusps(1)
-            # The plane split is consumed by this walk, not exhausted into
-            # cusps(2) first: only the small set of planes needed to discover
-            # one covering per ambient flag orbit is buffered.
-            plane_iterator = iter(_yield_subgroup_isotropic_orbit_representatives(self, 2))
-            # The line vertices, indexed once by the invariant the row was split
-            # by: a key no cusp carries is a line of no cusp, and a key two
-            # cusps share leaves the class data unable to choose between them.
+
+        def divided_class_incidence_of_planes(self, plane_cusps):
+            r"""Yield ``(cusp, edges)`` for every plane the caller streams, deciding one at a time.
+
+            This is the divided-class relation's per-plane body, and the whole
+            relation is its composition over the subgroup's own cusps
+            (:meth:`tits_building_incidence_by_divided_classes`).  It is public
+            because a kernel row cannot hold its planes first: the row's walk
+            registers a lift a plane, and ``T_Co``'s kernel plane row is 189720 of
+            them, so a caller that decides each plane's edges as its walk reaches
+            it -- and lets the body release that plane's lift on the way past --
+            keeps one lift live instead of every lift it walked
+            (:meth:`...OrthogonalCharacterQuotient.release_isotropic_lift_of_span`).
+
+            ``plane_cusps`` is read lazily, so a caller may hand this call the very
+            generator that makes the cusps from its walk: the walk advances one
+            plane when the next cusp is asked for, and the covering has been seeded
+            by then.  The covering is seeded once, at the first plane that carries
+            a registered lift, and is carried to every later plane by the finite
+            image -- which is why the planes before that one must not have had
+            their lifts released by an earlier reader.
+
+            The edges yielded at a plane are the ones no earlier plane decided: the
+            pair ``(line cusp, plane cusp)`` is admitted once for the row, so the
+            edges of the planes yielded are exactly the relation's.
+            """
+            quotient = self.finite_character_quotient()
+            self._divided_class_refusal(quotient)
+            line_cusps_by_key = self._divided_class_incidence_basis(quotient)
+            return self._divided_class_edges_per_plane(
+                self.supergroup().domain(), quotient, line_cusps_by_key, plane_cusps
+            )
+
+        def _divided_class_incidence_basis(self, quotient):
+            r"""The row's line vertices, indexed once by the invariant that names them.
+
+            A line cusp is named by the ``rho(Gamma)``-orbit of its divided-class
+            pair (:func:`..._isotropic_line_image_key`), so the row's line cusps are
+            indexed once by that orbit instead of being searched at every edge.  A
+            key no cusp carries is a line of no cusp, and a key two cusps share is
+            not a decision: the per-plane body refuses it there rather than choosing
+            one of them.
+            """
+            from sage_extensions.categories.orthogonal_quotients import (
+                _isotropic_line_image_key,
+            )
+
             line_cusps_by_key = {}
-            for cusp in line_cusps:
+            for cusp in self.cusps(1):
                 key = _isotropic_line_image_key(quotient, cusp.representative())
                 entry = line_cusps_by_key.setdefault(key, (key, []))
                 entry[1].append(cusp)
-            # One covering per ambient flag orbit, computed once at the first
-            # plane of the row that has a registered lift for that source, and
-            # kept as its line class pairs: the classes are what is carried from
-            # then on, and the flags are not read again.
-            sources = _incidence_ambient_sources(self, quotient)
-            coverings = {}
-            pending_planes = []
-            for plane in plane_iterator:
-                plane_cusp = _arithmetic_cusp(self, plane)
-                registered = quotient.registered_isotropic_lift(plane)
-                if registered is None:
+            return line_cusps_by_key
+
+        def _divided_class_coverings_at_plane(
+            self, lattice, quotient, orthogonal_group, sources, coverings, plane_cusp
+        ):
+            r"""Fill the ambient flag orbits' coverings from what this plane has registered.
+
+            One covering per ambient flag orbit is what the row carries from plane
+            to plane, and it is computed at a plane the row has reached -- the first
+            plane whose registered lift carries the ambient flag onto it, or whose
+            isotropic equivalence witness does -- and kept as its line class pairs:
+            the classes are what is carried from then on and the flags are not read
+            again.  A position already filled is not asked a second time.
+
+            This is asked at every plane rather than in a pass over the row, so that
+            a caller streaming the row's planes never has to hold them first: at the
+            first plane the walk reaches, every position is filled, and every later
+            plane finds nothing to do here.
+            """
+            from sage_extensions.categories.orthogonal_quotients import (
+                _isotropic_line_class_points,
+                _plane_parabolic_incidence_flags,
+            )
+
+            plane = plane_cusp.representative()
+            registered = quotient.registered_isotropic_lift(plane)
+            if registered is None:
+                return
+            lift, lift_discriminant = registered
+            for position, (ambient_flag, source_lift, source_witness) in enumerate(
+                sources
+            ):
+                if position in coverings:
+                    continue
+                if source_lift is not None:
+                    witness = lift * ~source_lift
+                    if source_witness is not None:
+                        witness = witness * source_witness
+                else:
+                    witness = orthogonal_group.isotropic_equivalence_witness(
+                        ambient_flag.terms()[1], plane
+                    )
+                if witness is None:
+                    continue
+                seeded = witness.transport_isotropic_object(ambient_flag)
+                covering = _plane_parabolic_incidence_flags(self, plane, seeded)
+                if covering is None:
                     raise ArithmeticError(
-                        f"the plane {plane} of the cusp {plane_cusp} of {self} has no registered "
-                        "lift, so its divided classes cannot be carried from the row's covering"
+                        f"the incidence of {self} has no covering at {plane}: the plane's "
+                        "parabolic does not cover the stabilizer's orbits on its lines, so the "
+                        "edges at this row's planes are decided by the certificate route"
                     )
-                lift, lift_discriminant = registered
-                for position, (ambient_flag, source_lift, source_witness) in enumerate(sources):
-                    if position in coverings:
-                        continue
-                    if source_lift is not None:
-                        witness = lift * ~source_lift
-                        if source_witness is not None:
-                            witness = witness * source_witness
-                    else:
-                        witness = orthogonal_group.isotropic_equivalence_witness(
-                            ambient_flag.terms()[1], plane
-                        )
-                    if witness is None:
-                        continue
-                    seeded = witness.transport_isotropic_object(ambient_flag)
-                    covering = _plane_parabolic_incidence_flags(self, plane, seeded)
-                    if covering is None:
-                        raise ArithmeticError(
-                            f"the incidence of {self} has no covering at {plane}: the plane's "
-                            "parabolic does not cover the stabilizer's orbits on its lines, so the "
-                            "edges at this row's planes are decided by the certificate route"
-                        )
-                    quotient.register_isotropic_covering(plane, position, lift, covering)
-                    coverings[position] = (
-                        plane,
-                        lift,
-                        lift_discriminant,
-                        covering,
-                        tuple(
-                            _isotropic_line_class_points(lattice, flag.terms()[0])
-                            for flag in covering
-                        ),
-                    )
-                pending_planes.append((plane_cusp, plane, registered))
-                if len(coverings) == len(sources):
-                    break
-            if len(coverings) != len(sources):
-                raise ArithmeticError(
-                    f"the incidence of {self} needs one covering per ambient flag orbit and "
-                    f"{len(coverings)} of {len(sources)} were computed: no plane of the row carries a "
-                    "registered lift for the others, so their covering cannot be carried to the row"
+                quotient.register_isotropic_covering(plane, position, lift, covering)
+                coverings[position] = (
+                    plane_cusp.span(),
+                    lift,
+                    lift_discriminant,
+                    covering,
+                    tuple(
+                        _isotropic_line_class_points(lattice, flag.terms()[0])
+                        for flag in covering
+                    ),
                 )
-            incidences = []
+
+        def _divided_class_edges_at_plane(
+            self,
+            lattice,
+            quotient,
+            plane_cusp,
+            span,
+            target_discriminant,
+            line_cusps_by_key,
+            coverings,
+            endpoint_pairs,
+            transport_checked,
+        ):
+            r"""The edges this plane decides, from the coverings the row has carried to it.
+
+            The plane's own datum is its span and its registered lift's finite
+            element, both read where the plane is reached; everything else is the
+            covering, which is the row's and not the plane's.  The one plane of a
+            covering position that transports something pays an integral lift, to
+            check the finite image's action against the carried line's own classes;
+            every other edge is read from the finite action alone.
+            """
+            from sage_extensions.categories.isotropic_orbits import (
+                DividedClassCuspIncidence,
+            )
+            from sage_extensions.categories.orthogonal_quotients import (
+                _carried_divided_classes,
+                _composite_divided_class_action,
+                _isotropic_line_class_points,
+            )
+
+            entries = []
+            for position, (
+                reference_span,
+                reference_lift,
+                reference_discriminant,
+                covering,
+                reference_classes,
+            ) in coverings.items():
+                action = _composite_divided_class_action(
+                    quotient, target_discriminant, reference_discriminant
+                )
+
+
+
+
+                check_move = (
+                    quotient.registered_isotropic_lift_of_span(span)[0]
+                    * ~reference_lift
+                    if position not in transport_checked and span != reference_span
+                    else None
+                )
+                for flag, classes in zip(covering, reference_classes, strict=True):
+                    carried = _carried_divided_classes(classes, action)
+                    if check_move is not None:
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        image_line = check_move.transport_isotropic_object(
+                            flag
+                        ).terms()[0]
+                        if str(
+                            _isotropic_line_class_points(lattice, image_line)
+                        ) != str(carried):
+                            raise ArithmeticError(
+                                f"the divided classes of the line of {flag} carried to {plane_cusp} by "
+                                f"the finite image are not the classes of the carried line: the "
+                                "action of the image on A_L and the induced action of the isometry "
+                                "on the lattice disagree, so no edge is read from the classes"
+                            )
+                    entry = line_cusps_by_key.get(
+                        frozenset(quotient.isotropic_class_orbit(carried))
+                    )
+                    key, candidates = entry if entry is not None else (None, ())
+                    if len(candidates) != 1:
+                        named = ", ".join(str(cusp) for cusp in candidates) or "none"
+                        raise ArithmeticError(
+                            f"the line of the covering flag {flag} carried to {plane_cusp} lies in "
+                            f"{len(candidates)} line cusps of {self} ({named}): the finite image "
+                            "does not separate this line's cusp from the others, and no edge is "
+                            "read from class data that names more than one vertex; "
+                            "tits_building_incidence decides it with a transporter"
+                        )
+                    endpoints = (id(candidates[0]), id(plane_cusp))
+                    if endpoints in endpoint_pairs:
+                        continue
+                    endpoint_pairs.add(endpoints)
+                    entries.append(
+                        DividedClassCuspIncidence(self, candidates[0], plane_cusp, key)
+                    )
+                if span != reference_span:
+                    transport_checked.add(position)
+
+
+
+
+
+            return entries
+
+        def _divided_class_edges_per_plane(
+            self, lattice, quotient, line_cusps_by_key, plane_cusps
+        ):
+            r"""Yield ``(plane cusp, its edges)`` for the planes, deciding each as it is reached.
+
+            The coverings are seeded here, at the planes the caller streams, rather
+            than in a pass over the row: a row too large to hold is streamed, and
+            the plane that first carries a covering need not be the first plane the
+            walk yields.  A plane reached before the coverings are complete is held
+            -- its span and its finite element, which are all its own edges need --
+            and decided at the plane that completes them, so the caller sees every
+            plane of the row with its own edges, in the row's order.
+
+            A plane's registered lift is spent by its own edges: the plane that
+            transports a covering's reference is the one plane of that position
+            whose integral lift is spelled, so the lift is released after the plane
+            it belongs to is decided and not before.  A row's resident set is then
+            its records, its cusps and the planes held between two yields, rather
+            than every lift it walked
+            (:meth:`...OrthogonalCharacterQuotient.release_isotropic_lift_of_span`).
+            """
+            sources = _incidence_ambient_sources(self, quotient)
+            orthogonal_group = self.supergroup()
+            coverings = {}
             endpoint_pairs = set()
             transport_checked = set()
-            remaining_planes = (
-                (_arithmetic_cusp(self, plane), plane, quotient.registered_isotropic_lift(plane))
-                for plane in plane_iterator
-            )
-            for plane_cusp, plane, registered in chain(pending_planes, remaining_planes):
-                if registered is None:
+            held = []
+            for plane_cusp in plane_cusps:
+                span = plane_cusp.span()
+                self._divided_class_coverings_at_plane(
+                    lattice, quotient, orthogonal_group, sources, coverings, plane_cusp
+                )
+                target_discriminant = (
+                    quotient.registered_isotropic_discriminant_of_span(span)
+                )
+                if target_discriminant is None:
                     raise ArithmeticError(
-                        f"the plane {plane} of the cusp {plane_cusp} of {self} has no registered lift, "
+                        f"the plane cusp {plane_cusp} of {self} has no registered lift, "
                         "so no covering of the row can be carried onto it: the class data of its lines "
                         "is what the lift carries, and without it the edges at this plane are undecided"
                     )
-                target_lift, target_discriminant = registered
-                plane_edge_start = len(incidences)
-                for position, (
-                    reference_plane,
-                    reference_lift,
-                    reference_discriminant,
-                    covering,
-                    reference_classes,
-                ) in coverings.items():
-                    action = _composite_divided_class_action(
-                        quotient, target_discriminant, reference_discriminant
+                held.append((plane_cusp, span, target_discriminant))
+                if len(coverings) != len(sources):
+                    continue
+                for decided_cusp, decided_span, decided_target in held:
+                    entries = self._divided_class_edges_at_plane(
+                        lattice,
+                        quotient,
+                        decided_cusp,
+                        decided_span,
+                        decided_target,
+                        line_cusps_by_key,
+                        coverings,
+                        endpoint_pairs,
+                        transport_checked,
                     )
-                    check_move = (
-                        target_lift * ~reference_lift
-                        if position not in transport_checked and plane is not reference_plane
-                        else None
-                    )
-                    for flag, classes in zip(covering, reference_classes, strict=True):
-                        carried = _carried_divided_classes(classes, action)
-                        if check_move is not None:
-                            # The carried class is the class of the carried line:
-                            # the one plane of the row that builds a flag's worth
-                            # of work, to check the finite image's action on
-                            # ``A_L`` against the lattice's own image of the
-                            # carried line.  The reference plane's own move is the
-                            # identity, so the check is made at the first plane
-                            # that is a different one.
-                            # The lattice transport is needed only for this
-                            # one independent comparison of the finite action
-                            # with an actual carried line.  Constructing the
-                            # 11x11 composite at all 189720 Coble planes was
-                            # otherwise wasted: the remaining edges are read
-                            # directly from the certified finite action.
-                            image_line = check_move.transport_isotropic_object(flag).terms()[0]
-                            if str(_isotropic_line_class_points(lattice, image_line)) != str(carried):
-                                raise ArithmeticError(
-                                    f"the divided classes of the line of {flag} carried to {plane} by "
-                                    f"the finite image are not the classes of the carried line: the "
-                                    "action of the image on A_L and the induced action of the isometry "
-                                    "on the lattice disagree, so no edge is read from the classes"
-                                )
-                        entry = line_cusps_by_key.get(
-                            frozenset(quotient.isotropic_class_orbit(carried))
-                        )
-                        key, candidates = entry if entry is not None else (None, ())
-                        if len(candidates) != 1:
-                            named = ", ".join(str(cusp) for cusp in candidates) or "none"
-                            raise ArithmeticError(
-                                f"the line of the covering flag {flag} carried to {plane} lies in "
-                                f"{len(candidates)} line cusps of {self} ({named}): the finite image "
-                                "does not separate this line's cusp from the others, and no edge is "
-                                "read from class data that names more than one vertex; "
-                                "tits_building_incidence decides it with a transporter"
-                            )
-                        endpoints = (id(candidates[0]), id(plane_cusp))
-                        if endpoints in endpoint_pairs:
-                            continue
-                        endpoint_pairs.add(endpoints)
-                        incidences.append(
-                            DividedClassCuspIncidence(
-                                self, candidates[0], plane_cusp, key
-                            )
-                        )
-                    if plane is not reference_plane:
-                        transport_checked.add(position)
-                if len(incidences) == plane_edge_start:
-                    raise ArithmeticError(
-                        f"the plane cusp {plane_cusp} of {self} has no incidence edge: "
-                        "its carried divided-class covering names no line cusp"
-                    )
-                quotient.release_isotropic_lift(plane)
-            # The relation is a finite ordered set whose inverse is the walk's
-            # own identity index.  A cusp's hash is constant over its universe
-            # (``_ArithmeticCuspEngine.__hash__``: a cusp has no cheap canonical
-            # key, so its hash is the constant the category's rule prescribes),
-            # and the literal ingress :func:`finite_ordered_set` identifies
-            # repeated points through a dictionary of them, which for constant
-            # hashes compares every point with every other -- at the certificate
-            # route's one certificate a plane that is ``n(n-1)/2`` comparisons of
-            # two cusps, each a transporter search.  Supplying the inverse the
-            # walk already used keeps the ingress linear, and the points are
-            # distinct objects because the walk admitted one per endpoint pair.
-            points = tuple(incidences)
-            positions = {id(point): position for position, point in enumerate(points)}
-            return FiniteOrderedSets().from_indexed(
-                finite_ordinal_set(len(points)),
-                lambda position: points[int(position)],
-                index_of=lambda point: positions.get(id(point)),
-            )
+                    quotient.release_isotropic_lift_of_span(decided_span)
+                    yield decided_cusp, tuple(entries)
+                held = []
+            if held:
+                raise ArithmeticError(
+                    f"the incidence of {self} needs one covering per ambient flag orbit and "
+                    f"{len(coverings)} of {len(sources)} were filled by the row's planes: no plane "
+                    "carries a registered lift for the others, so their covering cannot be carried "
+                    "to the row"
+                )
 
         def _predicate_clause(self) -> str:
             r"""Return the condition that cuts this subgroup out, asked where it is read.
@@ -1537,6 +1740,7 @@ class _PredicateSubgroupConstruction(OwnedParameterizedCategory):
     def super_categories(self):
         return [PredicateSubgroups(self.base())]
 
+
 class KernelSubgroups(_PredicateSubgroupConstruction):
     def an_object(self):
 
@@ -1557,7 +1761,9 @@ class KernelSubgroups(_PredicateSubgroupConstruction):
             _ambient=OwnedGroups(),
             supergroup=group,
             predicate=lambda element: morphism(element) == identity,
-            description=lambda: "elements mapped to the identity by the defining morphism",
+            description=lambda: (
+                "elements mapped to the identity by the defining morphism"
+            ),
             kernel_morphism=morphism,
             generating_morphism_factory=generating_morphism_factory,
         )
@@ -1567,14 +1773,16 @@ class KernelSubgroups(_PredicateSubgroupConstruction):
         return "kernel subgroups"
 
     class ParentMethods:
-        def __init__(self, kernel_morphism, generating_morphism_factory=None, **rest) -> None:
+        def __init__(
+            self, kernel_morphism, generating_morphism_factory=None, **rest
+        ) -> None:
             self._kernel_morphism = kernel_morphism
             super().__init__(**rest)
             if generating_morphism_factory is not None:
                 _fix_selected_generating_morphism(self, generating_morphism_factory)
-            # Schreier's lemma: a finitely generated group mapping to a finite
-            # group has its kernel generated by the Schreier family of the
-            # finite image, so that family is this kernel's selected datum.
+
+
+
             if (
                 not _retains_group_resolution(self)
                 and self.supergroup().has_selected_group_resolution()
@@ -1590,7 +1798,11 @@ class KernelSubgroups(_PredicateSubgroupConstruction):
         def schreier_generators(self, *, generators=None):
             r"""The Schreier generating family, indexed by the retained free basis."""
             morphism = self.schreier_generating_morphism(generators=generators)
-            return morphism.domain().group_generators().map(morphism, name="Schreier generators")
+            return (
+                morphism.domain()
+                .group_generators()
+                .map(morphism, name="Schreier generators")
+            )
 
         def index(self, *, generators=None):
             r"""The index of a kernel with a represented finite image.
@@ -1606,7 +1818,11 @@ class KernelSubgroups(_PredicateSubgroupConstruction):
         def schreier_generators(self, *, generators=None):
             r"""The Schreier generating family, indexed by the retained free basis."""
             morphism = self.schreier_generating_morphism(generators=generators)
-            return morphism.domain().group_generators().map(morphism, name="Schreier generators")
+            return (
+                morphism.domain()
+                .group_generators()
+                .map(morphism, name="Schreier generators")
+            )
 
         def has_finite_coset_space(self) -> bool:
             r"""Whether ``G/ker(f)`` is realized through ``f`` into a finite group with selected generators of ``G``."""
@@ -1618,33 +1834,37 @@ class KernelSubgroups(_PredicateSubgroupConstruction):
         def coset_space(self, *, generators=None):
             r"""``G/ker(f)`` as the orbit of the identity in ``Q`` under ``G`` acting through ``f``."""
             morphism = self.kernel_morphism()
-            return _preimage_coset_space(self, morphism, morphism.codomain().subgroup(()), generators)
+            return _preimage_coset_space(
+                self, morphism, morphism.codomain().subgroup(()), generators
+            )
 
         def schreier_generating_morphism(self, *, generators=None):
             r"""Schreier's lemma on the coset space ``G/ker(f)`` with its section."""
-            return self.coset_space(generators=generators).schreier_generating_morphism()
+            return self.coset_space(
+                generators=generators
+            ).schreier_generating_morphism()
 
         def schreier_generators(self, *, generators=None):
             r"""The kernel's Schreier generating family on the retained free basis."""
             morphism = self.schreier_generating_morphism(generators=generators)
-            return morphism.domain().group_generators().map(morphism, name="Schreier generators")
+            return (
+                morphism.domain()
+                .group_generators()
+                .map(morphism, name="Schreier generators")
+            )
 
         def _cardinality_decision(self):
             r"""Return the exact kernel order when the ambient group is finite."""
             if self.kernel_morphism().is_injective() is True:
                 return cardinal(1)
             if self.supergroup().is_finite() is True:
-                return _finite_group_morphism_kernel_cardinality(
-                    self.kernel_morphism()
-                )
+                return _finite_group_morphism_kernel_cardinality(self.kernel_morphism())
             return super()._cardinality_decision()
 
         def _abelianity_decision(self):
             r"""Decide abelianity from the represented exact kernel when finite."""
             if self.supergroup().is_finite() is True:
-                return _finite_group_morphism_kernel_is_abelian(
-                    self.kernel_morphism()
-                )
+                return _finite_group_morphism_kernel_is_abelian(self.kernel_morphism())
             assert False, (
                 f"cannot decide whether the kernel {self} of {self.kernel_morphism()} is "
                 f"abelian: this is decided only when the domain {self.supergroup()} is known "
@@ -1656,7 +1876,9 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
     def an_object(self):
 
         group = self.base()
-        whole = PredicateSubgroups(group)(lambda _element: True, lambda: "the whole group")
+        whole = PredicateSubgroups(group)(
+            lambda _element: True, lambda: "the whole group"
+        )
         return self(group.Mor(group).identity(), whole)
 
     def _call_(
@@ -1700,8 +1922,10 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
                 f"the specified target is not a subgroup of {morphism.codomain()}"
             )
         if predicate is None:
+
             def predicate(element):
                 return subgroup.is_parent_of(morphism(element))
+
         return _object_of(
             _predicate_subgroup_category(self),
             _ambient=OwnedGroups(),
@@ -1739,6 +1963,60 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
         def target_subgroup(self):
             return self._target_subgroup
 
+        def __contains__(self, element):
+            r"""Whether ``element`` satisfies ``morphism(g) in subgroup``, the relation cutting this preimage out.
+
+            The relation is stated on the elements of the domain: ``f^-1(K)`` is
+            ``{g in G : f(g) in K}``, so membership is decided by evaluating the
+            morphism on the point and admitting the image into the target
+            subgroup, and never by a second condition kept beside it.
+
+            ``element`` is read as a point of the domain first.  A group whose
+            elements are isometries owns elements only for its own lattice
+            object, and the same lattice constructed twice is a second object;
+            two lattices with the same Gram matrix have the same coordinates
+            for the same vector, so the generator images of an isometry of such
+            a copy, read coordinate-wise, are the generator images of an
+            isometry of the domain's lattice.  That is the reading
+            :meth:`_point_of_the_domain` performs and checks; anything the
+            domain does not admit is left to the domain's own ingress, which
+            rejects it.
+            """
+            return _ConditionSetEngine.__contains__(
+                self, self._point_of_the_domain(element)
+            )
+
+        is_parent_of = __contains__
+
+        def _point_of_the_domain(self, element):
+            r"""Read ``element`` as a point of the domain group, across an equal copy of its lattice.
+
+            The lattice of a group of isometries is its domain's lattice, and a lattice
+            built twice with the same Gram matrix has the same coordinates for the same
+            vector, so an isometry of such a copy names an isometry of the domain's
+            lattice.  The reading is the domain's own element constructor's
+            (:meth:`LatticeIsometryMor._generator_images_of_an_equal_copy`): this method
+            only decides when it applies, by the Gram matrix the owner's reading turns on.
+
+            Anything else --- a point of the domain itself, an isometry of a lattice whose
+            Gram matrix differs, or data the domain does not admit --- is returned
+            unchanged, so the domain's own ingress decides it: such a value is not a point
+            of this group, which is what membership of it answers.
+            """
+            domain = self.supergroup()
+            owner = element_parent(element)
+            if owner is domain:
+                return element
+            from sage_extensions.categories.lattice_morphisms import (
+                LatticeIsometryMethods,
+            )
+
+            if not isinstance(element, LatticeIsometryMethods):
+                return element
+            if owner.domain().gram_tensor() != domain.domain().gram_tensor():
+                return element
+            return domain(element)
+
         def has_finite_coset_space(self) -> bool:
             r"""Whether ``G/f^-1(K)`` is realized through ``f`` into a finite group with selected generators of ``G``."""
             return (
@@ -1746,8 +2024,22 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
                 and self.supergroup().has_selected_group_resolution()
             )
 
+        @cached_method(
+            key=lambda self, generators=None: (
+                None if generators is None else tuple(generators)
+            )
+        )
         def coset_space(self, *, generators=None):
-            r"""``G/f^-1(K)`` as the orbit of ``K`` in ``Q/K`` under ``G`` acting through ``f``."""
+            r"""``G/f^-1(K)`` as the orbit of ``K`` in ``Q/K`` under ``G`` acting through ``f``.
+
+            The orbit, its section and the Schreier family read off them are one
+            datum of this subgroup: the index (:meth:`index`), the generating
+            morphism (:meth:`schreier_generating_morphism`) and the selected
+            resolution of ``G`` all read this coset space.  The orbit sweep is
+            therefore run on the first request and answered from the cache
+            afterwards (``OWN-22``), keyed by the generators of the ambient
+            group the request names.
+            """
             return _preimage_coset_space(
                 self, self.preimage_morphism(), self.target_subgroup(), generators
             )
@@ -1758,12 +2050,18 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
             Explicit generators may replace the selected cover of the ambient
             group; they must generate it.
             """
-            return self.coset_space(generators=generators).schreier_generating_morphism()
+            return self.coset_space(
+                generators=generators
+            ).schreier_generating_morphism()
 
         def schreier_generators(self, *, generators=None):
             r"""The Schreier generating family, indexed by the retained free basis."""
             morphism = self.schreier_generating_morphism(generators=generators)
-            return morphism.domain().group_generators().map(morphism, name="Schreier generators")
+            return (
+                morphism.domain()
+                .group_generators()
+                .map(morphism, name="Schreier generators")
+            )
 
         def selected_group_resolution(self):
             r"""The selected generating epimorphism onto ``f^-1(K)``, assembled when ``f: G -> Q`` has infinite codomain.
@@ -1786,7 +2084,8 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
                     pass
                 case _:
                     _fix_selected_generating_morphism(
-                        self, lambda preimage: preimage.kernel_image_generating_morphism()
+                        self,
+                        lambda preimage: preimage.kernel_image_generating_morphism(),
                     )
             return super().selected_group_resolution()
 
@@ -1843,11 +2142,15 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
                 for word in schreier.domain().group_generators()
             )
             elements = (
-                *(kernel.inclusion()(generator) for generator in kernel.group_generators()),
+                *(
+                    kernel.inclusion()(generator)
+                    for generator in kernel.group_generators()
+                ),
                 *lifts,
             )
             cover = self.supergroup().free_cover(elements)
             return cover.factor_through(self.inclusion())
+
 
 class StabilizerSubgroups(_PredicateSubgroupConstruction):
     def an_object(self):
@@ -1891,7 +2194,10 @@ class StabilizerSubgroups(_PredicateSubgroupConstruction):
         from sage_extensions.categories.functors.core import Functor
 
         group = self.base()
-        if not isinstance(action, Functor) or action.domain() is not group.classifying_category():
+        if (
+            not isinstance(action, Functor)
+            or action.domain() is not group.classifying_category()
+        ):
             raise TypeError(
                 f"the stabilizer of {stabilized_object} in {group} requires the actual "
                 f"action functor B({group}) -> C, but received {action!r}"
@@ -1918,7 +2224,14 @@ class StabilizerSubgroups(_PredicateSubgroupConstruction):
         return "stabilizer subgroups"
 
     class ParentMethods:
-        def __init__(self, stabilized_object, stabilizer_action, basis_change=None, vector_witness=None, **rest) -> None:
+        def __init__(
+            self,
+            stabilized_object,
+            stabilizer_action,
+            basis_change=None,
+            vector_witness=None,
+            **rest,
+        ) -> None:
             self._stabilized_object = stabilized_object
             self._stabilizer_action = stabilizer_action
             self._basis_change = basis_change
@@ -2003,7 +2316,9 @@ class CentralizerSubgroups(_PredicateSubgroupConstruction):
 class IntersectionSubgroups(_PredicateSubgroupConstruction):
     def an_object(self):
         group = self.base()
-        whole = PredicateSubgroups(group)(lambda _element: True, lambda: "the whole group")
+        whole = PredicateSubgroups(group)(
+            lambda _element: True, lambda: "the whole group"
+        )
         return self((whole, whole))
 
     def _call_(
@@ -2022,20 +2337,28 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                 f"{[subgroup for subgroup in subgroups if subgroup.supergroup() is not group]} "
                 f"are not subgroups of {group}"
             )
-        # Retain character_data from intersected subgroups when not supplied explicitly
-        # (e.g. Γ_h = ρ⁻¹(H) ∩ O⁺(N) via G.intersection): merged data makes
-        # finite_character_quotient available on the intersection itself.
+
+
+
         if character_data is None and character_data_complete is None:
             merged = {}
             complete = True
             for sg in subgroups:
                 if sg in PredicateSubgroups(group):
                     snap = sg._character_data_snapshot()
-                    # merge deterministically: OR for kernels, concat for preimages
-                    merged["determinant_kernel"] = bool(merged.get("determinant_kernel", False) or snap.get("determinant_kernel", False))
-                    merged["spinor_kernel"] = bool(merged.get("spinor_kernel", False) or snap.get("spinor_kernel", False))
+
+                    merged["determinant_kernel"] = bool(
+                        merged.get("determinant_kernel", False)
+                        or snap.get("determinant_kernel", False)
+                    )
+                    merged["spinor_kernel"] = bool(
+                        merged.get("spinor_kernel", False)
+                        or snap.get("spinor_kernel", False)
+                    )
                     if snap.get("discriminant_preimages", ()):
-                        merged["discriminant_preimages"] = tuple(merged.get("discriminant_preimages", ())) + tuple(snap.get("discriminant_preimages", ()))
+                        merged["discriminant_preimages"] = tuple(
+                            merged.get("discriminant_preimages", ())
+                        ) + tuple(snap.get("discriminant_preimages", ()))
                     complete = complete and sg.character_data_is_complete()
                 else:
                     complete = False
@@ -2046,7 +2369,9 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
             _predicate_subgroup_category(self),
             _ambient=OwnedGroups(),
             supergroup=group,
-            predicate=lambda element: conjunction(subgroup.is_parent_of(element) for subgroup in subgroups),
+            predicate=lambda element: conjunction(
+                subgroup.is_parent_of(element) for subgroup in subgroups
+            ),
             description=lambda: "g lies in every selected subgroup",
             character_data=character_data,
             character_data_complete=character_data_complete,
@@ -2061,19 +2386,27 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
         def __init__(self, intersected_subgroups, **rest) -> None:
             self._intersected_subgroups = intersected_subgroups
             super().__init__(**rest)
-            # Both sides are finite-index character kernels (e.g. discriminant
-            # preimage ∩ spinor kernel for Γ_h). Neither is generated, but
-            # the ambient O(N) is — use its finite-index Schreier.
-            if not _retains_group_resolution(self) and intersected_subgroups.cardinality() == cardinal(2):
+
+
+
+            if not _retains_group_resolution(
+                self
+            ) and intersected_subgroups.cardinality() == cardinal(2):
                 group = self.supergroup()
-                if all(
-                    sg in PredicateSubgroups(group) and sg.contains_character_kernel()
-                    for sg in intersected_subgroups
-                ) and group.has_selected_group_resolution():
+                if (
+                    all(
+                        sg in PredicateSubgroups(group)
+                        and sg.contains_character_kernel()
+                        for sg in intersected_subgroups
+                    )
+                    and group.has_selected_group_resolution()
+                ):
                     _fix_selected_generating_morphism(
                         self,
                         lambda intersection, intersected_subgroups=intersected_subgroups: (
-                            intersection._character_intersection_generating_morphism(intersected_subgroups)
+                            intersection._character_intersection_generating_morphism(
+                                intersected_subgroups
+                            )
                         ),
                     )
                     return
@@ -2088,9 +2421,14 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                         case _:
                             continue
                     generated = next(
-                        other for other in intersected_subgroups if other is not preimage
+                        other
+                        for other in intersected_subgroups
+                        if other is not preimage
                     )
-                    if morphism.codomain() in OwnedFiniteGroups() and generated.has_selected_group_resolution():
+                    if (
+                        morphism.codomain() in OwnedFiniteGroups()
+                        and generated.has_selected_group_resolution()
+                    ):
                         _fix_selected_generating_morphism(
                             self,
                             lambda intersection, morphism=morphism, target=target, generated=generated: (
@@ -2100,11 +2438,11 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                             ),
                         )
                         return
-                # An intersection of several character kernels/preimages is
-                # still a finite-index subgroup, even though one
-                # PreimageSubgroups object does not present it.  Restrict its
-                # complete character condition to the supplied generated
-                # subgroup and apply the same finite-index Schreier lemma.
+
+
+
+
+
                 for character_subgroup in intersected_subgroups:
                     if (
                         character_subgroup not in PredicateSubgroups(group)
@@ -2112,7 +2450,9 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                     ):
                         continue
                     generated = next(
-                        other for other in intersected_subgroups if other is not character_subgroup
+                        other
+                        for other in intersected_subgroups
+                        if other is not character_subgroup
                     )
                     if generated.has_selected_group_resolution():
                         _fix_selected_generating_morphism(
@@ -2124,6 +2464,7 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                             ),
                         )
                         return
+
         def intersected_subgroups(self):
             return self._intersected_subgroups
 
@@ -2163,9 +2504,13 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                 ),
             )
             augmentation = restricted.schreier_generating_morphism()
-            return (inclusion * restricted.inclusion() * augmentation)._corestrict_to_subgroup(self)
+            return (
+                inclusion * restricted.inclusion() * augmentation
+            )._corestrict_to_subgroup(self)
 
-        def _restricted_character_generating_morphism(self, character_subgroup, generated):
+        def _restricted_character_generating_morphism(
+            self, character_subgroup, generated
+        ):
             r"""Generate ``Gamma cap B`` by restricting a finite character condition to ``B``.
 
             If ``Gamma = rho^-1(H)`` in ``G``, then
@@ -2191,21 +2536,25 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                 index_bound=index_bound,
                 generators=generated.group_generators(),
             )
-            return (inclusion * restricted.inclusion() * augmentation)._corestrict_to_subgroup(self)
+            return (
+                inclusion * restricted.inclusion() * augmentation
+            )._corestrict_to_subgroup(self)
 
         def _character_intersection_generating_morphism(self, intersected_subgroups):
-            # Lazy: finite-family prerequisite is checked at realization, not construction
+
             group = self.supergroup()
             if not group.has_selected_finite_group_generating_set():
-                raise ValueError(f"cannot generate {self}: ambient {group} has no retained finite generating family")
-            # Exact index is available on the intersection itself now that character_data is retained.
-            # Only fall back to product bound when the intersection's character quotient is
-            # not yet complete (ValueError: no finite character quotient), not on arbitrary errors.
+                raise ValueError(
+                    f"cannot generate {self}: ambient {group} has no retained finite generating family"
+                )
+
+
+
             try:
                 q = self.finite_character_quotient()
-                # The intersection retains merged character data, so its own
-                # character quotient answers the exact index from the group
-                # orders of the generated image; no image element is listed.
+
+
+
                 index_bound = q.index()
             except ValueError:
                 index_bound = 1
@@ -2216,6 +2565,7 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                 index_bound=index_bound,
                 generators=group.group_generators(),
             )
+
 
 __all__ = [
     "CentralizerSubgroups",

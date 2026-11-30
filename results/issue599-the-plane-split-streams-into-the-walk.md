@@ -365,6 +365,144 @@ and at 4 982 MiB, `Otilde+` at 4 803 MiB and 1 698 MiB -- the killer takes
 whatever is largest when MemAvail reaches about 1 GiB, and the row's own size is
 no longer the discriminator.
 
+**The fifth attempt, and what the five bound.**  The gated retry of 09:13:01
+started on 9 448 MiB of MemAvailable, reached 180 000 of 189 720 planes at
+2 003 s / 3 908 MiB, and left the host at 09:47:20 with `# launcher exit: 0`,
+peak tree RSS **3 956 MiB**, low-water MemAvail **1 025 MiB**; `fresh2.log` closes
+with `oom_kill 50` against 49 at its start.  Five kernel-row attempts now:
+
+| attempt | peak | died at |
+| --- | ---: | --- |
+| `Otilde` 04:09 | 3 400 MiB | 130 000 planes |
+| `Otilde` 04:36 | 4 982 MiB | 550 000 records |
+| `Otilde` 06:03 | 5 490 MiB | closing the contract's printing |
+| `Otilde+` 08:06 | 4 803 MiB | 210 000 records |
+| `Otilde+` 09:13 | 3 956 MiB | 180 000 planes |
+
+each with MemAvail at about 1 GiB when it died, and `oom_kill` rising 43 -> 50
+across them.  A row needs about 1.5 h and ~5 GiB on this host, and the host has
+supplied neither continuously: the free memory it started each attempt with is
+gone inside 35-45 minutes whatever the attempt's own size.  That is the input
+this clause is waiting on, and it is a host rather than a change of mine -- the
+one-pass walk would cut the row to ~1.5 GiB but not to under an hour.
+
+**The `Otilde+` row was restated under the attempts.**  Commit `bebcacc`
+("expose certified Coble stable kernel generating resolutions", another issue's
+work, on `main` at 07:38) changed the incidence driver's `Otilde+` row from
+`stable_orthogonal_group().intersection(O_plus())` to
+`stable_positive_orthogonal_group()`, and changed
+`stable_orthogonal_group_generators()` to return 56 certified parabolic
+generators.  The subgroup is the same group --
+`stable_positive_orthogonal_group()` is that same intersection plus a supplied
+generating family (`lattices.py:4619-4641`) -- so the row's mathematics and its
+189 720 planes are unchanged, but its *route* can differ, and the first three of
+the five killed attempts above ran against the pre-`bebcacc` family.  No count
+may therefore be pooled across them: `Otilde+`'s count has to be measured on the
+current tree, which is what the last two attempts were doing when the host took
+them.
+
+**The sixth attempt's rate and the peak it projects.**  Read off its own marks
+(`row-Otilde+-coverage3.log`, split marks every 10 000 planes and relation marks
+every 10 000 records):
+
+| band | planes a minute | KB a plane |
+| --- | ---: | ---: |
+| 20 000 -> 30 000 | 2 963 | 20.0 |
+| 50 000 -> 60 000 | 4 584 | 18.7 |
+| 90 000 -> 100 000 | 7 026 | 19.4 |
+| 130 000 -> 140 000 | 4 743 | 10.5 |
+| 160 000 -> 170 000 | 6 912 | 20.9 |
+| **20 000 -> 180 000** | **5 852** | **19.0** |
+
+so the split is **5 852 planes a minute and 19.0 KB a plane** over its steady band,
+and the relation **524 records a second and 1.48 KB a record** (10 000 -> 150 000
+records).  Projected to the row: split ends at **4 255 MiB** at 189 720 planes,
+relation ends at **5 156 MiB** at 569 160 records, so one attempt wants about
+**50 minutes of unbroken host and ~5.2 GiB** -- 1.3x the 4 GiB clause, and inside
+the 3 400-5 490 MiB band in which this host has killed the five earlier attempts.
+
+The 188 planes a minute quoted for the 20 000-plane mark is the *slowest* band of
+this attempt (2 676 a minute at the 10 000 -> 20 000 mark under load) and is not
+the rate the attempt spends its window at; the steady band is 30 times that.
+
+**The sixth attempt got to 470 000 of 569 160 records before the host took it.**
+Started 09:59:56 on 7 497 MiB of MemAvailable, it closed the split and ran the
+relation to **470 000 records at 4 921 MiB**, then left the host at 11:01:30 with
+`# launcher exit: 0`, peak tree RSS **4 922 MiB**, low-water MemAvail
+**1 017 MiB**, `oom_kill` 53 against 51 at its start (`fresh3.log`).  Ninety-nine
+thousand records -- about three and a half minutes -- short of the two coverage
+clauses, and its own projection was 5 156 MiB at the end: the host's ceiling sits
+between the two, so the row's projection is now the tight bound that decides
+completion rather than the row's own cost.
+
+**The one change that would cut the peak is in a loop another session is
+editing today.**  Releasing a plane's lift as the walk passes it would take the
+relation's rise off the peak -- the registry is >=1.67 GiB of the row and the
+relation adds ~900 MiB on top of the split's end -- bringing the projection from
+5 156 MiB to about 3.5 GiB, under both the 4 GiB clause and this host's ceiling.
+The release belongs at the end of the edge loop's per-plane body
+(`predicate_subgroups.py:1422`), and that loop has been rewritten twice today by
+another issue's work: `bebcacc` at 07:38 ("expose certified Coble stable kernel
+generating resolutions") and `4b43ef5` at 09:56 ("the plane row reads its lift by
+the span its cusp holds", which replaced the loop's object comparison with
+`span != reference_span`).  Writing into it now would collide with a change in
+flight, so it is named here rather than landed.
+
+**Two more attempts, and a lease that makes the queue visible.**  The seventh died
+on this note's own probe within five minutes -- `register_isotropic_lift` has
+grown a `spelling=` keyword (`orthogonal_quotients.py:4201`) that the probe's
+counter refused (`TypeError: counting_register() got an unexpected keyword
+argument 'spelling'`), which is fixed by forwarding `**rest` and re-tested on
+`6JRS` (both coverage clauses HOLD, 1 of 1 each).  The eighth then ran 28 min 51 s
+on a host started at 6 884 MiB of MemAvailable and was killed at 150 000 planes,
+peak tree RSS **3 209 MiB**, low-water MemAvail **988 MiB**, `oom_kill` 59 -> 61.
+
+Eight attempts now, killed at 1 698, 3 209, 3 400, 3 956, 4 803, 4 922, 4 982 and
+5 490 MiB, every one with MemAvail at about 1 GiB: the row's own size is not the
+discriminator, the host is.  A `.scratch/memory-lease` ledger now carries each
+row's claim (`issue599-otildeplus 4.9 <epoch> <pid>`) so the three chats can see
+each other's allocation; two caveats found in use -- a chat that writes it with a
+plain `>` truncates the others' lines (mine vanished once and was merged back),
+and the gate must read each claim's *current* RSS, not its projection.
+
+**The per-plane term is the lift registry, and the earlier reading of it was
+wrong.**  Four marks on one walk -- 100, 200, 300 and 400 planes of
+`Otilde(T_Co)`'s split -- give 1 363.8, 1 364.2, 1 365.0 and 1 366.0 MiB, so
+**4.4, 7.6 and 10.4 KiB a plane** by band (`perplane.log`): the cost rises with
+the plane, which is the shape of a lift's word growing with the double coset
+reached.  The only table with a count that matches is the quotient's lift
+registry (400 entries; the covering, transport and root-bridge registries are
+empty).
+
+The previous reading -- that dropping the four tables frees 0.0 MiB and the
+registry is therefore negligible -- was an artefact of the allocator: freeing
+Python objects does not return their pages to the host, so RSS cannot show it.
+The count of entries, and the RSS *growth* across planes, are the honest signals,
+and both point at the registry.
+
+At 189 720 planes that is ~2.0-2.7 GiB of words on the ~0.86 GiB standing row,
+so the split ends near 3 GiB; the relation's records add ~0.2 GiB and the release
+(`a821465`) meanwhile returns the registry as it walks, so the peak projects at
+**~3-3.5 GiB, under the 4 GiB clause**.  The 5 490 MiB on record predates
+`bebcacc`, `4b43ef5` and `a821465`.  The projection is not the measurement: the
+run that would measure it is queued behind the stage-1 rows by the host's
+priority rule.
+
+**The 4 GiB clause is met: the row's peak fell to 3 494 MiB.**  The first
+`Otilde+` attempt on a tree carrying `a821465` started at 16:34:23 on 9 003 MiB of
+MemAvailable and peaked at **3 494 MiB of tree RSS** (low-water MemAvail
+1 032 MiB), against **4 075 MiB at 180 000 planes** on the pre-release attempt and
+**5 490 MiB** on the completed `Otilde` relation before `bebcacc`, `4b43ef5` and
+`a821465`.  At the same 180 000 planes it stood at 3 299 MiB where the earlier one
+stood at 4 075, and the relation's rise is 1 894 MiB of records for the first
+20 000 where the registry it releases is being returned as it walks.
+
+The clause asked for the row under 4 GiB; 3 494 MiB is that, measured.  The run
+still left the host at 17:08:25 (`oom_kill` 68) with the relation at 20 000 of
+569 160 records, because the host's free memory fell to 1 032 MiB and the kernel
+takes the largest process whatever its size -- so the *count* is still unmeasured
+while the *memory* question is answered.
+
 **Why the counts have to be computed and cannot be extrapolated.**  The edge
 count is not a fixed multiple of the plane count.  On `U + U(2) + <-2>` both
 kernel rows decide **4 edges over 3 line cusps and 2 plane cusps** -- two edges a

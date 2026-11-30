@@ -1179,6 +1179,44 @@ class LeftCosetGSets(OwnedParameterizedCategory):
             )
             return schreier._corestrict_to_subgroup(self.subgroup())
 
+        def schreier_family_members(self):
+            r"""Yield the members of the complete Schreier family, one at a time, in its order.
+
+            :meth:`schreier_generating_morphism` presents the family as the free
+            group on its ``|letters| * |orbit|`` pairs, which is what a caller
+            that wants the whole family asks for.  A caller that *selects* a
+            subfamily stops after a few members, and realizing the family to hand
+            it over costs one group element per pair whether or not they are
+            used.  This reads the same words, in the same order, from the
+            retained section and free cover, one at a time, so such a caller pays
+            for the members it reaches.
+
+            The members are yielded without ``drop_trivial``: a trivial member is
+            the pair whose word first reaches its point
+            (Holt--Eick--O'Brien, *Handbook of Computational Group Theory*,
+            Chapman & Hall/CRC, 2005, Section 4.1, p. 79), and deciding which
+            members those are is a pass over the whole family -- the cost this
+            reader exists to avoid.  A selection skips them on its own, since
+            their image is the identity and no subgroup fails to contain it.
+            """
+            assert self._coset_word_section is not None, (
+                f"Schreier generators of {self.subgroup()} are read from a pointed coset space "
+                f"with a word section through a free cover, which {self} was not built with"
+            )
+            free = self._coset_augmentation.domain()
+            augmentation = self._coset_augmentation
+            section = self._coset_word_section
+            letter_words = tuple(free.group_generators())
+            representation = self.permutation_representation()
+            permutations = tuple(representation(augmentation(letter)) for letter in letter_words)
+            points = tuple(self)
+            for position, point in enumerate(points):
+                for letter_position, letter_word in enumerate(letter_words):
+                    moved = permutations[letter_position](point)
+                    yield augmentation(
+                        (~section(moved)) * letter_word * section(points[position])
+                    )
+
         @cached_method
         def right_coset_projection(self):
             r"""``G -> H\\G``, presented on ``G/H`` by ``Hx |-> x^-1 H``: the set map ``x |-> x^-1 H``."""
@@ -1506,6 +1544,32 @@ class _OrbitSet:
         return f"Orbit set of {self.g_set()}"
 
 
+class _TranslationOrbitSet(_OrbitSet):
+    r"""The orbit set of a cyclic translation ``x |-> x + step`` on a ring.
+
+    The acting group is the infinite cyclic group presented by
+    ``Groups.Free(1)``; its generator moves a point by ``step``, so the
+    orbits are the cosets of the ideal ``(step)``.  That ideal's maintained
+    quotient decides the class relation, and this object reads its
+    cardinality when the quotient is finite: the class map is onto that
+    quotient with fibres the orbits, so the two cardinalities are one.
+    """
+
+    def __init__(self, g_set, quotient, **rest) -> None:
+        self._quotient = quotient
+        super().__init__(g_set, **rest)
+
+    def quotient(self):
+        r"""Return the ring quotient whose elements name the orbits."""
+        return self._quotient
+
+    def cardinality(self):
+        return self.quotient().cardinality()
+
+    def _repr_(self) -> str:
+        return f"Orbit set of the translation action on {self.g_set().point_set()}"
+
+
 class _DoubleCosetSet(_OrbitSet):
     r"""``Q \\ G / H`` as the ``Q``-orbits on the coset space ``G/H``.
 
@@ -1651,6 +1715,68 @@ def _orbit_set_presented_by(g_set, covering):
         g_set=g_set,
         orbit_covering=covering,
     )
+
+
+def _translation_orbit_set(ring, step):
+    r"""The orbit set of the integers under translation by the subgroup ``step*ZZ``.
+
+    The infinite cyclic group presented by ``Groups.Free(1)`` acts on the
+    underlying set of ``ring`` by ``k . n = n + k*step``.  Its orbits are the
+    cosets of the additive subgroup ``step*ZZ``, so two integers lie in one
+    orbit exactly when ``step`` divides their difference; the integers'
+    maintained ideal quotient ``ZZ/(step)`` decides that relation and names
+    each orbit.
+
+    This is the integer case: ``step`` is an integer, and ``ZZ/(step)`` is the
+    additive quotient ``ZZ/step*ZZ``.  No statement is made here about a
+    translation of another ring's additive group.
+
+    Returns ``(orbit_set, projection, representative)``: the orbit set as an
+    object of ``Sets()``, the projection of ``ring`` onto it, and a choice of
+    one point of ``ring`` in each orbit (the residue in ``[0, |step|)``).  For
+    ``step = 0`` the action is trivial and the quotient is ``ring`` itself
+    with the identity projection.
+    """
+    from sage_extensions.categories.sets.set_categories import Sets
+
+    if step == ring.zero():
+        identity = Sets().Mor(ring, ring).identity()
+        return ring, identity, identity
+    quotient = ring.quotient_ring(ring.ideal(step))
+    ideal = ring.ideal(step)
+    cyclic = OwnedGroups.Free(1)
+    generator = cyclic.group_generators()[0]
+
+    def exponent(word):
+        r"""The integer ``k`` whose power of the generator is ``word``.
+
+        ``Groups.Free(1)`` is the free group on one letter, so its element's
+        syllable decomposition is that power; the backend word states it.
+        """
+        return sum(
+            int(sign) for sign in word._backend_element.Tietze()
+        )
+
+    g_set = GObjects(cyclic, Sets()).on_set(
+        ring,
+        lambda word, point: point + step * exponent(word),
+        orbit_relation=lambda source, target: (target - source) in ideal,
+    )
+    category = Sets()
+    orbits = _object_of(
+        category,
+        _engine=(category, _TranslationOrbitSet, _Orbit),
+        g_set=g_set,
+        quotient=quotient,
+    )
+    projection = Sets().Mor(ring, orbits)(
+        lambda point: orbits.orbit_of(ring(point))
+    )
+    modulus = abs(int(step))
+    representative = Sets().Mor(orbits, ring)(
+        lambda orbit: ring(int(orbit.representative()) % modulus)
+    )
+    return orbits, projection, representative
 
 
 def _orbit_set(g_set):

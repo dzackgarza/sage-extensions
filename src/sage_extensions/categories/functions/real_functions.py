@@ -55,6 +55,7 @@ from sage.rings.power_series_ring import PowerSeriesRing
 from sage.rings.qqbar import AA
 from sage.rings.rational_field import QQ
 from sage.symbolic.expression import Expression
+from sage.symbolic.function_factory import function as _symbolic_function
 from sage.symbolic.integration.integral import integrate
 from sage.symbolic.operators import add_vararg, mul_vararg
 from sage.symbolic.ring import SR
@@ -89,7 +90,7 @@ from sage_extensions.categories.rings.ring_foundation import (
     _owned_integers,
 )
 from sage_extensions.categories.sets.cardinals import continuum
-from sage_extensions.categories.sets.set_categories import NN
+from sage_extensions.categories.sets.set_categories import NN, _FormulaMap
 from sage_extensions.logic import AtomicProposition
 from sage_extensions.rings.real import RR
 
@@ -332,9 +333,9 @@ def _l2_symbolic_verdict(expression, variable):
 
 
 
-# The generators of the two classes of functions recognized structurally,
-# each closed under the operations of _is_built_from: the first three are
-# C^infinity, and all are continuous on the whole line.
+
+
+
 _SMOOTH_FUNCTIONS = (exp, sin, cos)
 _CONTINUOUS_FUNCTIONS = _SMOOTH_FUNCTIONS + (sinh, cosh, tanh, sech, arctan, erf, abs_symbolic)
 
@@ -413,9 +414,9 @@ def _are_holder_conjugates(p, q) -> bool:
 
 
 
-# ---------------------------------------------------------------------------
-# The formula adapter.
-# ---------------------------------------------------------------------------
+
+
+
 
 
 def _function_formula(function):
@@ -433,6 +434,9 @@ def _function_formula(function):
     one states that frontier.
     """
     match function:
+        case _FormulaMap():
+            body, variables = function._formula_data()
+            return (body, variables[0]) if len(variables) == 1 else None
         case Expression() if len(function.arguments()) == 1:
             variable = function.arguments()[0]
             return function(variable), variable
@@ -522,6 +526,44 @@ def _pointwise_derivation(element):
             return None
 
 
+def _has_smooth_representation(definition, domain):
+    """Read the data of a represented smooth scalar map, not a smoothness test.
+
+    Formula and local derivative constructors declare their mathematical
+    hypotheses. The pointwise laws preserve that datum; they cannot create
+    it from an evaluation-only map. In particular no finite sample or Python
+    callable type supplies derivatives of every order.
+    """
+    from sage_extensions.categories.functions.smooth_germs import _SmoothGermFunction
+    from sage_extensions.categories.manifolds import (
+        _ChartExpression, _ChartwiseFunction, _RestrictedManifoldFunction,
+    )
+
+    if isinstance(definition, _SmoothGermFunction):
+        return definition.manifold is domain
+    if isinstance(definition, _ChartExpression):
+        return True
+    if isinstance(definition, _ChartwiseFunction):
+        return definition.manifold() is domain
+    if isinstance(definition, _RestrictedManifoldFunction):
+        return definition.domain is domain
+    if isinstance(definition, _ConstantMap):
+        return True
+    if isinstance(definition, _PointwiseValues):
+        operation = definition.operation()
+        if not (operation in (_pointwise_zero, _pointwise_sum, _pointwise_negative,
+                              _pointwise_product)
+                or isinstance(operation, functools.partial)
+                and operation.func is _pointwise_scalar_multiple):
+            return False
+        return all(_has_smooth_representation(_defining_function_of(operand), domain)
+                   for operand in definition.operands())
+    if isinstance(definition, (Expression, _FormulaMap)):
+        formula = _function_formula(definition)
+        return formula is not None and (domain is RR or not formula[0].variables())
+    return False
+
+
 def _required_formula(element, operation):
     formula = _map_formula(element)
     assert formula is not None, (
@@ -602,6 +644,21 @@ class _ConstantMap:
         return self._value
 
 
+def _constant_section(space, value):
+    r"""``value``, a value of the maps' codomain, as the constant section of ``space`` it denotes.
+
+    A section of a space of maps is a map ``X -> Y``, and a value ``y`` of ``Y``
+    is the map constant at ``y``; the space's own element constructor reads that
+    map, and the value reaches it through the codomain's coercion.  This is the
+    coercion every space of maps states from its field of values, and from the
+    owned rings that map into it, so that the coercion model can meet a section
+    and a numeral in one parent and the space need not state an operator per
+    numeral.  A callable coercion is called with its codomain first
+    (``sage.structure.coerce_maps.CallableConvertMap``).
+    """
+    return space(_constant_map(space.codomain()(value)))
+
+
 def _constant_map(value):
     r"""The defining function of the constant map with value ``value``.
 
@@ -619,9 +676,9 @@ def _constant_map(value):
             return _formula_map(expression, SR.var("t"))
 
 
-# ---------------------------------------------------------------------------
-# Conditions.
-# ---------------------------------------------------------------------------
+
+
+
 
 
 def _differentiability_condition(regularity, domain):
@@ -690,13 +747,89 @@ def _summability_condition(exponent, domain):
     return condition
 
 
-# ---------------------------------------------------------------------------
-# The function-space computation classes.
-# ---------------------------------------------------------------------------
+
+
+
 
 
 class _FunctionSpaceMap(_ConditionSubmoduleElement):
     r"""A map ``X -> Y`` in a function space: an element of ``Y^X`` admitted by the space's condition."""
+
+    def _constant_section_operand(self, value):
+        r"""The constant section the scalar ``value`` denotes, or ``None`` when it denotes none.
+
+        A map of a function space is a function ``X -> Y``, and a value ``y`` of
+        ``Y`` is the constant map at ``y``; the space's own element constructor
+        reads it (``_constant_map``).  The values' field is a scalar for its
+        space, and so is an element of an owned ring that maps into it -- a
+        session numeral is the owned integers' -- so ``1 + x^2`` and
+        ``2 * x`` are sums and multiples in the ring of functions (Lee,
+        *Introduction to Smooth Manifolds*, 2nd ed., Ch. 2, for the algebra of
+        smooth functions over ``R``).  A value that is a map already, or a
+        number of no owned ring, is no scalar operand and is answered ``None``.
+        """
+        from sage.structure.element import parent as element_parent
+        from sage.structure.parent import Parent
+
+        codomain = self.parent().codomain()
+        source = element_parent(value)
+        if source is codomain or source is int:
+            return _constant_section(self.parent(), value)
+        if isinstance(source, Parent):
+            from sage_extensions.categories.rings.ring_foundation import OwnedRings
+
+            if source in OwnedRings() and codomain.has_coerce_map_from(source):
+                return _constant_section(self.parent(), value)
+        return None
+
+    def _is_a_function_operand(self, value) -> bool:
+        r"""Whether ``value`` is a section of a space of functions, which this algebra's own law acts on.
+
+        The pointwise sum and product are stated between the sections of one
+        algebra of functions; a value of another kind -- a section of a vector
+        bundle, say -- is no operand of this algebra, and the operation says so by
+        answering ``None``, so that the other operand's own reading is used: the
+        functions scale a bundle's sections by the module structure of those
+        sections (``SmoothSectionModules.scalar_multiple``), not by the algebra's
+        pointwise product.
+        """
+        from sage.structure.element import parent as element_parent
+
+        return isinstance(element_parent(value), _FunctionSpace)
+
+    def __add__(self, other):
+        r"""The pointwise sum, reading a scalar operand as the constant section it is."""
+        constant = self._constant_section_operand(other)
+        if constant is not None:
+            return super().__add__(constant)
+        return super().__add__(other) if self._is_a_function_operand(other) else NotImplemented
+
+    def __mul__(self, other):
+        r"""The pointwise product, reading a scalar operand as the constant section it is."""
+        constant = self._constant_section_operand(other)
+        if constant is not None:
+            return super().__mul__(constant)
+        return super().__mul__(other) if self._is_a_function_operand(other) else NotImplemented
+
+    def _add_(self, other):
+        r"""The pointwise sum, reading a scalar operand as the constant section it is."""
+        constant = self._constant_section_operand(other)
+        return super()._add_(other if constant is None else constant)
+
+    def __radd__(self, other):
+        r"""The pointwise sum with a scalar on the left, read as the constant section it is."""
+        constant = self._constant_section_operand(other)
+        return NotImplemented if constant is None else constant + self
+
+    def _mul_(self, other):
+        r"""The pointwise product, reading a scalar operand as the constant section it is."""
+        constant = self._constant_section_operand(other)
+        return super()._mul_(other if constant is None else constant)
+
+    def __rmul__(self, other):
+        r"""The pointwise product with a scalar on the left, read as the constant section it is."""
+        constant = self._constant_section_operand(other)
+        return NotImplemented if constant is None else constant * self
 
     def __call__(self, point):
         r"""The value at ``point``."""
@@ -734,6 +867,37 @@ class _FunctionSpace(_ConditionSubmodule):
             value = self.unformed_module().inclusion().codomain()(value)
         return super().__contains__(value)
 
+    def _element_constructor_(self, value):
+        r"""Admit the map by the function space's defining condition (OWN-22).
+
+        Smoothness is a hypothesis, not a symbolic-expression test.
+        The smooth scalar specialization requires retained differential
+        data at its defining representation boundary.
+        """
+        domain = self.domain()
+        from sage_extensions.categories.manifolds import SmoothManifolds
+
+
+
+
+        from sage.structure.element import parent as element_parent
+        source = element_parent(value)
+        if (
+            isinstance(self, _DifferentiabilityClass)
+            and isinstance(source, _DifferentiabilityClass)
+            and source is not self
+            and domain is not source.domain()
+            and self.codomain() is source.codomain()
+            and self.differentiability() <= source.differentiability()
+            and domain in SmoothManifolds()
+            and source.domain() in SmoothManifolds()
+        ):
+            from sage_extensions.categories.manifolds import _engine_manifold, _RestrictedManifoldFunction
+
+            if _engine_manifold(domain).is_subset(_engine_manifold(source.domain())):
+                value = _RestrictedManifoldFunction(value, domain)
+        return super()._element_constructor_(value)
+
     def one(self):
         r"""The constant map with value one."""
         return self(_constant_map(self.codomain().one()))
@@ -753,9 +917,23 @@ class _DifferentiableMap(_FunctionSpaceMap):
         k = min(outer.differentiability(), inner.differentiability())
         target = C(k, inner.domain(), outer.codomain())
         outer_formula, inner_formula = _map_formula(self), _map_formula(other)
-        if outer_formula is None or inner_formula is None:
-            return target(lambda point: self(other(point)))
-        return target(_formula_map(outer_formula[0].subs({outer_formula[1]: inner_formula[0]}), inner_formula[1]))
+        if outer_formula is not None and inner_formula is not None:
+            return target(_formula_map(outer_formula[0].subs({outer_formula[1]: inner_formula[0]}), inner_formula[1]))
+        from sage_extensions.categories.manifolds import SmoothManifolds
+        if (k == Infinity and outer.domain() is RR and outer.codomain() is RR
+                and inner.domain() in SmoothManifolds()):
+            from sage_extensions.categories.functions.smooth_germs import (
+                _SmoothGermFunction, _function_jet,
+            )
+            manifold = inner.domain()
+
+            def provider(chart, point, order):
+                argument = _function_jet(other, chart, point, order)
+                outer_jet = _function_jet(self, RR.identity_chart(), argument.value(), order)
+                return outer_jet.compose((argument,))
+
+            return target(_SmoothGermFunction(manifold, provider))
+        return target(lambda point: self(other(point)))
 
     def derivative(self):
         r"""Return \(f'\), in \(C^{k-1}(X,Y)\) when \(k\) is finite."""
@@ -766,8 +944,15 @@ class _DifferentiableMap(_FunctionSpaceMap):
             f"cannot differentiate {self}: the derivative is computed from a formula in one real "
             f"variable, which is the derivative on the domain RR, but {space} has domain {space.domain()}"
         )
-        body, variable = _required_formula(self, "the derivative")
         target = space if k is Infinity else C(k - 1, space.domain(), space.codomain())
+        formula = _map_formula(self)
+        if formula is None and k is Infinity and space.codomain() is RR:
+            from sage_extensions.categories.functions.smooth_germs import (
+                _SmoothGermFunction, _function_jet,
+            )
+            return target(_SmoothGermFunction(RR, lambda chart, point, order:
+                _function_jet(self, chart, point, order + 1).partial(0)))
+        body, variable = _required_formula(self, "the derivative")
         return target(_formula_map(body.diff(variable), variable))
 
     def integral_from(self, lower):
@@ -810,6 +995,76 @@ class _DifferentiabilityClass(_FunctionSpace):
     def differentiability(self):
         return self._condition_engine_data["regularity"]
 
+    def _requires_smooth_germs(self):
+        from sage_extensions.categories.manifolds import SmoothManifolds
+
+        return (self.differentiability() == Infinity
+                and self.domain() in SmoothManifolds()
+                and self.codomain() is self.domain().coordinate_field())
+
+    def _element_from_underlying_set(self, value):
+        element = super()._element_from_underlying_set(value)
+        if self._requires_smooth_germs():
+            assert _has_smooth_representation(_defining_function_of(element), self.domain()), (
+                "A smooth scalar map requires its smooth local representation: "
+                "supply chart expressions or from_local_derivatives. "
+                "An evaluation-only callable defines a set map, not that datum."
+            )
+        return element
+
+    def __contains__(self, value):
+        from sage.structure.element import parent as element_parent
+
+        if self._requires_smooth_germs() and element_parent(value) is not self:
+            definition = _defining_function_of(value)
+            if not _has_smooth_representation(
+                    value if definition is None else definition, self.domain()):
+
+
+                return False
+        return super().__contains__(value)
+
+    def _derivation_module_realization(self, target_module):
+        r"""For A=C^oo(M), identify Der_R(A,A) with the owned sections of TM.
+
+        The regular module is read through its canonical scalar identification.
+        This uses the locality and chart-germ construction of the tangent
+        section owner, not the existence of a polynomial presentation of A.
+        """
+        from sage_extensions.categories.manifolds import SmoothManifolds
+
+        manifold = self.domain()
+        if (self.differentiability() == Infinity and manifold in SmoothManifolds()
+                and self.codomain() is manifold.coordinate_field()
+                and manifold.smooth_functions() is self
+                and target_module is self.regular_module()):
+            return manifold.tangent_bundle().sections()
+        return None
+
+    def from_local_derivatives(self, derivatives):
+        r"""Construct a smooth real function from its local derivatives.
+
+        The datum ``derivatives(chart, point, alpha)`` returns the owned
+        value of the partial derivative of multi-order ``alpha`` at a point
+        of the chart. Order zero is the function itself. The hypothesis is
+        that these are the derivatives of a smooth function and satisfy
+        the coordinate change laws on the actual overlaps (OWN-22).
+        This presentation is available for every smooth function, with no
+        assumption of analytic Taylor convergence or symbolic formulas.
+        """
+        from sage_extensions.categories.functions.smooth_germs import (
+            _SmoothGermFunction, _TaylorJet,
+        )
+        from sage_extensions.categories.manifolds import SmoothManifolds
+
+        manifold = self.domain()
+        assert manifold in SmoothManifolds() and self.differentiability() == Infinity
+        field = manifold.coordinate_field()
+        assert self.codomain() is field
+        return self(_SmoothGermFunction(manifold, lambda chart, point, order:
+            _TaylorJet.derivatives(field, int(manifold.dimension()), order,
+                                  lambda alpha: derivatives(chart, point, alpha))))
+
     def _cardinality_decision(self):
         r"""\(|C^k(\mathbb R,\mathbb R)|=2^{\aleph_0}\): a continuous map is fixed by its values on \(\mathbb Q\), and the constants give at least that many."""
         if self.domain() is RR and self.codomain() is RR:
@@ -841,10 +1096,43 @@ def _function_base_field(codomain):
     return codomain if codomain in Fields() else RR
 
 
+def _manifolds_of_class(regularity):
+    r"""The category a \(C^k\) map's domain is an object of.
+
+    A \(C^k\) map is defined on a manifold of class \(C^k\): a smooth manifold
+    for \(k=\infty\), a \(C^k\) manifold for finite \(k\ge 1\), and a
+    topological manifold for \(k=0\) (Lee, *Introduction to Smooth Manifolds*,
+    2nd ed., Ch. 1).  A complex manifold is smooth as the real manifold its
+    realification forgets to, which is the class its charts' functions are
+    taken in.
+    """
+    from sage_extensions.categories.manifolds import (
+        ComplexManifolds,
+        DifferentiableManifolds,
+        SmoothManifolds,
+        TopologicalManifolds,
+    )
+
+    match regularity:
+        case _ if regularity is Infinity:
+            return (
+                SmoothManifolds(),
+                ComplexManifolds(),
+            )
+        case _ if regularity == 0:
+            return (TopologicalManifolds(),)
+        case _:
+            return (DifferentiableManifolds(),)
+
+
 @cached_function(key=lambda regularity, domain, codomain: (_exponent_key(regularity), id(domain), id(codomain)))
 def _differentiability_class(regularity, domain, codomain):
     r"""Build \(C^k(X,Y)\) as a condition submodule of \(Y^X\); for \(Y\) a field, the algebra on it."""
     field = _function_base_field(codomain)
+    assert any(domain in manifolds for manifolds in _manifolds_of_class(regularity)), (
+        f"C^k(X, Y) is the space of maps of class C^{_parameter_name(regularity)} on a "
+        f"manifold of that class, and {domain} is in {domain.category()}"
+    )
     assert codomain is field or codomain in VectorSpaces(field), (
         f"C^k(X, Y) is a vector space of maps over the field of its values, so Y must be a "
         f"vector space over {field}, or that field itself, but {codomain} is not"
@@ -858,8 +1146,8 @@ def _differentiability_class(regularity, domain, codomain):
     )
     if codomain is not field:
         return module
-    # C^k(X, K) is closed under the pointwise product, which is K-bilinear,
-    # associative, commutative and has the constant one as unit.
+
+
     tensor = Modules(field).tensor_product((module, module))
     multiplication = tensor.from_bilinear_map(
         module, lambda left, right: module(_product_of_sections(left, right))
@@ -898,6 +1186,206 @@ class _DifferentiabilityClassNotation:
 
 
 C = _DifferentiabilityClassNotation()
+
+
+def _flat_exponential_value(self, i, j, m, a, b):
+    r"""The value of ``flat_exponential(i, j, m, a, b)`` at constant arguments, or ``None``.
+
+    For ``b > 0`` it is ``d^i/da^i d^j/db^j (a^(-m) exp(-a/b))``, computed in closed form;
+    for ``b < 0`` it is ``0``, and so is every derivative, since the function vanishes on
+    the open half-plane ``b < 0``.  At ``b = 0`` it is ``0`` when ``a > 0``: there
+    ``exp(-a/b)`` and each of its derivatives tend to ``0`` faster than any power of ``b``
+    (Lee, *Introduction to Smooth Manifolds*, 2nd ed., Lemma 2.20).  ``None`` leaves the
+    expression symbolic.
+    """
+    if not SR(b).is_constant():
+        return None
+    if bool(SR(b) < 0):
+        return SR.zero()
+    if not SR(a).is_constant():
+        return None
+    if bool(SR(b) == 0):
+        assert bool(SR(a) > 0), (
+            f"flat_exponential({i}, {j}, {m}, {a}, {b}) is asked at b = 0 with a = {a}: the "
+            f"function a^(-m) exp(-a/b) is smooth at b = 0 only where a > 0"
+        )
+        return SR.zero()
+    a, b = SR(a), SR(b)
+    polynomial = sum((SR(c)*a**p*b**q for p,q,c in _flat_monomials(int(i), int(j), int(m))), SR.zero())
+    return (-a/b).exp()*polynomial
+
+
+@cached_function
+def _flat_monomials(i, j, m):
+    r"""Coefficients of the Laurent polynomial multiplying exp(-a/b).
+
+    Starting with a^(-m), apply the product rule for differentiation in
+    a and b. All b exponents are nonpositive. When m <= 0 the a
+    exponents remain nonnegative, including after differentiation; thus
+    the formula introduces no spurious pole at a=0 on b>0.
+    """
+    assert i >= 0 and j >= 0
+    terms = {(-m, 0): 1}
+    for in_a in (True,)*i + (False,)*j:
+        next_terms = {}
+        for (p, q), c in terms.items():
+            contributions = (
+                (((p-1, q), p*c), ((p, q-1), -c)) if in_a
+                else (((p, q-1), q*c), ((p+1, q-2), c))
+            )
+            for exponent, coefficient in contributions:
+                if coefficient:
+                    next_terms[exponent] = next_terms.get(exponent, 0) + coefficient
+        terms = {exponent: c for exponent,c in next_terms.items() if c}
+    return tuple((p, q, c) for (p,q),c in terms.items())
+
+
+def _flat_exponential_exact(i, j, m, a, b):
+    r"""Evaluate the represented mixed derivative in the owned real field.
+
+    On b>0, use outward enclosures of the explicit Laurent polynomial
+    times exp(-a/b). For b<=0 and a>0, the extension has value zero.
+    A box straddling b=0 with a>0 also has a certified enclosure:
+    writing u=a/b on its positive part, a^p b^q exp(-u)
+    has absolute value at most (1-q)! |a^(p+q-1)| b, since
+    u^(-q) exp(-u) <= (1-q)!/u. This bound tends to zero at the
+    boundary for every derivative, without deciding Cauchy equality.
+    """
+    from math import factorial
+    from sage.rings.real_arb import RealBallField
+    from sage_extensions.logic import ask
+    from sage_extensions.rings.real import RR, _cauchy_sequence_from_enclosures
+    from sage_extensions.categories.manifolds import CoverageUndecided
+
+    a, b = RR(a), RR(b)
+    zero = RR.zero()
+    terms = _flat_monomials(i, j, m)
+    if ask(b < zero, max_prec=64) is True:
+        return zero
+
+
+
+    if not (ask(b > zero, max_prec=64) is True and m <= 0):
+        if ask(a > zero) is not True:
+            if ask(b < zero) is True:
+                return zero
+            if ask(b > zero) is not True or (m > 0 and ask(a != zero) is not True):
+                raise CoverageUndecided("the flat exponential's actual smooth domain is not certified")
+
+    def enclose(precision):
+        field = RealBallField(precision)
+        A, B = a._arb_(field), b._arb_(field)
+        if not A.is_finite():
+            return A
+        if not B.is_finite():
+            return B
+        lower, upper = B.endpoints()
+        if upper <= 0:
+            return field.zero()
+        if lower > 0:
+            if m > 0 and A.contains_zero():
+                return field("NaN")
+            polynomial = sum((field(c)*A**p*B**q for p,q,c in terms), field.zero())
+            return (-A/B).exp()*polynomial
+        if A.lower() <= 0:
+            return field("NaN")
+        bound = sum((abs(c)*factorial(1-q)*abs(A**(p+q-1))
+                     for p,q,c in terms), field.zero()) * upper.exact_rational()
+        if not bound.is_finite():
+            return bound
+        return field(0, rad=bound.upper().exact_rational())
+
+    return RR.of_cauchy(_cauchy_sequence_from_enclosures(enclose))
+
+
+def _flat_exponential_derivative(self, i, j, m, a, b, diff_param):
+    r"""The partial derivatives of ``flat_exponential`` in ``a`` and ``b``: the next orders."""
+    assert int(diff_param) in (3, 4), (
+        f"flat_exponential({i}, {j}, {m}, {a}, {b}) is differentiated in its arguments a and b; "
+        f"the orders i, j and the power m are integers, and argument {diff_param} is one of them"
+    )
+    if int(diff_param) == 3:
+        return flat_exponential(i + 1, j, m, a, b)
+    return flat_exponential(i, j + 1, m, a, b)
+
+
+flat_exponential = _symbolic_function(
+    "flat_exponential",
+    nargs=5,
+    eval_func=_flat_exponential_value,
+    derivative_func=_flat_exponential_derivative,
+    latex_name=r"\mathcal{E}",
+)
+flat_exponential.__doc__ = r"""``flat_exponential(i, j, m, a, b)``: ``d^i_a d^j_b (a^(-m) exp(-a/b))`` for ``b > 0``, ``0`` for ``b <= 0``.
+
+The function ``f(t) = exp(-1/t)`` for ``t > 0`` and ``0`` for ``t <= 0`` is smooth
+(Lee, *Introduction to Smooth Manifolds*, 2nd ed., Lemma 2.20); ``flat_exponential(0, 0,
+0, 1, t)`` is it.  The two-argument form ``exp(-a/b) = f(b/a)`` for ``a > 0`` keeps every
+formula built from it regular where a denominator ``a`` vanishes on the side ``b < 0``,
+which is where the function is identically zero; the power ``a^(-m)`` absorbs a pole of
+order ``m`` there. It is smooth on ``{b < 0} union {a > 0}`` and also where
+``b > 0`` and ``a^(-m)`` is smooth (in particular, at ``a=0`` when ``m<=0``).
+Its derivatives are its next orders, so the
+derivative of a formula built from it is again a closed formula.
+"""
+
+
+def smooth_step(below, above, scale):
+    r"""The smooth step ``h = f(b/a)/(f(b/a) + f(c/a))``, with ``b = below``, ``c = above``, ``a = scale``.
+
+    Lee's smooth step (*Introduction to Smooth Manifolds*, 2nd ed., Lemma 2.21) is
+    ``h(t) = f(t)/(f(t) + f(1 - t))``, with ``h = 0`` for ``t <= 0`` and ``h = 1`` for
+    ``t >= 1``; here ``t = below/scale`` and ``1 - t = above/scale``, so
+    ``below + above = scale``.  The denominator never vanishes, because ``t`` and
+    ``1 - t`` are not both nonpositive.
+    """
+    assert bool((SR(below) + SR(above) - SR(scale)).simplify_rational() == 0), (
+        f"the smooth step is f(t)/(f(t) + f(1 - t)) with t = {below}/{scale}, and "
+        f"{above}/{scale} is not 1 - t"
+    )
+    rising = flat_exponential(0, 0, 0, scale, below)
+    return rising / (rising + flat_exponential(0, 0, 0, scale, above))
+
+
+def _flat_ratio_value(self, k, r):
+    return None
+
+
+def _flat_ratio_derivative(self, k, r, diff_param):
+    return _flat_ratio(k + 1, r)
+
+
+_flat_ratio = _symbolic_function(
+    "_flat_ratio", nargs=2, eval_func=_flat_ratio_value, derivative_func=_flat_ratio_derivative
+)
+
+
+def _flat_ratio_form(expression):
+    r"""``expression`` with each ``flat_exponential(i, j, m, a, b)`` written through ``f(b/a)``.
+
+    Where ``a > 0``, ``a^(-m) exp(-a/b) = a^(-m) f(b/a)``, so the function is a formula in
+    the one quantity ``b/a`` and its derivatives are those of ``f`` at ``b/a``.  Two
+    formulas that state one function in two charts carry its flat factor with
+    arguments scaled differently -- ``(a, b)`` and ``(lambda a, lambda b)``,
+    ``lambda > 0`` the denominator of a coordinate change -- and this form, with
+    ``b/a`` brought to lowest terms, is the same for both.  It is the comparison form
+    of an overlap, where every first argument is positive; it is never a value.
+    """
+    expression = SR(expression)
+    operator = expression.operator()
+    if operator is None:
+        return expression
+    operands = tuple(_flat_ratio_form(operand) for operand in expression.operands())
+    if operator == flat_exponential:
+        i, j, m, a, b = operands
+        first, second = SR.var("flat_a flat_b")
+        form = (first ** (-int(m)) * _flat_ratio(0, second / first)).diff(first, int(i)).diff(
+            second, int(j)
+        )
+        ratio = (SR(b).simplify_rational() / SR(a).simplify_rational()).simplify_rational()
+        scaled = SR.var("flat_r")
+        return form.subs({second: scaled * first}).subs({first: a}).subs({scaled: ratio})
+    return operator(*operands)
 
 
 def _l2_pairing(left, right):
