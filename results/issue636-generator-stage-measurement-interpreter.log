@@ -1,0 +1,37 @@
+# Why results/issue636-generator-stage-measurement.py has no run in this record.
+# Every command below was run on this VM; outputs are verbatim.
+
+$ ls -d ~/sage-image/rootfs/sage/local
+(absent)
+$ ls ~/sage-image/rootfs/sage/local/bin
+(absent)
+$ find ~/sage-image/rootfs -maxdepth 4 -name sage -type f
+(no interpreter; only ~/sage-image/rootfs/sage/sage, the unbuilt source script)
+$ ~/sage-image/run.sh /bin/bash -c 'echo alive; command -v sage || echo no-sage'
+alive
+no-sage
+
+$ command -v sage; sage --version
+/opt/math/bin/sage
+10.8
+
+$ cd <clone at 796e2c15> && PYTHONPATH=$PWD/src:<port>/src \
+    /opt/math/bin/python -c "import sage.all; import runpy; \
+      runpy.run_path('results/issue636-generator-stage-measurement.py', run_name='__main__')"
+Traceback (most recent call last):
+  ...
+  File ".../src/sage_extensions/rings/real.py", line 1322, in <module>
+    RR = ExactRealField()
+  File ".../src/sage_extensions/categories/algebras/algebras.py", line 657, in _algebra_from_native_ring
+    module = Modules(ring)(presentation)
+  File "/opt/math/lib/python3.12/site-packages/sage/categories/rings.py", line 1710, in free_module
+    raise ValueError("base must be a subring of this ring")
+ValueError: base must be a subring of this ring
+
+$ cd <clone at 796e2c15> && python3 -m py_compile results/issue636-generator-stage-measurement.py
+py_compile ok
+
+# The pinned image therefore cannot run this library on this VM, and the host
+# Sage 10.8 refuses rings/real.py:1322. The instrumented call is syntax-checked
+# only. results/issue636-the-generator-stage-attribution.md states which numbers
+# are measured (the existing profile at 6c2f8f9e3) and which are source-level.
