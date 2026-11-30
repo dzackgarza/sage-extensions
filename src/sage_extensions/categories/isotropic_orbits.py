@@ -2738,7 +2738,86 @@ def _divided_class_isotropic_plane_orbits(subgroup, representatives, stabilizer_
     representatives = tuple(representatives)
     if not representatives:
         raise ValueError(f"the divided-class plane orbits of {subgroup} need at least one ambient representative")
+    if not subgroup.finite_character_quotient()._has_discriminant:
+        return _PlaneStabilizerOrbitDecomposition(subgroup, representatives).orbits()
     return _DividedClassPlaneOrbitDecomposition(subgroup, representatives, stabilizer_generators).orbits()
+
+
+class _PlaneStabilizerOrbitDecomposition:
+    r"""The planes of one ambient orbit, realized from the plane's own stabilizer.
+
+    The divided-class decomposition counts ``\Gamma``-orbits as orbits of the
+    subgroup's discriminant image on the plane's divided-class set, and it
+    needs that image: a subgroup cut out by characters with no discriminant
+    factor -- the real-spinor kernel of a lattice whose discriminant form
+    carries no such condition, on `L` of signature `(2,2)` and determinant
+    `729` among them -- has no `\rho(\Gamma)` to walk, and the class set alone
+    says nothing about the spinor character.
+
+    The orbits there are still the double cosets
+    ``\chi(\Gamma) \chi(G) / \chi(H)`` of Dutour Sikirić--Hulek,
+    arXiv:2302.01679v2, Lemma 3.6, printed p. 22, with
+    ``\chi = (\rho, \mathrm{sn})`` the joint character; the stabilizer supplies
+    them.  Each representative's own stabilizer is certified complete by
+    :meth:`...PrimitiveIsotropicSubobjects.ParentMethods.parabolic_completeness_decision`
+    or, where that certificate is absent, the family is the exact one whose
+    double cosets are then computed -- and where that family may not be all of
+    the stabilizer a two-orbit answer is refused by name rather than counted
+    (``orthogonal_quotients._plane_orbit_from_odd_stabilizer``).  So no
+    discriminant image, ambient line row or ambient plane classification is
+    constructed here.
+    """
+
+    def __init__(self, subgroup, representatives) -> None:
+        self._group = subgroup
+        self._representatives = tuple(representatives)
+        self._lattice = self._representatives[0].inclusion().codomain()
+        if any(
+            plane.inclusion().codomain() is not self._lattice
+            for plane in self._representatives
+        ):
+            raise ValueError(
+                f"the plane orbits of {subgroup} need every ambient representative to be a "
+                f"plane of one lattice: the first is a plane of {self._lattice} and another is not"
+            )
+
+    def lattice(self):
+        r"""Return the lattice whose planes are being classified."""
+        return self._lattice
+
+    def group(self):
+        r"""Return the subgroup acting."""
+        return self._group
+
+    def plane_of(self, start, point):
+        r"""Refuse the divided-class lookup: this route names no class-set point."""
+        raise ValueError(
+            f"the plane orbits of {self._group} are realized from the plane's stabilizer here, "
+            f"not from a point of the divided-class set, so the {start}-th representative's "
+            f"point {point} names no plane"
+        )
+
+    def orbits(self):
+        r"""Return one :class:`IsotropicPlaneOrbit` per double coset of the stabilizer."""
+        from sage_extensions.categories.orthogonal_quotients import (
+            _plane_orbit_from_odd_stabilizer,
+        )
+        from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
+
+        orbits = []
+        for start, representative in enumerate(self._representatives):
+            planes = _plane_orbit_from_odd_stabilizer(self._group, representative)
+            if planes is None:
+                raise ValueError(
+                    f"the {self._group}-orbits of the plane {representative} of {self._lattice} are "
+                    f"not decided: its character quotient carries no discriminant factor whose "
+                    f"finite double cosets could be walked, and the plane's own stabilizer did not "
+                    f"decide them either, so no orbit count is returned"
+                )
+            orbits.extend(
+                IsotropicPlaneOrbit(self, start, None, plane) for plane in planes
+            )
+        return finite_ordered_set(tuple(orbits))
 
 
 class CuspLayerEnumeration(SageObject):
