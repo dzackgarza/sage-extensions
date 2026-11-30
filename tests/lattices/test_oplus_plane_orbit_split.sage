@@ -222,3 +222,36 @@ def test_the_exact_plane_stabilizer_family_survives_an_indefinite_quotient() -> 
     for generator in family:
         assert generator in automorphisms
         assert plane.stabilizes(generator) is True
+
+
+def test_the_marked_stabilizer_family_decides_a_plane_without_a_parabolic_certificate() -> None:
+    r"""Containment decided on a plane whose parabolic has no certificate.
+
+    On `L = U + U + U` and `P = <e1,e2>` the parabolic certifies nothing
+    (`P^perp / P = U` is indefinite), and the exact stabilizer family is the
+    marked-lattice stabilizer construction's ten generators.  Four of them lie
+    outside `O^+(L)` -- an exhibited odd element of the full integral stabilizer,
+    not a determinant read separately -- so `chi(H)` is not contained in
+    `chi(O^+)` and the double cosets `chi(O^+) \ chi(O(L)) / chi(H)` of Dutour
+    Sikirić--Hulek, Lemma 3.6, printed p. 22, are one: the ambient orbit is a
+    single `O^+`-orbit.  The split count is read from the same family, so the
+    one-class answer is computed and not inferred from a missing witness.
+    """
+    gram = [[0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0]]
+    lattice = Lattices(ZZ)(gram)
+    labels = tuple(lattice.module_generating_set())
+    plane = lattice.primitive_isotropic_subobject(
+        lattice.module_generator(labels[0]), lattice.module_generator(labels[2])
+    )
+    group = lattice.O_plus()
+    quotient = group.finite_character_quotient()
+    family = quotient.exact_isotropic_stabilizer_generators(plane)
+    marked = tuple(lattice.Aut().isotropic_stabilizer_generators(plane))
+    assert len(family) == len(marked) == 10
+    assert family == marked
+    outside = [generator for generator in family if generator not in group]
+    assert len(outside) == 4
+    assert all(plane.stabilizes(generator) is True for generator in outside)
+    assert len(quotient.splitting_isometries(family)) == 1
+    assert int(group.isotropic_plane_orbits([plane]).cardinality()) == 1
