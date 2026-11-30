@@ -136,3 +136,17 @@ def test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits() -> None:
     assert len(family) > 0
     outside = [generator for generator in family if generator not in lattice.O_plus()]
     assert outside == []
+
+
+def test_the_blind_lattice_has_another_ambient_plane_orbit() -> None:
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    e0, e1, e2, e3 = tuple(lattice.module_generators())
+    named_plane = lattice.primitive_isotropic_subobject(e0, e1)
+    other_vectors = (e0 + 2 * e1, 9 * e1 - 6 * e2 + e3)
+    other_plane = lattice.primitive_isotropic_subobject(*other_vectors)
+    assert all(vector.q() == lattice.base_ring().zero() for vector in other_vectors)
+    assert lattice.b(*other_vectors) == lattice.base_ring().zero()
+    assert other_plane.is_primitive() is True
+    automorphisms = lattice.Aut()
+    assert automorphisms.isotropic_equivalence_witness(named_plane, other_plane) is None
+    assert automorphisms.isotropic_equivalence_witness(other_plane, named_plane) is None
