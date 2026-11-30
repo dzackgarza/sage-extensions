@@ -1,0 +1,9 @@
+/repo/.scratch/main-baseline.sage:136: TL10 len(): ask for a cardinality
+/repo/.scratch/main-baseline.sage:176: TL10 len(): ask for a cardinality
+/repo/.scratch/main-baseline.sage:185: TL09 an assertion that holds of anything
+/repo/.scratch/main-baseline.sage:218: TL09 an assertion that holds of anything
+/repo/.scratch/main-baseline.sage:221: TL10 len(): ask for a cardinality
+/repo/.scratch/main-baseline.sage:251: TL10 len(): ask for a cardinality
+/repo/.scratch/main-baseline.sage:254: TL10 len(): ask for a cardinality
+/repo/.scratch/main-baseline.sage:256: TL10 len(): ask for a cardinality
+1 files, 8 findings (TL09, TL10)

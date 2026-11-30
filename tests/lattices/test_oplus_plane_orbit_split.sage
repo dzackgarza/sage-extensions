@@ -186,6 +186,100 @@ def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
     assert group.isotropic_equivalence_witness(representatives[0], representatives[1]) is None
 
 
+def test_the_second_ambient_plane_class_is_a_single_o_plus_orbit() -> None:
+    r"""The companion plane `Q` is one `O^+`-orbit, decided by an exhibited odd element.
+
+    `Q = <e1 + 2 e2, 9 e1 - 6 e2 + e3>` is primitive and totally isotropic and is not
+    `O(L)`-equivalent to `P = <e1, e2>`
+    (`test_the_blind_lattice_has_another_ambient_plane_orbit`), so the answer for `P`
+    does not name the count of the lattice's plane row.  Unlike `P`, the stabilizer of
+    `Q` meets the odd coset: its certified integral parabolic family contains an
+    element of real spinor norm `-1`, and so does the marked-lattice stabilizer family.
+    That element has determinant `1`, which is why its parity is read as membership in
+    `O^+ = ker(sn_RR)` and never from a determinant.  An element of `H` outside `O^+`
+    gives `chi(O^+) chi(H) = chi(O(L))`, so by D. Dutour Sikirić and K. Hulek,
+    arXiv:2302.01679v2, Lemma 3.6, printed p. 22, the double cosets of `O(L).Q` are
+    one and the public call returns one plane, not two.
+
+    The lattice therefore carries both answers: `P` is two `O^+`-orbits and `Q` is one,
+    and neither count is read from a failed witness search.
+    """
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    zero = lattice.base_ring().zero()
+    basis = tuple(lattice.module_generators())
+    vectors = (basis[0] + 2 * basis[1], 9 * basis[1] - 6 * basis[2] + basis[3])
+    plane = lattice.primitive_isotropic_subobject(*vectors)
+    assert all(vector.q() == zero for vector in vectors)
+    assert lattice.b(vectors[0], vectors[1]) == zero
+    assert plane.is_primitive() is True
+    assert int(plane.module_rank()) == 2
+    certified, obstruction = plane.parabolic_completeness_decision()
+    assert certified is True
+    assert obstruction is None
+    group = lattice.O_plus()
+    automorphisms = lattice.Aut()
+    quotient = group.finite_character_quotient()
+    witness = quotient.plane_odd_character_witness(plane)
+    assert witness in automorphisms
+    assert plane.stabilizes(witness) is True
+    assert witness.determinant() == ZZ.one()
+    assert witness not in group
+    marked = tuple(automorphisms.isotropic_stabilizer_generators(plane))
+    assert all(generator in automorphisms for generator in marked)
+    assert all(plane.stabilizes(generator) is True for generator in marked)
+    outside = tuple(generator for generator in marked if generator not in group)
+    assert outside
+    assert all(generator.determinant() == ZZ.one() for generator in outside)
+    parabolic = tuple(plane.parabolic_stabilizer_generators())
+    assert all(generator in automorphisms for generator in parabolic)
+    assert all(plane.stabilizes(generator) is True for generator in parabolic)
+    assert any(generator not in group for generator in parabolic)
+    exact = tuple(quotient.exact_isotropic_stabilizer_generators(plane))
+    assert int(quotient.splitting_isometries(exact).cardinality()) == 1
+    assert int(quotient.splitting_isometries(marked).cardinality()) == 1
+    orbits = group.isotropic_plane_orbits([plane])
+    assert int(orbits.cardinality()) == 1
+    representative = next(iter(orbits)).representative()
+    assert representative.is_primitive() is True
+    assert automorphisms.isotropic_equivalence_witness(plane, representative) in automorphisms
+
+
+def test_the_two_plane_classes_of_the_blind_lattice_are_three_o_plus_orbits() -> None:
+    r"""The public plane row over both known ambient classes: `2 + 1 = 3` orbits.
+
+    The call classifies the `O^+(L)`-orbits inside each `O(L)`-orbit it is given, so
+    the two classes of the blind lattice contribute the two certified-split planes
+    over `P = <e1, e2>` and the single plane over
+    `Q = <e1 + 2 e2, 9 e1 - 6 e2 + e3>` whose stabilizer meets the odd coset.  The
+    count is the sum of the two double-coset counts and not a consequence of the
+    ambient classes being distinct.
+    """
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    basis = tuple(lattice.module_generators())
+    named = lattice.primitive_isotropic_subobject(basis[0], basis[1])
+    other = lattice.primitive_isotropic_subobject(
+        basis[0] + 2 * basis[1],
+        9 * basis[1] - 6 * basis[2] + basis[3],
+    )
+    group = lattice.O_plus()
+    automorphisms = lattice.Aut()
+    orbits = group.isotropic_plane_orbits([named, other])
+    assert int(orbits.cardinality()) == 3
+    representatives = tuple(orbit.representative() for orbit in orbits)
+    assert all(representative.is_primitive() is True for representative in representatives)
+    over_named = sum(
+        1
+        for representative in representatives
+        if automorphisms.isotropic_equivalence_witness(named, representative) is not None
+    )
+    over_other = sum(
+        1
+        for representative in representatives
+        if automorphisms.isotropic_equivalence_witness(other, representative) is not None
+    )
+    assert (over_named, over_other) == (2, 1)
+
+
 def test_the_exact_plane_stabilizer_family_survives_an_indefinite_quotient() -> None:
     r"""The exact stabilizer family of a plane whose quotient is indefinite.
 

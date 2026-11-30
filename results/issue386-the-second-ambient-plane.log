@@ -1,0 +1,52 @@
+lattice Integral lattice of rank 4 and signature (2, 2) rank 4
+quotient index of chi(O+) in chi(O(L)) 2
+spinor kernel True determinant kernel False discriminant factor False
+[  27.524s] quotient
+P q values [True, True] cross pairing True
+P coordinates [[1, 0, 0, 0], [0, 1, 0, 0]] 2x2 minors [1, 0, 0, 0, 0, 0] largest 1
+P primitive True rank 2 perp rank 2 quotient rank 0
+P divided classes ('0', '[2]', '[3]', '[2] + 3*[3]')
+Q q values [True, True] cross pairing True
+Q coordinates [[1, 2, 0, 0], [0, 9, -6, 1]] 2x2 minors [9, -6, 1, -12, 2, 0] largest 12
+Q primitive True rank 2 perp rank 2 quotient rank 0
+Q divided classes ('0', '[2] + 6*[3]', '-18*[0] + 9*[1] + 31*[2] + 105*[3]', '-18*[0] + 9*[1] + 34*[2] + 123*[3]')
+[  27.608s] plane structure
+P parabolic_completeness_decision (True, None)
+P plane_odd_character_witness None
+P direct _plane_orbit_from_odd_stabilizer 2
+[  28.712s] P witness and decision
+Q parabolic_completeness_decision (True, None)
+Q plane_odd_character_witness {'integral': True, 'stabilizes (both directions)': True, 'determinant': 1, 'real spinor norm one': False, 'in O+': False}
+Q direct _plane_orbit_from_odd_stabilizer 1
+[  29.151s] Q witness and decision
+P certified family 15 marked family 10 exact family 15 parabolic == exact True
+P certified (det, real sn one, in O+, stabilizes) [(1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True)]
+P certified outside O+ 0 all determinants one True
+[  34.745s] P certified parity
+P marked (det, real sn one, in O+, stabilizes) [(1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True)]
+P marked outside O+ 0 all determinants one True
+[  34.865s] P marked parity
+P |chi(marked)| 1 |chi(exact)| 1 chi(marked) <= chi(exact) True chi(exact) <= chi(marked) True
+P marked images inside chi(O+) [True, True, True, True, True, True, True, True, True, True]
+P splittings from certified 2 from marked 2 from exact 2
+[  35.961s] P character image and splittings
+Q certified family 18 marked family 16 exact family 18 parabolic == exact True
+Q certified (det, real sn one, in O+, stabilizes) [(1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, False, False, True), (1, True, True, True), (1, True, True, True)]
+Q certified outside O+ 1 all determinants one True
+[  44.330s] Q certified parity
+Q marked (det, real sn one, in O+, stabilizes) [(1, True, True, True), (1, True, True, True), (1, True, True, True), (1, False, False, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, True, True, True), (1, False, False, True)]
+Q marked outside O+ 2 all determinants one True
+[  44.538s] Q marked parity
+Q |chi(marked)| 2 |chi(exact)| 2 chi(marked) <= chi(exact) True chi(exact) <= chi(marked) True
+Q marked images inside chi(O+) [True, True, True, False, True, True, True, True, True, True, True, True, True, True, True, False]
+Q splittings from certified 1 from marked 1 from exact 1
+[  45.768s] Q character image and splittings
+public isotropic_plane_orbits(Q) 1 primitive [True] ambient class of each [['Q']]
+public isotropic_plane_orbits(Q) pairwise O+ witnesses []
+[  46.908s] public row Q
+public isotropic_plane_orbits(P) 2 primitive [True, True] ambient class of each [['P'], ['P']]
+public isotropic_plane_orbits(P) pairwise O+ witnesses [(0, 1, False)]
+[  49.596s] public row P
+public isotropic_plane_orbits(P+Q) 3 primitive [True, True, True] ambient class of each [['P'], ['P'], ['Q']]
+public isotropic_plane_orbits(P+Q) pairwise O+ witnesses [(0, 1, False), (0, 2, False), (1, 2, False)]
+[  53.800s] public row P+Q
