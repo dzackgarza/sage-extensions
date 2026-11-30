@@ -82,10 +82,16 @@ discriminant-only branch of `image_order` (`:960`) is the one that reaches
 
 ## 3. Verdict: no violated owner contract
 
-- **No wrong result** on this path. `_ambient_generators` raises rather than
-  substitutes when no finite family is retained (`orthogonal_quotients.py:684`),
-  and `index()` refuses a non-dividing pair (`:1214`). Nothing on the path returns
-  a group or order it did not compute.
+- **(a) is not certified, only unsullied.** What the path supports is that
+  nothing is substituted for a computation: `_ambient_generators` raises rather
+  than substitutes when no finite family is retained
+  (`orthogonal_quotients.py:684`), and `index()` refuses a non-dividing pair
+  (`:1214`). But the value carries no independent certificate on this path —
+  `index()` checks divisibility only, and `image_order`'s sign branch takes
+  `int(libgap.Order(im_rho))` from the subgroup it just built. A wrong *value*
+  would therefore not be caught here, so (a) stays unverified rather than
+  answered; this turn looked for a violated contract, and no symptom of (a), (b)
+  or (c) is present.
 - **No forbidden construction-time computation.** `finite_character_quotient`
   is `@cached_method` (`categories/group/predicate_subgroups.py:545`) and its body
   only returns `OrthogonalCharacterQuotient(self)`; the quotient object therefore
