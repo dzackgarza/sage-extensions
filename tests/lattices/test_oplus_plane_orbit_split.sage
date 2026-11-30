@@ -150,3 +150,37 @@ def test_the_blind_lattice_has_another_ambient_plane_orbit() -> None:
     automorphisms = lattice.Aut()
     assert automorphisms.isotropic_equivalence_witness(named_plane, other_plane) is None
     assert automorphisms.isotropic_equivalence_witness(other_plane, named_plane) is None
+
+
+def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
+    r"""The blind plane's ambient `O(L)`-orbit is two `O^+`-orbits, from the public call.
+
+    `H = Stab_{O(L)}(P)` has its certified integral parabolic `S` of 15 generators,
+    and every one of them lies in `O^+(L)`, so `chi(H) <= chi(O^+)` and Dutour
+    Sikirić--Hulek, Lemma 3.6, printed p. 22, gives exactly two `O^+`-orbits inside
+    `O(L).P`.  The public plane-orbit operation is asked for the orbits inside that
+    one ambient orbit, which is the argument it takes; both are returned as planes
+    of `L`, both `O(L)`-equivalent to `P`, and they are not `O^+`-equivalent to each
+    other, which is what two orbits means.
+    """
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    labels = tuple(lattice.module_generating_set())
+    plane = lattice.primitive_isotropic_subobject(
+        lattice.module_generator(labels[0]), lattice.module_generator(labels[1])
+    )
+    group = lattice.O_plus()
+    certified, obstruction = plane.parabolic_completeness_decision()
+    assert certified is True
+    assert obstruction is None
+    family = plane.parabolic_stabilizer_generators()
+    assert len(family) == 15
+    assert [generator for generator in family if generator not in group] == []
+    orbits = group.isotropic_plane_orbits([plane])
+    assert int(orbits.cardinality()) == 2
+    representatives = [orbit.representative() for orbit in orbits]
+    automorphisms = lattice.Aut()
+    for representative in representatives:
+        assert representative.is_primitive() is True
+        assert all(vector.q() == lattice.base_ring().zero() for vector in representative.inclusion().domain().module_generators())
+        assert automorphisms.isotropic_equivalence_witness(plane, representative) is not None
+    assert group.isotropic_equivalence_witness(representatives[0], representatives[1]) is None
