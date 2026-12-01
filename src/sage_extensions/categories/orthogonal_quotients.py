@@ -4538,7 +4538,9 @@ def _coble_direct_plane_cusps(subgroup, *, resume_after=0):
     decides coverage and distinctness; no pairwise cusp-equivalence decision is
     part of this bijection. Positions are global over the 189720-element section.
     Evaluation registers the actual integral lift and the source's 28-generator
-    parabolic, while the inverse reads that position back from the span registry.
+    parabolic, while the inverse first reads that position back from the span
+    registry. A registry miss is decided by cusp equality against represented
+    positions, including equal cusps with another span and released entries.
     """
     from sage_extensions.coble import (
         _direct_plane_section_cardinality,
@@ -4572,10 +4574,13 @@ def _coble_direct_plane_cusps(subgroup, *, resume_after=0):
 
     def index_of(cusp):
         absolute = quotient.registered_isotropic_section_position_of_span(cusp.span())
-        if absolute is None:
-            return None
-        position = absolute - resume_after
-        return position if 0 <= position < remaining else None
+        if absolute is not None:
+            position = absolute - resume_after
+            return position if 0 <= position < remaining else None
+        for position in range(remaining):
+            if element_at(position) == cusp:
+                return position
+        return None
 
     return _enumerated_image_set(finite_ordinal_set(remaining), element_at, index_of)
 

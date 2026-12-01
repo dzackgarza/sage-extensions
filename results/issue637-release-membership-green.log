@@ -1,0 +1,56 @@
+Timeout (0:00:45)!
+Thread 0x0000783d31069780 [python] (most recent call first):
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1079 in mor_family
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1133 in base_category
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1180 in super_categories
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 246 in _declared_category_reaches
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 264 in <genexpr>
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 263 in _minimal_inherited_homs
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 2477 in Of
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1188 in super_categories
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 246 in _declared_category_reaches
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 199 in _arrow_is_inherited_from_subcategory
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1065 in _already_parented_arrow
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1159 in accepts
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1174 in __contains__
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 171 in _category_accepts_morphism
+  File "/repos/sage-extensions/src/sage_extensions/categories/functors/core.py", line 278 in morphism_image
+  File "/repos/sage-extensions/src/sage_extensions/categories/functors/core.py", line 334 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattices.py", line 6101 in spinor_norm
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattices.py", line 6191 in O_plus
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 347 in <genexpr>
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 343 in _proper_plane_data
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 414 in _direct_plane_split
+  File "/repos/sage-extensions/src/sage_extensions/categories/orthogonal_quotients.py", line 4557 in _coble_direct_plane_cusps
+  File "/repos/sage-extensions/src/sage_extensions/categories/group/predicate_subgroups.py", line 846 in cusps
+  File "/tmp/opencode/sage637-release-detail.py", line 17 in <module>
+74.188 row
+88.508 selected
+88.508 released
+Timeout (0:00:45)!
+Thread 0x0000783d31069780 [python] (most recent call first):
+  File "/sage/.venv/lib/python3.14/site-packages/sage/matrix/matrix_space.py", line 1194 in _element_constructor_
+  File "/sage/.venv/lib/python3.14/site-packages/sage/modules/torsion_quadratic_module.py", line 149 in _mul_
+  File "/sage/.venv/lib/python3.14/site-packages/sage/groups/fqf_orthogonal.py", line 294 in _preserves_form
+  File "/sage/.venv/lib/python3.14/site-packages/sage/groups/fqf_orthogonal.py", line 267 in _element_constructor_
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/formed/torsion_form_modules.py", line 2326 in _normalized_form_automorphism
+  File "/repos/sage-extensions/src/sage_extensions/categories/group/groups.py", line 3796 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/formed/torsion_form_modules.py", line 2284 in from_morphism
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattice_morphisms.py", line 2240 in discriminant_morphism
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 408 in _direct_plane_transport_at
+  File "/repos/sage-extensions/src/sage_extensions/categories/orthogonal_quotients.py", line 4564 in element_at
+  File "/repos/sage-extensions/src/sage_extensions/categories/orthogonal_quotients.py", line 4581 in index_of
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 1088 in contains
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 356 in __contains__
+  File "/tmp/opencode/sage637-release-detail.py", line 23 in <module>
+True
+91.924 membership
+0
+99.525 ranking
+107.837 following
+True
+110.153 following membership
+0
+118.964 following ranking
+True
+118.964 negative resume membership
