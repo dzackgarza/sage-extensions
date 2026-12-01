@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import weakref
 from collections.abc import Callable, Iterable
-from itertools import chain, islice
+from itertools import chain, count, islice
 from typing import TYPE_CHECKING, TypeVar
 
 from sage.categories.category import Category
@@ -77,15 +77,15 @@ class _PointSequence:
         self.digest = digest
 
     def __reduce__(self):
-        # A sequence is the one object its points name, so it is rebuilt through
-        # the registry rather than copied: two sets that held one sequence still
-        # hold one sequence after a round trip.
+
+
+
         return (_interned_point_sequence, (self.points,))
 
 
-# A sequence is held by the sets that hold it, not by this registry: an entry is
-# a weak reference, and one that has died is dropped the next time its bucket is
-# visited.
+
+
+
 _POINT_SEQUENCES: dict[int, list[weakref.ref]] = {}
 
 
@@ -110,7 +110,9 @@ def _point_equality(left: PointT, right: PointT) -> bool | Predicate:
             )
 
 
-def _point_sequence_equality(left: tuple[PointT, ...], right: tuple[PointT, ...]) -> bool | Predicate:
+def _point_sequence_equality(
+    left: tuple[PointT, ...], right: tuple[PointT, ...]
+) -> bool | Predicate:
     r"""Whether two point sequences agree, position by position."""
     if len(left) != len(right):
         return False
@@ -202,8 +204,13 @@ class OrderedEnumeratedSets(OwnedCategory):
         match index_set:
             case _ if Sets().is_provably_finite(index_set):
                 return FiniteOrderedSets().from_indexed(
-                    index_set, element_at, index_of=index_of, contains=contains,
-                    equivalent=equivalent, name=name, description=description
+                    index_set,
+                    element_at,
+                    index_of=index_of,
+                    contains=contains,
+                    equivalent=equivalent,
+                    name=name,
+                    description=description,
                 )
             case _ if index_set in Sets().Infinite():
                 placement = owned_category_join((self, Sets().Infinite()))
@@ -334,8 +341,8 @@ class OrderedEnumeratedSets(OwnedCategory):
                 return self._element_at_function(index_ranking.inverse()(int(position)))
 
             def position_of(element):
-                # Admission verifies the inverse's domain and its forward
-                # equation; a raw supplied inverse need not do either.
+
+
                 admitted = self._element_constructor_(element)
                 index = self._index_of_function(admitted)
                 if index is None:
@@ -353,7 +360,9 @@ class OrderedEnumeratedSets(OwnedCategory):
 
                 if isinstance(decision, Predicate):
                     return decision
-                raise TypeError("finite-set membership must be a truth value or proposition")
+                raise TypeError(
+                    "finite-set membership must be a truth value or proposition"
+                )
             index = self._index_of_function(element)
             if index is None:
                 return False
@@ -363,8 +372,8 @@ class OrderedEnumeratedSets(OwnedCategory):
             value = self._element_at_function(self.index_set()(index))
             return True if value is element else value == element
 
-        # Keep an unresolved membership proposition in the owned set API.
-        # Python's `in` protocol would otherwise demand a Boolean result.
+
+
         is_parent_of = __contains__
 
         def __call__(self, element):
@@ -388,11 +397,17 @@ class OrderedEnumeratedSets(OwnedCategory):
                 raise ValueError(f"{element!r} is not in {self}")
             admissible_index = self.index_set().is_parent_of(index)
             if admissible_index is not True:
-                raise ValueError(f"the proposed index {index!r} of {element!r} is not established in {self.index_set()}")
+                raise ValueError(
+                    f"the proposed index {index!r} of {element!r} is not established in {self.index_set()}"
+                )
             image = self._element_at_function(self.index_set()(index))
-            equal = True if image is element else self._equivalent_function(image, element)
+            equal = (
+                True if image is element else self._equivalent_function(image, element)
+            )
             if equal is not True:
-                raise ValueError(f"the proposed index of {element!r} does not establish the forward equation")
+                raise ValueError(
+                    f"the proposed index of {element!r} does not establish the forward equation"
+                )
             return image
 
         def _an_element_(self):
@@ -425,8 +440,14 @@ class OrderedEnumeratedSets(OwnedCategory):
                 count = int(size.finite_value())
                 shown = tuple(self) if count <= 12 else tuple(islice(self, 6))
                 suffix = "" if count <= 12 else ", ..."
-                data = "{" + ", ".join(repr(element) for element in shown) + suffix + "}"
-                return f"{prefix}{data}" if count <= 12 else f"{prefix}{data} ({count} elements)"
+                data = (
+                    "{" + ", ".join(repr(element) for element in shown) + suffix + "}"
+                )
+                return (
+                    f"{prefix}{data}"
+                    if count <= 12
+                    else f"{prefix}{data} ({count} elements)"
+                )
             shown = tuple(islice(self, 6))
             data = "{" + ", ".join(repr(element) for element in shown) + ", ...}"
             return f"{prefix}{data} (cardinality {size})"
@@ -482,9 +503,9 @@ class FiniteOrderedSets(OwnedCategory):
         return finite_ordered_set((0, 1, 2))
 
     def super_categories(self):
-        # The owned finiteness, not Sage's: Sage's
-        # ``FiniteEnumeratedSets`` supplies a ``cardinality`` returning an
-        # integer, and a cardinality here is a cardinal.
+
+
+
         return [OrderedEnumeratedSets(), FiniteSets()]
 
     def _call_(self, elements: Parent | Iterable[PointT]) -> ObjectOfCategory:
@@ -496,10 +517,10 @@ class FiniteOrderedSets(OwnedCategory):
         """
         match elements:
             case _ if elements in self:
-                # Preserve the literal selected index set. Rewrapping an
-                # existing finite ordered set through its underlying Set
-                # presentation replaces its chosen labels by a new ordinal
-                # indexing and breaks constructors that retain this framing.
+
+
+
+
                 return elements
             case _ if elements in Sets():
                 return self._on_finite_set(elements)
@@ -515,20 +536,24 @@ class FiniteOrderedSets(OwnedCategory):
         index_set = finite_ordinal_set(size.finite_value())
         match source:
             case _ if source in EnumeratedSets():
-                # The source states its own enumeration, so both directions
-                # come from that one isomorphism.
+
+
                 ranking = source.ranking_map()
                 return _object_of(
                     self,
                     index_set=index_set,
                     element_at=lambda position: ranking.inverse()(int(position)),
-                    index_of=lambda element: ranking(element) if source.is_parent_of(element) is True else None,
+                    index_of=lambda element: (
+                        ranking(element)
+                        if source.is_parent_of(element) is True
+                        else None
+                    ),
                     contains=source.is_parent_of,
                 )
             case _:
-                # Cardinality is not an enumeration.  An arbitrary finite
-                # set cannot be indexed merely because its size is known;
-                # the caller must supply an actual order of its points.
+
+
+
                 raise TypeError(
                     f"the finite set {source} has no selected enumeration; "
                     "supply its ordered points explicitly"
@@ -539,8 +564,8 @@ class FiniteOrderedSets(OwnedCategory):
 
         Literal ingress: the points are read once, in order.
         """
-        # The points hash (the rule of this category), so dictionary insertion
-        # identifies repeated points and keeps the first occurrence.
+
+
         distinct = tuple(dict.fromkeys(points))
         return self.from_indexed(
             finite_ordinal_set(len(distinct)),
@@ -581,37 +606,45 @@ class FiniteOrderedSets(OwnedCategory):
         points = tuple(element_at(index) for index in indices)
         point_sequence = _interned_point_sequence(points)
         if index_of is None:
-            # These retained objects already satisfy the chosen enumeration.
-            # Their admission does not need equality with other points.
-            identity_indices = {id(point): index for point, index in zip(points, indices, strict=True)}
-            # The finite presentation has already selected its points. Keep
-            # these exact objects as the forward enumeration instead of
-            # re-running an arbitrary defining callback during membership,
-            # ranking, and iteration. The index ranking supplies positions.
+
+
+            identity_indices = {
+                id(point): index for point, index in zip(points, indices, strict=True)
+            }
+
+
+
+
             index_ranking = index_set.ranking_map()
             element_at = lambda index: points[int(index_ranking(index))]
-            # The declared enumeration must be injective: the table identifies
-            # equal points, so a repeated point leaves it smaller than the
-            # enumeration, and its inverse would not be inverse to it.
+
+
+
             lookup = dict(zip(points, indices, strict=True))
             if len(lookup) != len(points):
-                raise ValueError("an enumeration must select distinct points at distinct indices")
-            # A candidate is looked up in the table, so one that refuses a hash,
-            # or whose equality with a point of its hash is undecided, raises
-            # the table's TypeError, as ``[0] in {}`` does.
+                raise ValueError(
+                    "an enumeration must select distinct points at distinct indices"
+                )
+
+
+
+
             def index_of(point):
                 retained = identity_indices.get(id(point))
                 if retained is not None:
                     return retained
                 return lookup.get(point)
+
             if contains is None:
+
                 def contains(point):
                     return id(point) in identity_indices or point in lookup
+
         if contains is None:
-            # Membership is the domain of the selected enumeration inverse,
-            # not a second independent set reconstructed from its values. A
-            # supplied inverse can be extended arbitrarily off the image;
-            # only the forward equation certifies such a candidate.
+
+
+
+
             def contains(point):
                 from sage_extensions.logic import AtomicProposition
 
@@ -682,7 +715,11 @@ class FiniteOrderedSets(OwnedCategory):
             Ordered as this set, followed by the points of ``other`` not
             already present, in the order of ``other``.
             """
-            assert other in Sets() and Sets().is_provably_finite(other) and other in EnumeratedSets(), (
+            assert (
+                other in Sets()
+                and Sets().is_provably_finite(other)
+                and other in EnumeratedSets()
+            ), (
                 f"the ordered union with {self} requires a finite enumerated second set, but {other} "
                 "does not supply a selected finite enumeration"
             )
@@ -774,8 +811,8 @@ class FiniteOrderedSets(OwnedCategory):
             """
             decided = self.point_sequence()
             if decided.digest is None:
-                # The sequence was made without a digest because a point refused
-                # a hash; asking again raises the TypeError that point raises.
+
+
                 return hash(decided.points)
             return decided.digest
 
@@ -836,21 +873,22 @@ def _filtered_ordered_set(
 
     points = tuple(selected)
     positions = tuple(range(len(points)))
-    # The points hash (the rule of FiniteOrderedSets), so the inverse is a table.
+
     inverse_lookup = dict(zip(points, positions, strict=True))
     if len(inverse_lookup) != len(points):
         raise ValueError("a filtered enumeration cannot contain duplicate points")
+
     def element_at(index):
         return points[int(index)]
 
     def index_of(element):
-        # A candidate that refuses a hash, or whose equality is undecided,
-        # raises the table's TypeError, as ``[0] in {}`` does.
+
+
         return inverse_lookup.get(element)
 
     def contains(element):
-        # The selected tuple supplies an enumeration, not the definition of
-        # the subset. Membership remains P(x) for x in the given universe.
+
+
         from sage_extensions.logic import AtomicProposition, Predicate
 
         admission = universe.is_parent_of(element)
@@ -915,7 +953,9 @@ class _FilteredOrderedSetEngine(_OrderedSubsetEngine):
     the subobject the set is.
     """
 
-    def __init__(self, universe: Parent, predicate: Callable[[PointT], bool], **rest) -> None:
+    def __init__(
+        self, universe: Parent, predicate: Callable[[PointT], bool], **rest
+    ) -> None:
         self._universe = universe
         self._predicate = predicate
         super().__init__(**rest)
@@ -1034,18 +1074,17 @@ def _enumerated_image_set(
         case _ if Sets().is_provably_finite(source):
             placement = FiniteOrderedSets()
         case _:
-            # The image of an infinite set under an injection is infinite.
+
             placement = (
                 owned_category_join((OrderedEnumeratedSets(), Sets().Infinite()))
                 if source in Sets().Infinite()
                 else OrderedEnumeratedSets()
             )
 
-
     def contains(value):
-        # A supplied inverse determines image membership for finite as well
-        # as infinite sources. Scanning the finite source would discard that
-        # map and incorrectly turn membership into an enumeration algorithm.
+
+
+
         preimage = inverse(value)
         if preimage is None:
             return False
@@ -1092,47 +1131,127 @@ def finite_ordered_set[PointT](
     return FiniteOrderedSets()(elements)
 
 
+class _DistinctFiniteOrderedSetEngine(FiniteOrderedSets().ObjectType):
+    r"""A finite ordered set realized by consuming its distinct points on demand."""
+
+    def __init__(self, points, **rest) -> None:
+        self._points = iter(points)
+        self._admitted = []
+        self._exhausted = False
+        self._element_at_function = self.enumeration()
+        self._index_of_function = self.enumeration_inverse()
+        self._contains_function = None
+        self._equivalent_function = _DEFAULT_EQUIVALENCE
+        self._name = None
+        self._description_function = None
+        self._point_sequence = None
+        super().__init__(
+            category=FiniteOrderedSets(),
+            index_set=_DistinctFiniteOrdinalEngine(count()),
+            element_at=self.enumeration(),
+            index_of=self.enumeration_inverse(),
+            **rest,
+        )
+
+    def __iter__(self):
+        for point in self._admitted:
+            yield point
+        while not self._exhausted:
+            try:
+                point = next(self._points)
+            except StopIteration:
+                self._exhausted = True
+                break
+            self._admitted.append(point)
+            yield point
+
+    def _exhaust(self):
+        for _ in self:
+            pass
+        return self._admitted
+
+    def index_set(self):
+        return finite_ordinal_set(len(self._exhaust()))
+
+    def enumeration(self):
+        def element_at(position):
+            position = int(position)
+            while position >= len(self._admitted) and not self._exhausted:
+                next(self)
+            assert 0 <= position < len(self._admitted), (
+                f"position {position} is outside the enumerated set of {len(self._admitted)} points"
+            )
+            return self._admitted[position]
+
+        return element_at
+
+    def enumeration_inverse(self):
+        def index_of(element):
+            for position, point in enumerate(self):
+                if point is element or point == element:
+                    return position
+            return None
+
+        return index_of
+
+    def __contains__(self, element):
+        return self.enumeration_inverse()(element) is not None
+
+    is_parent_of = __contains__
+
+    def _cardinality_decision(self):
+        return self.index_set().cardinality()
+
+
+class _DistinctFiniteOrdinalEngine(_DistinctFiniteOrderedSetEngine):
+    def __init__(self, points, **rest) -> None:
+        self._points = iter(points)
+        self._admitted = []
+        self._exhausted = False
+        self._element_at_function = self.enumeration()
+        self._index_of_function = self.enumeration_inverse()
+        self._contains_function = None
+        self._equivalent_function = _DEFAULT_EQUIVALENCE
+        self._name = None
+        self._description_function = None
+        self._point_sequence = None
+
+    def index_set(self):
+        return self
+
+    def _cardinality_decision(self):
+        return cardinal(len(self._exhaust()))
+
+    @cached_method
+    def ranking_map(self):
+        def point_at(position):
+            position = int(position)
+            assert 0 <= position < len(self._exhaust()), (
+                f"position {position} is outside the finite ordinal of {len(self._admitted)} points"
+            )
+            return NN(position)
+
+        def position_of(element):
+            return int(self(element))
+
+        return self._ranking_isomorphism(position_of, point_at)
+
+
 def _distinct_finite_ordered_set[PointT](
     points: Iterable[PointT],
 ) -> FiniteOrderedSets().ObjectType:
     r"""The finite ordered set on points the caller states are pairwise distinct.
 
-    The literal ingress (:meth:`FiniteOrderedSets._on_points`) identifies
-    repeated points through a table of them, and
-    :meth:`FiniteOrderedSets.from_indexed`'s default inverse builds that table
-    a second time.  For a point whose hash is constant over its universe --
-    one that has no cheap canonical key, as an orbit of an arithmetic group
-    does not -- every admission compares the point against every point already
-    admitted, so a caller whose own construction yields one point per class
-    pays ``n(n-1)/2`` equality questions for an answer it already holds.
-
-    Here the points are admitted as they are produced, and their identity is
-    the enumeration's inverse on its image.  A candidate that is no point of
+    The points are admitted as they are produced, and their identity is the
+    enumeration's inverse on its image.  A candidate that is no point of
     the enumeration is still placed by the points' own equality, so ranking
-    and membership answer for a point rebuilt from the row's own data as the
-    table would have answered; that question is asked when it is put, not once
-    per pair at admission.
-
-    The obligation is the caller's: two equal points of ``points`` leave the
-    enumeration non-injective and the set's count one too high per repetition.
+    and membership answer for a point rebuilt from the row's own data.
+    Cardinality and ranking compute the ordinal only when they are asked;
+    iteration consumes no point before the caller requests it.  The caller's
+    obligation is that two equal points of ``points`` leave the enumeration
+    non-injective and its count one too high per repetition.
     """
-    admitted = tuple(points)
-    positions = {id(point): position for position, point in enumerate(admitted)}
-
-    def index_of(candidate):
-        position = positions.get(id(candidate))
-        if position is not None:
-            return position
-        for position, point in enumerate(admitted):
-            if point == candidate:
-                return position
-        return None
-
-    return FiniteOrderedSets().from_indexed(
-        finite_ordinal_set(len(admitted)),
-        lambda position: admitted[int(position)],
-        index_of=index_of,
-    )
+    return _DistinctFiniteOrderedSetEngine(points)
 
 
 @cached_function(key=lambda labels: labels)
@@ -1151,4 +1270,3 @@ def interned_finite_ordered_set(labels):
     :class:`FiniteOrderedSets`) and key the cache by value.
     """
     return finite_ordered_set(labels)
-

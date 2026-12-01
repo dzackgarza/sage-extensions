@@ -16,7 +16,7 @@ from sage_extensions.all import *
 def test_the_positive_coble_public_plane_prefix_and_class_index() -> None:
     lattice = NamedLattices.Tco
     subgroup = lattice.stable_positive_orthogonal_group()
-    rows = subgroup.cusps(2)
+    rows = iter(subgroup.cusps(2))
     selected = tuple(next(rows) for _ in range(4))
     assert sum(True for _ in selected) == 4
     assert sum(True for _ in {cusp.span() for cusp in selected}) == 4
