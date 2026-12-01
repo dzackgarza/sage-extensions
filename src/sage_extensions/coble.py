@@ -60,17 +60,11 @@ def _kernel_generator_matrices():
 
 def _preserves_the_gram(gram, matrix) -> bool:
     r"""Whether the integral matrix ``matrix`` satisfies \(M^{\mathsf T} G M = G\) for ``gram`` \(= G\)."""
-    order = len(gram)
-    return all(
-        sum(
-            matrix[middle][left] * gram[middle][other] * matrix[other][right]
-            for middle in range(order)
-            for other in range(order)
-        )
-        == gram[left][right]
-        for left in range(order)
-        for right in range(order)
-    )
+    from sage.all import matrix as sage_matrix
+
+    matrix = sage_matrix(matrix)
+    gram = sage_matrix(gram)
+    return matrix.transpose() * gram * matrix == gram
 
 
 def _named_generators(lattice):
@@ -92,6 +86,7 @@ def _read_certificate(path, digest):
     return loads(retained)
 
 
+@cached_function
 def _standard_gram(lattice):
     labels = tuple(lattice.module_generating_set())
     return tuple(
@@ -351,6 +346,8 @@ def _proper_plane_data(lattice):
         "ambient": direct_lifts,
         "roots": direct_lifts[:10],
         "seeds": seed_lifts,
+        "roots_matrices": reflection_matrices,
+        "seed_matrices": seed_matrices,
         "finite_transports": tuple(package["finite_plane_transports"]),
         "integral_plane_image_order": int(stabilizer_group.order()),
         "finite_plane_stabilizer_order": int(finite_stabilizer.order()),
@@ -363,27 +360,30 @@ def _direct_character_lifts(lattice):
 
 def _direct_plane_split(lattice):
     r"""The base plane, its full integral stabilizer and the direct coset section."""
+    from sage.all import ZZ as SageZZ
+    from sage.all import matrix
+
     data = _proper_plane_data(lattice)
-    roots = data["roots"]
-    seeds = data["seeds"]
-    root_images = tuple(action.discriminant_morphism() for action in roots)
-    seed_images = tuple(action.discriminant_morphism() for action in seeds)
-    identity = lattice.O().one()
+    root_matrices = data["roots_matrices"]
+    seed_matrices = data["seed_matrices"]
+    root_images = tuple(action.discriminant_morphism() for action in data["roots"])
+    seed_images = tuple(action.discriminant_morphism() for action in data["seeds"])
     identity_image = lattice.discriminant_group().O().one()
 
     def transports():
         for row in data["finite_transports"]:
             letters = tuple(row["word_from_base"])
-            word = identity
+            word = matrix.identity(SageZZ, 11)
             image = identity_image
             for letter in letters:
-                word = roots[letter] * word
+                word = root_matrices[letter] * word
                 image = root_images[letter] * image
             spelling = tuple(letter + 1 for letter in letters)
-            for seed_index, seed in enumerate(seeds):
+            for seed_index, seed_matrix in enumerate(seed_matrices):
+                splitting = _standard_isometry(lattice, (word * seed_matrix).rows())
                 seed_letters = () if seed_index == 0 else (10 + seed_index,)
                 yield (
-                    word * seed,
+                    splitting,
                     image * seed_images[seed_index],
                     spelling + seed_letters,
                 )
