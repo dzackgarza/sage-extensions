@@ -4466,20 +4466,6 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
     reached its double coset.
     """
     lattice = subgroup.supergroup().domain()
-    if (
-        lattice._presents_the_coble_form()
-        and subgroup is lattice.stable_positive_orthogonal_group()
-        and lattice.O().isotropic_orbit_representatives(2).cardinality() == 1
-    ):
-        from sage_extensions.coble import _direct_plane_split
-
-        base, family, transports = _direct_plane_split(lattice)
-        quotient = subgroup.finite_character_quotient()
-        section = (
-            (splitting, image, _LiftSpelling(letters, None))
-            for splitting, image, letters in transports
-        )
-        return _iter_transported_planes_from_section(quotient, base, family, section)
     if representative.is_parabolic_complete() is not True:
         return None
     family = tuple(representative.parabolic_stabilizer_generators())
@@ -4943,24 +4929,6 @@ def _yield_subgroup_isotropic_orbit_representatives(
         if from_eichler is not None:
             yield from from_eichler
             return
-
-    if (
-        not flag
-        and index(rank) == 2
-        and lattice._presents_the_coble_form()
-        and subgroup is lattice.stable_positive_orthogonal_group()
-    ):
-        from sage_extensions.coble import _direct_plane_split
-
-        base, family, transports = _direct_plane_split(lattice)
-        section = (
-            (splitting, image, _LiftSpelling(letters, None))
-            for splitting, image, letters in transports
-        )
-        yield from _iter_transported_planes_from_section(
-            quotient, base, family, section, resume_after=resume_after
-        )
-        return
 
     sourced = orthogonal_group.isotropic_orbit_representatives(rank, flag=flag)
     with stage("coset splitting and transport", row):
