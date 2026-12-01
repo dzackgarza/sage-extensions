@@ -1,0 +1,9 @@
+tests/lattices/test_oplus_plane_orbit_split.sage:142: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:182: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:191: TL09 an assertion that holds of anything
+tests/lattices/test_oplus_plane_orbit_split.sage:318: TL09 an assertion that holds of anything
+tests/lattices/test_oplus_plane_orbit_split.sage:321: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:351: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:354: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:356: TL10 len(): ask for a cardinality
+1 files, 8 findings (TL09, TL10)

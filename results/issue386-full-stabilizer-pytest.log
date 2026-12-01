@@ -1,0 +1,4 @@
+.                                                                        [100%]
+========================== test-call performance gate ==========================
+tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits: 31.83 s > 20 s
+1 passed in 32.26s

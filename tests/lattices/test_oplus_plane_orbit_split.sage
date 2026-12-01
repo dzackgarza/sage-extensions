@@ -20,12 +20,15 @@ the dichotomy: a plane on which no odd element is *exhibited*, whose certified
 integral parabolic is even, so the ambient orbit really is two `O^+`-orbits and the
 `O^+` row is strictly larger than the `O` row.
 
-What a two-orbit answer would need is the other alternative, and it is what the
-refusal in `_plane_orbit_from_odd_stabilizer` asks for: a generating family of `H`
-certified to be all of `H`.  A block-form enumeration of the plane's lifts is not
-that certificate -- an integral stabilizer can be strictly larger than the block
-matrices `[[A, E], [0, D]]` of a chosen complement -- and a failed witness search is
-not the containment `chi(H) <= chi(O^+)` either.
+What a two-orbit answer needs is the other alternative, supplied where
+`exact_isotropic_stabilizer_generators` proves that its family has image all of
+`chi(H)`.  A block-form enumeration of the plane's lifts is not that certificate --
+an integral stabilizer can be strictly larger than the block matrices
+`[[A, E], [0, D]]` of a chosen complement -- and a failed witness search is not the
+containment `chi(H) <= chi(O^+)` either.  The marked-lattice fallback is a second,
+independent proof of full integral generation: its full lattice-orbit Schreier
+family generates `H`, so the plane-orbit operation needs no second parabolic
+certificate when that fallback supplies the image.
 """
 
 from sage_extensions.all import *  # noqa: F401,F403
@@ -87,10 +90,13 @@ def test_the_contractible_enriques_plane_row_under_o_plus_is_its_ambient_row() -
 def test_the_parabolic_certificate_is_available_on_every_plane_here() -> None:
     r"""The certificate the two-orbit answer would need is present on these planes.
 
-    `parabolic_completeness_decision` is what `_plane_orbit_from_odd_stabilizer` asks
-    before it lets a double-coset count stand for two orbits; on a maximal isotropic
-    plane of a signature `(2, n)` lattice the quotient `P^perp / P` is negative
-    definite, so the block construction is certified complete.
+    `parabolic_completeness_decision` is one way
+    `exact_isotropic_stabilizer_generators` certifies the image needed for two
+    orbits; on a maximal isotropic plane of a signature `(2, n)` lattice the
+    quotient `P^perp / P` is negative definite, so the block construction is
+    certified complete.  Where that construction does not apply, the exact
+    operation's marked-lattice Schreier construction supplies the full integral
+    family instead.
     """
     for lattice in (NamedLattices.Tco, NamedLattices.TEn):
         for plane in lattice.Aut().isotropic_orbit_representatives(2):

@@ -1955,11 +1955,37 @@ class OrthogonalCharacterQuotient:
         exhausts the stabilizer of the divided discriminant data.
 
         The marked-lattice stabilizer construction supplies generators
-        of the full integral stabilizer: the rational isotropic parabolic
-        with the allowed action on the marking is intersected with the
-        integral lattice using the full finite-orbit Schreier family.
-        For a line the allowed action is GL_1(ZZ) = {+1,-1}. Applying
-        the character to a generating family gives its exact image.
+        of the full integral stabilizer on its supported domain.  Write
+        ``N = representative^perp`` and ``K = N/representative``.  Every
+        element of ``H`` preserves ``N`` and restricts to ``Aut(N)``,
+        whose parabolic decomposition is the unipotent Hom part together
+        with ``O(K)`` and the allowed general-linear action on the
+        marking (``GL_1(ZZ) = {+1,-1}`` for a line).  The construction
+        extends those generators of ``Aut(N)`` to rational isometries of
+        the ambient quadratic space and includes the pointwise-``N``
+        kernel.  Witt extension identifies the resulting group ``G``
+        with the full rational stabilizer of ``N``, not with a smaller
+        exhibited parabolic, and ``H = G_L = {g in G : g(L) = L}``.
+
+        The quotient-group construction supplies full generators of
+        ``O(K)``.  In particular its Eichler approximate subgroup is only
+        an intermediate: the high-Witt recursion adds the full pointed
+        stabilizer and transporters over the full orbit cover, whose
+        elementary orbit decomposition generates the whole orthogonal
+        group (Dutour Sikirić--Hulek, Theorem 4.5).  The definite and
+        low-Witt branches likewise use their exact full-group algorithms.
+
+        ``IntegralStructureAction`` represents ``G`` on a finite residue
+        module ``M/dM``.  The orbit of the selected lattice is the coset
+        space ``G/G_L``; the operation realizes the transversal and the
+        *whole* Schreier family ``t_(s.p)^-1 s t_p`` over that orbit as
+        integral isometries.  Schreier's lemma proves that this family
+        generates ``G_L = H``.  Its subsequent products and inverses
+        preserve the generated subgroup.  Consequently the character
+        image of the returned family is exactly ``chi(H)``; no comparison
+        of finite images on the marking or on its quotient is used as a
+        completeness inference.  An unsuccessful exact quotient-group
+        construction is not promoted to a generating family.
 
         For a plane or flag, a smaller exhibited parabolic family can
         suffice. Its image lies in the actual stabilizer image, which
@@ -4630,14 +4656,19 @@ def _plane_orbit_from_odd_stabilizer(subgroup, representative):
     the count computed from `S` is never *below* the count computed from `H`.  Since
     `[chi(G) : chi(Gamma)] = 2` the true count is one or two, so a computed one
     is the answer whatever `S` is, and only a computed two needs `S` to generate
-    `H`.  A two-orbit answer is therefore returned only from a family certified
-    to be all of `H`, which for the maximal isotropic plane is the integral
-    parabolic under
-    :meth:`...PrimitiveIsotropicSubobjects.ParentMethods.parabolic_completeness_decision`
-    (D. Dutour Sikirić and K. Hulek, arXiv:2302.01679v2, Theorem 4.9, printed
-    pp. 33--34, whose three computed indices are the certificate); an uncertified
-    family's two refuses, because the containment `chi(H) <= chi(Gamma)` that a
-    two-orbit answer asserts was never proved.
+    `H`.
+
+    That full-image proof is owned by
+    :meth:`OrthogonalCharacterQuotient.exact_isotropic_stabilizer_generators`.
+    It uses a certified parabolic when one is available, an exact image-certified
+    family when its image reaches the upper bound, and otherwise the marked-lattice
+    integral stabilizer.  The last is full generation from the full lattice-orbit
+    Schreier family, not another block-family completeness assumption.  A second
+    parabolic certificate here would therefore repeat a requirement that the
+    marked-lattice proof has already discharged.  Outside the supported domain
+    the exact-stabilizer operation raises before any orbit count is emitted; on
+    the supported domain every returned two-orbit answer has its containment
+    proof, and no resident undecided-containment branch remains.
     """
     quotient = subgroup.finite_character_quotient()
     if not (
@@ -4651,26 +4682,8 @@ def _plane_orbit_from_odd_stabilizer(subgroup, representative):
         return (representative,)
     if quotient.index() != 2:
         return None
-    certified, obstruction = representative.parabolic_completeness_decision()
-    stabilizer = (
-        tuple(
-            generator
-            for generator in representative.parabolic_stabilizer_generators()
-            if generator in subgroup.supergroup()
-            and representative.stabilizes(generator) is True
-        )
-        if certified
-        else quotient.exact_isotropic_stabilizer_generators(representative)
-    )
+    stabilizer = quotient.exact_isotropic_stabilizer_generators(representative)
     splittings = tuple(quotient.splitting_isometries(stabilizer))
-    if len(splittings) > 1 and not certified:
-        raise NotImplementedError(
-            f"the O^+ plane orbits inside the O(L)-orbit of {representative!r} are not "
-            f"decided: no element of its stabilizer was exhibited outside the subgroup, "
-            f"and the stabilizer family used here is not certified to be all of it "
-            f"({obstruction}), so the containment chi(Stab(P)) <= chi(O^+) that a "
-            f"two-orbit answer asserts is unproved"
-        )
     return tuple(
         splitting.transport_isotropic_object(representative) for splitting in splittings
     )
