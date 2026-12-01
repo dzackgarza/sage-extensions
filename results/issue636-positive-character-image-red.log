@@ -1,0 +1,3 @@
+Command: timeout -s KILL 20 <pinned-image pytest -o addopts=> tests/lattices/test_the_coble_positive_character_image_is_direct.sage
+Base revision: e5c08b8236fa017af6b210d935f7d9b5f6e36d6c
+Exit status: 124
