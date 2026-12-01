@@ -1,0 +1,20 @@
+Running 1 items in this shard
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_the_first_two_hundred_positive_coble_planes_have_distinct_spans _____
+
+    def test_the_first_two_hundred_positive_coble_planes_have_distinct_spans() -> None:
+        spans = set()
+        subgroup = NamedLattices.Tco.stable_positive_orthogonal_group()
+        for position, cusp in enumerate(iter(subgroup.cusps(2)), start=1):
+            key = cusp.span()
+>           assert key not in spans, f"duplicate public plane at position {position}: {key[1]}"
+E           AssertionError: duplicate public plane at position 105: ((2, 0, -1, 2, 2, 2, 4, 3, 3, 2, 1), (0, 2, 1, -2, -3, -4, -7, -6, -5, -3, -2))
+E           assert (123135621888080, ((2, 0, -1, 2, 2, 2, ...), (0, 2, 1, -2, -3, -4, ...))) not in {(123135621888080, ((2, 0, -1, 2, 2, 2, ...), (0, 1, 1, -2, -3, -4, ...))), (123135621888080, ((2, 0, -1, 2, 2, 2, ...... 2, 2, ...), (0, 3, 1, -1, -1, -1, ...))), (123135621888080, ((2, 0, -1, 2, 2, 2, ...), (0, 3, 1, 0, 0, 1, ...))), ...}
+
+tests/lattices/test_the_coble_positive_plane_section_has_distinct_planes.sage:17: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     sage_extensions.timing:timing.py:429 discriminant image
+=========================== short test summary info ============================
+FAILED tests/lattices/test_the_coble_positive_plane_section_has_distinct_planes.sage::test_the_first_two_hundred_positive_coble_planes_have_distinct_spans
+1 failed in 61.42s (0:01:01)
