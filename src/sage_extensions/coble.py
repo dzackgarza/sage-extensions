@@ -340,6 +340,14 @@ def _proper_plane_data(lattice):
         moved = action.transport_isotropic_object(base_planes[0])
         assert _span_key(moved) == _span_key(plane)
 
+    spinor_reverse = next(
+        generator
+        for generator in base_planes[0].parabolic_stabilizer_generators()
+        if generator.discriminant_morphism().is_one()
+        and not lattice.O_plus().preimage_morphism()(generator).is_one()
+    )
+    assert spinor_reverse.transport_isotropic_object(base_planes[0]) == base_planes[0]
+
     return {
         "base": base_planes[0],
         "family": stabilizer_lifts,
@@ -348,6 +356,7 @@ def _proper_plane_data(lattice):
         "seeds": seed_lifts,
         "roots_matrices": reflection_matrices,
         "seed_matrices": seed_matrices,
+        "spinor_reverse": spinor_reverse,
         "finite_transports": tuple(package["finite_plane_transports"]),
         "integral_plane_image_order": int(stabilizer_group.order()),
         "finite_plane_stabilizer_order": int(finite_stabilizer.order()),
@@ -364,8 +373,8 @@ def _direct_plane_section_cardinality(lattice):
     return len(data["finite_transports"]) * len(data["seed_matrices"])
 
 
-def _direct_plane_transport_at(lattice, position):
-    r"""Return one direct-section lift by its global right-coset position."""
+def _raw_direct_plane_transport_at(lattice, position):
+    r"""Return one unnormalized direct-section lift by its right-coset position."""
     from sage.all import ZZ as SageZZ
     from sage.all import matrix
 
@@ -385,6 +394,19 @@ def _direct_plane_transport_at(lattice, position):
     spelling = tuple(letter + 1 for letter in letters)
     seed_letters = () if seed_index == 0 else (10 + seed_index,)
     return splitting, image * seed_image, spelling + seed_letters
+
+
+def _direct_plane_transport_at(lattice, position):
+    r"""Return the real-spinor-positive lift at one direct-section position."""
+    data = _proper_plane_data(lattice)
+    splitting, image, letters = _raw_direct_plane_transport_at(lattice, position)
+    flip = None
+    if not lattice.O_plus().preimage_morphism()(splitting).is_one():
+        flip = data["spinor_reverse"]
+        splitting = splitting * flip
+    assert lattice.O_plus().preimage_morphism()(splitting).is_one()
+    assert splitting.discriminant_morphism() == image
+    return splitting, image, letters, flip
 
 
 def _direct_plane_split(lattice, *, resume_after=0):

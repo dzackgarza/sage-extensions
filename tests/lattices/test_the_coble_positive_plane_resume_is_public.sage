@@ -11,11 +11,34 @@ cusp, not each global-base lift.
 """
 
 from sage_extensions.all import *
+from sage_extensions.coble import (
+    _direct_plane_transport_at,
+    _proper_plane_data,
+    _raw_direct_plane_transport_at,
+)
+from sage_extensions.categories.isotropic_orbits import _span_key
 
 
 def test_the_positive_coble_public_plane_resume_preserves_position() -> None:
     lattice = NamedLattices.Tco
     subgroup = lattice.stable_positive_orthogonal_group()
+    quotient = subgroup.finite_character_quotient()
+    data = _proper_plane_data(lattice)
+    raw, raw_image, _letters = _raw_direct_plane_transport_at(lattice, 1)
+    normalized, normalized_image, _letters, flip = _direct_plane_transport_at(
+        lattice, 1
+    )
+    assert not quotient._real_spinor_norm(raw).is_one()
+    assert flip is data["spinor_reverse"]
+    assert flip.discriminant_morphism().is_one()
+    assert not quotient._real_spinor_norm(flip).is_one()
+    assert _span_key(flip.transport_isotropic_object(data["base"])) == _span_key(
+        data["base"]
+    )
+    assert raw_image == normalized_image
+    assert _span_key(raw.transport_isotropic_object(data["base"])) == _span_key(
+        normalized.transport_isotropic_object(data["base"])
+    )
     row = subgroup.cusps(2)
     assert row.cardinality() == 189720
     first = row.ranking_map().inverse()(0)
@@ -30,16 +53,19 @@ def test_the_positive_coble_public_plane_resume_preserves_position() -> None:
     assert plane.is_primitive() is True
     assert plane.is_totally_isotropic()
     assert plane.module_rank() == 2
-    quotient = subgroup.finite_character_quotient()
     transport = quotient.isotropic_lift_of(plane)
     assert transport in lattice.O()
     assert not transport.discriminant_morphism().is_one()
     assert quotient._real_spinor_norm(transport).is_one()
-    assert transport.domain().gram_tensor().pullback(transport) == transport.domain().gram_tensor()
-    base = next(iter(lattice.O().isotropic_orbit_representatives(2)))
-    assert transport.transport_isotropic_object(base) == plane
+    assert transport.domain().gram_tensor().pullback(
+        transport
+    ) == transport.domain().gram_tensor()
+    base = data["base"]
+    assert _span_key(transport.transport_isotropic_object(base)) == second.span()
     late_transport = quotient.isotropic_lift_of(late.representative())
-    assert quotient.registered_isotropic_discriminant_of_span(late.span()) == late_transport.discriminant_morphism()
+    assert quotient.registered_isotropic_discriminant_of_span(
+        late.span()
+    ) == late_transport.discriminant_morphism()
     classes, finite_order, image_order, class_index = quotient.plane_class_index(plane)
     assert sum(True for _ in classes) == 4
     assert finite_order == 1981808640

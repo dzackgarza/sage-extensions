@@ -2899,7 +2899,11 @@ end
         if spelling.position is not None:
             from sage_extensions.coble import _direct_plane_transport_at
 
-            return _direct_plane_transport_at(self.lattice, spelling.position)[0]
+            lift, _image, _letters, flip = _direct_plane_transport_at(
+                self.lattice, spelling.position
+            )
+            assert spelling.flip is flip
+            return lift
         ambient = self._ambient_generators()
         value = self.supergroup.one()
         for letter in spelling.letters:
@@ -4488,8 +4492,8 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
         base, family, transports = _direct_plane_split(lattice)
         quotient = subgroup.finite_character_quotient()
         section = (
-            (splitting, image, _LiftSpelling(letters, None, position))
-            for position, (splitting, image, letters) in enumerate(transports)
+            (splitting, image, _LiftSpelling(letters, flip, position))
+            for position, (splitting, image, letters, flip) in enumerate(transports)
         )
         return _iter_transported_planes_from_section(quotient, base, family, section)
     if representative.is_parabolic_complete() is not True:
@@ -4555,14 +4559,14 @@ def _coble_direct_plane_cusps(subgroup, *, resume_after=0):
 
     def element_at(position):
         absolute = resume_after + int(position)
-        splitting, image, letters = _direct_plane_transport_at(lattice, absolute)
+        splitting, image, letters, flip = _direct_plane_transport_at(lattice, absolute)
         transported = splitting.transport_isotropic_object(base)
         quotient.register_isotropic_lift(
             transported,
             splitting,
             family,
             image,
-            spelling=_LiftSpelling(letters, None, absolute),
+            spelling=_LiftSpelling(letters, flip, absolute),
         )
         return _arithmetic_cusp(subgroup, transported)
 
@@ -4706,7 +4710,9 @@ class _LiftSpelling(NamedTuple):
     one-based indices into :meth:`_ambient_generators`, negative for an inverse,
     in left-to-right product order -- and the product is spelled when it is
     asked for (:meth:`_spelled_lift`).  ``flip`` is the kernel-sign witness a
-    sign sheet's lift is multiplied by on the left, or ``None``.
+    sign sheet's lift is multiplied by on the left, or ``None``.  At a direct
+    section ``position`` it is the actual base-plane stabilizer applied before
+    the section transport; it is never a lattice-wide sign reflection.
     """
 
     letters: tuple
@@ -5020,8 +5026,8 @@ def _yield_subgroup_isotropic_orbit_representatives(
             lattice, resume_after=resume_after
         )
         section = (
-            (splitting, image, _LiftSpelling(letters, None, resume_after + position))
-            for position, (splitting, image, letters) in enumerate(transports)
+            (splitting, image, _LiftSpelling(letters, flip, resume_after + position))
+            for position, (splitting, image, letters, flip) in enumerate(transports)
         )
         yield from _iter_transported_planes_from_section(
             quotient, base, family, section

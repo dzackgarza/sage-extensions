@@ -1,0 +1,28 @@
+Running 1 items in this shard
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_the_positive_coble_public_plane_resume_preserves_position ________
+
+    def test_the_positive_coble_public_plane_resume_preserves_position() -> None:
+        lattice = NamedLattices.Tco
+        subgroup = lattice.stable_positive_orthogonal_group()
+        quotient = subgroup.finite_character_quotient()
+        data = _proper_plane_data(lattice)
+        raw, raw_image, _letters = _raw_direct_plane_transport_at(lattice, 1)
+        normalized, normalized_image, _letters, flip = _direct_plane_transport_at(lattice, 1)
+        assert not quotient._real_spinor_norm(raw).is_one()
+        assert flip is data["spinor_reverse"]
+        assert flip.discriminant_morphism().is_one()
+        assert not quotient._real_spinor_norm(flip).is_one()
+        assert _span_key(flip.transport_isotropic_object(data["base"])) == _span_key(data["base"])
+        assert raw_image == normalized_image
+>       assert _span_key(raw.transport_isotropic_object(data["base"])) == _span_key(normalized.transport_isotropic_object(data["base"]))
+E       assert (136348307929...8, -78, ...))) == (136348307929... -1558, ...)))
+E         
+E         At index 1 diff: ((2, 14, 31, -30, -38, -44, -84, -74, -54, -36, -28), (0, 26, 53, -54, -68, -78, -150, -131, -97, -64, -49)) != ((2, 1188, 548, -708, -1626, -1398, -3114, -2487, -1849, -1008, -823), (0, 1322, 611, -790, -1812, -1558, -3470, -2771, -2061, -1124, -917))
+E         Use -v to get more diff
+
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:35: AssertionError
+=========================== short test summary info ============================
+FAILED tests/lattices/test_the_coble_positive_plane_resume_is_public.sage::test_the_positive_coble_public_plane_resume_preserves_position
+1 failed in 107.05s (0:01:47)
