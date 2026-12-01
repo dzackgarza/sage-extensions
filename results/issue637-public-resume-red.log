@@ -1,0 +1,27 @@
+Running 1 items in this shard
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_the_positive_coble_public_plane_resume_preserves_position ________
+
+    def test_the_positive_coble_public_plane_resume_preserves_position() -> None:
+        subgroup = NamedLattices.Tco.stable_positive_orthogonal_group()
+        rows = iter(subgroup.cusps(2))
+        first = next(rows).span()
+        second = next(rows).span()
+        assert first != second
+        resumed = iter(subgroup.cusps(2, resume_after=1))
+>       assert next(resumed).span() == second
+E       assert (132214809294..., 0, 0, ...))) == (132214809294...-4, -5, ...)))
+E         
+E         At index 1 diff: ((2, 0, 0, -3, -4, -6, -8, -6, -4, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)) != ((2, 0, -1, -1, 0, -1, -1, 0, 1, 0, 0), (0, 2, 1, -2, -4, -5, -7, -6, -5, -3, -2))
+E         Use -v to get more diff
+
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:19: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     sage_extensions.timing:timing.py:429 discriminant image
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+=========================== short test summary info ============================
+FAILED tests/lattices/test_the_coble_positive_plane_resume_is_public.sage::test_the_positive_coble_public_plane_resume_preserves_position
+1 failed in 174.74s (0:02:54)

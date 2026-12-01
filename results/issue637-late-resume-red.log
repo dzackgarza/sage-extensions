@@ -1,0 +1,64 @@
+Timeout (0:01:30)!
+Thread 0x0000752e3da3d780 [python] (most recent call first):
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 7100 in _point
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 7082 in _element_constructor_
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 7107 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 543 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 816 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1756 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 619 in <lambda>
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 403 in _element_constructor_
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 380 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 828 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1756 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/indexed_families.py", line 196 in __getitem__
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattice_morphisms.py", line 2186 in <genexpr>
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattice_morphisms.py", line 2182 in _discriminant_forward_morphism
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattice_morphisms.py", line 2206 in discriminant_isometry
+  File "/repos/sage-extensions/src/sage_extensions/categories/lattice_morphisms.py", line 2240 in discriminant_morphism
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 369 in <genexpr>
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 369 in _direct_plane_split
+  File "/tmp/opencode/sage637-late-split-profile.py", line 16 in <module>
+Timeout (0:01:30)!
+Thread 0x0000752e3da3d780 [python] (most recent call first):
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 641 in contains
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 356 in __contains__
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/framed_free_modules.py", line 397 in _element_constructor_
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/framed_free_modules.py", line 368 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/framed_free_modules.py", line 364 in _linear_combination_from_generator_coefficients
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/pure/modules.py", line 2109 in linear_combination
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 126 in _standard_isometry
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 383 in transports
+  File "/tmp/opencode/sage637-late-split-profile.py", line 17 in <module>
+Timeout (0:01:30)!
+Thread 0x0000752e3da3d780 [python] (most recent call first):
+  File "/repos/sage-extensions/src/sage_extensions/categories/rings/ring_foundation.py", line 5912 in __init__
+  File "/repos/sage-extensions/src/sage_extensions/categories/rings/ring_foundation.py", line 6850 in _from_engine_element
+  File "/repos/sage-extensions/src/sage_extensions/categories/rings/ring_foundation.py", line 6992 in zero
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/framed_free_modules.py", line 404 in _element_constructor_
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/framed_free_modules.py", line 368 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/framed/framed_free_modules.py", line 364 in _linear_combination_from_generator_coefficients
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/pure/modules.py", line 2109 in linear_combination
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 126 in _standard_isometry
+  File "/repos/sage-extensions/src/sage_extensions/coble.py", line 383 in transports
+  File "/tmp/opencode/sage637-late-split-profile.py", line 17 in <module>
+Timeout (0:01:30)!
+Thread 0x0000752e3da3d780 [python] (most recent call first):
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 824 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line ??? in __call__
+  <invalid frame>
+Timeout (0:01:30)!
+Thread 0x0000752e3da3d780 [python] (most recent call first):
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 823 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1756 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 619 in <lambda>
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 403 in _element_constructor_
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 380 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/sets/set_categories.py", line 816 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/abstract_categories/mor_categories.py", line 1756 in __call__
+  File "/repos/sage-extensions/src/sage_extensions/categories/modules/module_morphisms/module_morphisms.py", line ??? in __init__
+  <invalid frame>
+Timeout (0:01:30)!
+Thread 0x0000752e3da3d780 [python] (most recent call first):
+  File "/sage/.venv/lib/python3.14/site-packages/sage/categories/category.py", line ??? in is_subcategory
+  <invalid frame>

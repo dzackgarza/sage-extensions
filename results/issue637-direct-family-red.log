@@ -1,0 +1,34 @@
+Running 1 items in this shard
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_the_positive_coble_public_plane_prefix_and_class_index __________
+
+    def test_the_positive_coble_public_plane_prefix_and_class_index() -> None:
+        lattice = NamedLattices.Tco
+        subgroup = lattice.stable_positive_orthogonal_group()
+        rows = iter(subgroup.cusps(2))
+        selected = tuple(next(rows) for _ in range(4))
+        assert sum(True for _ in selected) == 4
+        assert sum(True for _ in {cusp.span() for cusp in selected}) == 4
+        quotient = subgroup.finite_character_quotient()
+        for cusp in selected:
+            plane = cusp.representative()
+            assert plane.is_primitive() is True
+            assert plane.is_totally_isotropic()
+            assert int(plane.module_rank()) == 2
+        plane = selected[-1].representative()
+        family = tuple(quotient.certified_parabolic_generators(plane))
+>       assert sum(True for _ in family) == 28
+E       assert 57 == 28
+E        +  where 57 = sum(<generator object test_the_positive_coble_public_plane_prefix_and_class_index.<locals>.<genexpr> at 0x7ad1b0dcf9f0>)
+E        +  and   28 = Integer(28)
+
+tests/lattices/test_the_coble_positive_plane_prefix_is_public.sage:31: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     sage_extensions.timing:timing.py:429 discriminant image
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+=========================== short test summary info ============================
+FAILED tests/lattices/test_the_coble_positive_plane_prefix_is_public.sage::test_the_positive_coble_public_plane_prefix_and_class_index
+1 failed in 170.14s (0:02:50)
