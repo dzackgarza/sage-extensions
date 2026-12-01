@@ -681,6 +681,13 @@ class OrthogonalCharacterQuotient:
             self.determinant_kernel or self.spinor_kernel
         ):
             return tuple(ambient.discriminant_image_lifts())
+        if (
+            self.lattice._presents_the_coble_form()
+            and self.subgroup is self.lattice.stable_positive_orthogonal_group()
+        ):
+            from sage_extensions.coble import _direct_character_lifts
+
+            return _direct_character_lifts(self.lattice)
         if not (
             ambient.has_selected_group_resolution()
             and ambient.has_selected_finite_group_generating_set()
@@ -3466,28 +3473,25 @@ end
         return tuple(plane.parabolic_stabilizer_generators())
 
     def plane_class_index(self, plane):
-        r"""``(J, |Stab_{O(q)}(J)|, |rho(Stab_Gamma(P))|, their quotient)`` at one plane.
+        r"""``(J, |Stab_{O(q)}(J)|, |rho(Stab_O(L)(P))|, their quotient)`` at one plane.
 
         ``J = [P/2]`` is the order-four totally isotropic subgroup of ``A_L``
         that the plane's divided classes span
         (:func:`...isotropic_orbits._divided_discriminant_classes`), and the
         quantity the plane rows of ``T_Co`` are indexed by is
 
-        .. math:: [\mathrm{Stab}_{O(q)}(J) : \rho(\mathrm{Stab}_\Gamma(P))],
+        .. math:: [\mathrm{Stab}_{O(q)}(J) : \rho(\mathrm{Stab}_{O(L)}(P))],
 
         the plane analogue of the line index
         ``[Stab_{O(q)}(v̄) : ρ(Stab_Γ(v))]``.
 
-        The right-hand order is read in the finite image: ``U = Pi cap ker chi``
-        is normal in ``Pi`` and lies in ``Gamma`` because the subgroup is a
-        preimage, so ``Pi -> Pi/U`` is ``chi`` on ``Pi`` and
-        ``chi(Stab_Gamma(P)) = chi(Gamma) cap chi(Pi)`` (D. Dutour Sikirić and
-        K. Hulek, arXiv:2302.01679v2, Lemma 3.6, printed p. 22).  That meet is
-        taken in the faithful permutation model, from the certified parabolic's
-        own character keys and the quotient's retained condition subgroup -- the
-        two groups the covering is computed from.  The left-hand order is the
-        stabilizer of the class set in ``O(q)``, asked of the finite group's own
-        action on the classes of ``A_L``.
+        The right-hand order is read directly from ``rho`` of the full
+        integral parabolic ``Pi = Stab_{O(L)}(P)``. DSH Lemma 3.6 uses this
+        full stabilizer image on the right; replacing it by the character
+        target of another subgroup answers a different question. The finite
+        subgroup ``parabolic_image_subgroup`` therefore supplies its order,
+        while the left-hand order is the stabilizer of the class set in
+        ``O(q)``, asked of that finite group's own action on ``A_L``.
 
         Both orders and the quotient are returned, and nothing here decides what
         the quotient should be: a caller compares it with the value a page
@@ -3502,20 +3506,10 @@ end
         if not family:
             raise ValueError(
                 f"the plane {plane} carries no certified parabolic in {self.subgroup}, so "
-                f"rho(Stab_Gamma(P)) cannot be read and the plane class index is not defined here"
+                "the full integral plane stabilizer has no known generating family"
             )
-        _factors, _models, permutation_target, _embeddings = (
-            self._character_permutation_factors()
-        )
-        permutations = tuple(
-            self._permutation_of_key(self.image(generator)) for generator in family
-        )
-        parabolic = libgap.Subgroup(permutation_target, permutations)
-        image_order = int(
-            libgap.Size(
-                libgap.Intersection(self._permutation_character_target(), parabolic)
-            )
-        )
+        parabolic = self.parabolic_image_subgroup(plane)
+        image_order = int(libgap.Order(parabolic))
         classes = frozenset(_divided_discriminant_classes(self.lattice, plane))
         stabilizer_order = int(
             self._discriminant_group.stabilizer_of_classes(classes).cardinality()
@@ -4729,6 +4723,23 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
     is a word in the ambient generating family spelled by the walk that
     reached its double coset.
     """
+    lattice = subgroup.supergroup().domain()
+    if (
+        lattice._presents_the_coble_form()
+        and subgroup is lattice.stable_positive_orthogonal_group()
+        and lattice.O().isotropic_orbit_representatives(2).cardinality() == 1
+    ):
+        from sage_extensions.coble import _direct_plane_split
+
+        base, family, transports = _direct_plane_split(lattice)
+        quotient = subgroup.finite_character_quotient()
+        section = (
+            (splitting, image, _LiftSpelling(letters, None))
+            for splitting, image, letters in transports
+        )
+        return _iter_transported_planes_from_section(
+            quotient, base, family, section
+        )
     if representative.is_parabolic_complete() is not True:
         return None
     family = tuple(representative.parabolic_stabilizer_generators())
@@ -4772,6 +4783,26 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
     return _iter_transported_planes(quotient, representative, family)
 
 
+def _iter_transported_planes_from_section(
+    quotient, representative, family, section, *, resume_after=0
+):
+    r"""Yield transported planes from an already decided finite coset section.
+
+    This is the common transport and retention stage of both a computed coset
+    walk and a direct proper-image section. Each section item has its integral
+    lift, discriminant image and word spelling. The registry retains the source
+    plane's full stabilizer and the word, not a second copy of the spelled lift.
+    """
+    for position, (splitting, discriminant_image, spelling) in enumerate(section):
+        if position < resume_after:
+            continue
+        transported = splitting.transport_isotropic_object(representative)
+        quotient.register_isotropic_lift(
+            transported, splitting, family, discriminant_image, spelling=spelling
+        )
+        yield transported
+
+
 def _iter_transported_planes(quotient, representative, family, *, resume_after=0):
     r"""Yield the double cosets' transported planes of one plane's parabolic split.
 
@@ -4800,20 +4831,16 @@ def _iter_transported_planes(quotient, representative, family, *, resume_after=0
     on.  What a resume cannot save is the walk's own spelling, which is a
     product an edge and has to reach the same nodes.
     """
-    for position, (
-        splitting,
-        discriminant_image,
-        spelling,
-    ) in enumerate(
-        quotient._iter_splitting_isometries_in_im_rho(family, spellings=True)
-    ):
-        if position < resume_after:
-            continue
-        transported = splitting.transport_isotropic_object(representative)
-        quotient.register_isotropic_lift(
-            transported, splitting, family, discriminant_image, spelling=spelling
-        )
-        yield transported
+    section = quotient._iter_splitting_isometries_in_im_rho(
+        family, spellings=True
+    )
+    yield from _iter_transported_planes_from_section(
+        quotient,
+        representative,
+        family,
+        section,
+        resume_after=resume_after,
+    )
 
 
 def _isotropic_line_class_points(lattice, line):

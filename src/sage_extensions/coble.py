@@ -11,6 +11,14 @@ _KERNEL_GENERATOR_CERTIFICATE = "certificates/coble_kernel_fifty_six_congruence_
 _KERNEL_GENERATOR_CERTIFICATE_SHA256 = (
     "9708165fc7b7e0d5fa27c613260030935bd63146e5e1257d2dca78063886ace1"
 )
+_PROPER_PLANE_CERTIFICATE = "certificates/cobble_proper_plane_stabilizer_image.json"
+_PROPER_PLANE_CERTIFICATE_SHA256 = (
+    "b29321a10f9170ecefbf468b29b5c9e0555d0b720e57ea3fa10aeb5bfa13b0cd"
+)
+_PARABOLIC_CERTIFICATE = "certificates/cobble_complete_plane_parabolic_generators.json"
+_PARABOLIC_CERTIFICATE_SHA256 = (
+    "a2af10a537cc16f4f555f318854b238d72254258a572d947d0ff775b99d87859"
+)
 
 
 @cached_function
@@ -61,6 +69,297 @@ def _preserves_the_gram(gram, matrix) -> bool:
 
 def _named_generators(lattice):
     return {str(label): lattice.module_generator(label) for label in lattice.module_generating_set()}
+
+
+def _read_certificate(path, digest):
+    from hashlib import sha256
+    from importlib.resources import files
+    from json import loads
+
+    retained = files("sage_extensions").joinpath(path).read_bytes()
+    assert sha256(retained).hexdigest() == digest, (
+        f"the retained Coble certificate {path} does not have its recorded SHA-256 digest"
+    )
+    return loads(retained)
+
+
+def _standard_gram(lattice):
+    labels = tuple(lattice.module_generating_set())
+    return tuple(
+        tuple(
+            int(lattice.b(lattice.module_generator(left), lattice.module_generator(right)))
+            for right in labels
+        )
+        for left in labels
+    )
+
+
+def _standard_vector(lattice, coefficients):
+    labels = tuple(lattice.module_generating_set())
+    assert len(coefficients) == len(labels)
+    return lattice.linear_combination(
+        {
+            label: lattice.base_ring()(int(coefficient))
+            for label, coefficient in zip(labels, coefficients, strict=True)
+        }
+    )
+
+
+def _standard_isometry(lattice, rows, gram=None):
+    gram = _standard_gram(lattice) if gram is None else gram
+    assert _preserves_the_gram(gram, rows), (
+        f"the matrix {rows} is not an isometry of {lattice} in its standard Coble basis"
+    )
+    labels = tuple(lattice.module_generating_set())
+    order = len(labels)
+    group = lattice.O()
+    return group(
+        {
+            label: lattice.linear_combination(
+                {
+                    labels[right]: lattice.base_ring()(int(rows[right][left]))
+                    for right in range(order)
+                }
+            )
+            for left, label in enumerate(labels)
+        }
+    )
+
+
+def _mask(vector):
+    return sum((int(entry) & 1) << position for position, entry in enumerate(vector))
+
+
+def _reflection_matrix(gram, root, integers):
+    from sage.all import matrix
+
+    norm = int(root * gram * root)
+    assert norm in (-2, 2)
+    return matrix(
+        integers,
+        11,
+        11,
+        lambda row, column: int(row == column)
+        - (2 // norm) * root[row] * sum(gram[k, column] * root[k] for k in range(11)),
+    )
+
+
+@cached_function
+def _proper_plane_data(lattice):
+    r"""The checked direct finite section and its integral Coble lifts.
+
+    The odd-unimodular neighbor ``B`` has the same integral coordinates as
+    ``T_Co = B(2)``. Its 527 nonzero classes with ``B(v,v) = 0 mod 4`` are the
+    nonzero isotropic classes of the discriminant quadratic form of ``B(2)``.
+    Permutation groups on those classes independently decide the orders and
+    right-coset distinctions used by the plane section; no headline order in
+    either JSON package is an oracle for these computations.
+    """
+    from sage.all import ZZ as SageZZ
+    from sage.all import PermutationGroup, matrix, vector
+
+    package = _read_certificate(
+        _PROPER_PLANE_CERTIFICATE, _PROPER_PLANE_CERTIFICATE_SHA256
+    )
+    parabolic = _read_certificate(
+        _PARABOLIC_CERTIFICATE, _PARABOLIC_CERTIFICATE_SHA256
+    )
+    assert package["schema"] == "coble-proper-plane-stabilizer-finite-cosets-v1"
+    assert parabolic["schema"] == "coble-complete-integral-plane-parabolic-v1"
+    assert parabolic["generator_count"] == len(parabolic["generators_standard"])
+    gram = matrix(SageZZ, package["standard_gram"])
+    assert matrix(SageZZ, _standard_gram(lattice)) == 2 * gram
+
+    def pairing(left, right):
+        return int(left * gram * right)
+
+    def residue(mask):
+        return vector(SageZZ, [(mask >> position) & 1 for position in range(11)])
+
+    def permutation(action):
+        images = [positions[_mask(action * residue(value))] for value in singular]
+        assert len(set(images)) == len(singular)
+        return images
+
+    singular = [
+        value
+        for value in range(1, 1 << 11)
+        if pairing(residue(value), residue(value)) % 4 == 0
+    ]
+    assert len(singular) == 527
+    positions = {value: position + 1 for position, value in enumerate(singular)}
+
+    stabilizer_matrices = tuple(
+        matrix(SageZZ, rows) for rows in parabolic["generators_standard"]
+    )
+    assert len(stabilizer_matrices) == parabolic["generator_count"]
+    for action in stabilizer_matrices:
+        assert action.transpose() * gram * action == gram
+    stabilizer_permutations = tuple(permutation(action) for action in stabilizer_matrices)
+    stabilizer_group = PermutationGroup(stabilizer_permutations, canonicalize=False)
+    assert int(stabilizer_group.order()) == package["integral_plane_image_order"]
+
+    roots = tuple(
+        vector(SageZZ, root) for root in package["integral_reflection_roots_standard"]
+    )
+    reflection_matrices = tuple(_reflection_matrix(gram, root, SageZZ) for root in roots)
+    reflection_permutations = tuple(permutation(action) for action in reflection_matrices)
+    finite_group = PermutationGroup(reflection_permutations, canonicalize=False)
+    assert int(finite_group.order()) == package["ambient_order"]
+    finite_stabilizer = PermutationGroup(
+        package["finite_plane_stabilizer_generators_on_singular_classes"],
+        canonicalize=False,
+    )
+    assert int(finite_stabilizer.order()) == package["finite_plane_stabilizer_order"]
+    assert int(finite_group.order()) // int(finite_stabilizer.order()) == len(
+        package["finite_plane_transports"]
+    )
+
+    base_vectors = tuple(
+        tuple(vector(SageZZ, coefficients) for coefficients in basis)
+        for basis in package["integral_plane_representatives_standard"]
+    )
+    assert len(base_vectors) == len(package["coset_words_in_finite_plane_stabilizer_generators"])
+    for left, right in base_vectors:
+        assert pairing(left, left) == pairing(left, right) == pairing(right, right) == 0
+    base_planes = tuple(
+        lattice.subobject_on(tuple(_standard_vector(lattice, basis) for basis in plane))
+        for plane in package["integral_plane_representatives_standard"]
+    )
+    for plane in base_planes:
+        assert plane.module_rank() == 2
+        assert plane.is_primitive() is True
+        assert plane.gram_tensor() == plane.gram_tensor().parent().zero()
+
+    first, second = base_vectors[0]
+    seed_matrices = [matrix.identity(SageZZ, 11)]
+    for left, right in base_vectors[1:]:
+        difference = first - left
+        assert all(int(entry) % 2 == 0 for entry in difference)
+        action = _reflection_matrix(gram, difference / 2, SageZZ)
+        assert action * first == left and action * second == right
+        assert action.transpose() * gram * action == gram
+        seed_matrices.append(action)
+    seed_matrices = tuple(seed_matrices)
+    seed_permutations = tuple(permutation(action) for action in seed_matrices)
+    seed_elements = tuple(finite_group(action) for action in seed_permutations)
+    for position, left in enumerate(seed_elements):
+        for right in seed_elements[:position]:
+            assert left * right.inverse() not in stabilizer_group, (
+                f"seed {position} and an earlier seed lie in the same right coset of the "
+                "integral plane stabilizer image"
+            )
+
+    def finite_plane(left, right):
+        return tuple(sorted((_mask(left), _mask(right), _mask(left + right))))
+
+    base_finite_plane = finite_plane(first, second)
+    assert all(finite_plane(*basis) == base_finite_plane for basis in base_vectors)
+    singular_positions = {value: position for position, value in enumerate(singular)}
+
+    def apply_permutation(images, plane):
+        return tuple(
+            sorted(singular[images[singular_positions[value]] - 1] for value in plane)
+        )
+
+    seen_planes = set()
+    for row in package["finite_plane_transports"]:
+        plane = base_finite_plane
+        for letter in row["word_from_base"]:
+            plane = apply_permutation(reflection_permutations[letter], plane)
+        assert plane not in seen_planes, (
+            f"finite transport row {len(seen_planes)} repeats the plane {plane}"
+        )
+        seen_planes.add(plane)
+    assert len(seen_planes) == len(package["finite_plane_transports"])
+    assert len(seen_planes) * len(seed_elements) == (
+        int(finite_group.order()) // int(stabilizer_group.order())
+    )
+
+    diagonal_base = tuple(package["base_finite_plane_masks"])
+    diagonal_singular = tuple(package["singular_masks_diagonal"])
+    diagonal_positions = {value: position for position, value in enumerate(diagonal_singular)}
+    diagonal_permutations = package["finite_plane_stabilizer_generators_on_singular_classes"]
+    for images in diagonal_permutations:
+        moved = tuple(
+            sorted(
+                diagonal_singular[images[diagonal_positions[value]] - 1]
+                for value in diagonal_base
+            )
+        )
+        assert moved == diagonal_base
+    star_elements = []
+    for word in package["coset_words_in_finite_plane_stabilizer_generators"]:
+        value = finite_stabilizer.one()
+        for letter in word:
+            value = finite_stabilizer.gen(letter) * value
+        star_elements.append(value)
+    assert len(set(star_elements)) == len(base_vectors)
+
+    spinor_reflection = matrix.identity(SageZZ, 11)
+    spinor_reflection[0, 0] = -1
+    direct_matrices = (*reflection_matrices, *seed_matrices[1:], spinor_reflection)
+    standard_gram = _standard_gram(lattice)
+    direct_lifts = tuple(
+        _standard_isometry(lattice, action.rows(), standard_gram)
+        for action in direct_matrices
+    )
+    stabilizer_lifts = tuple(
+        _standard_isometry(lattice, action.rows(), standard_gram)
+        for action in stabilizer_matrices
+    )
+    from sage_extensions.categories.isotropic_orbits import _span_key
+
+    for action in stabilizer_lifts:
+        moved = action.transport_isotropic_object(base_planes[0])
+        assert _span_key(moved) == _span_key(base_planes[0])
+    seed_lifts = (direct_lifts[0].parent().one(), *direct_lifts[10:17])
+    for action, plane in zip(seed_lifts, base_planes, strict=True):
+        moved = action.transport_isotropic_object(base_planes[0])
+        assert _span_key(moved) == _span_key(plane)
+
+    return {
+        "base": base_planes[0],
+        "family": stabilizer_lifts,
+        "ambient": direct_lifts,
+        "roots": direct_lifts[:10],
+        "seeds": seed_lifts,
+        "finite_transports": tuple(package["finite_plane_transports"]),
+    }
+
+
+def _direct_character_lifts(lattice):
+    return _proper_plane_data(lattice)["ambient"]
+
+
+def _direct_plane_split(lattice):
+    r"""The base plane, its full integral stabilizer and the direct coset section."""
+    data = _proper_plane_data(lattice)
+    roots = data["roots"]
+    seeds = data["seeds"]
+    root_images = tuple(action.discriminant_morphism() for action in roots)
+    seed_images = tuple(action.discriminant_morphism() for action in seeds)
+    identity = lattice.O().one()
+    identity_image = lattice.discriminant_group().O().one()
+
+    def transports():
+        for row in data["finite_transports"]:
+            letters = tuple(reversed(row["word_from_base"]))
+            word = identity
+            image = identity_image
+            for letter in letters:
+                word = roots[letter] * word
+                image = root_images[letter] * image
+            spelling = tuple(letter + 1 for letter in letters)
+            for seed_index, seed in enumerate(seeds):
+                seed_letters = () if seed_index == 0 else (10 + seed_index,)
+                yield (
+                    word * seed,
+                    image * seed_images[seed_index],
+                    spelling + seed_letters,
+                )
+
+    return data["base"], data["family"], transports()
 
 
 class Coble:
