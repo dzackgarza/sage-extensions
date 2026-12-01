@@ -3,11 +3,15 @@ r"""Coble lattice cusp candidates, its kernel's generator certificate, and a ran
 from sage.misc.cachefunc import cached_function
 
 from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
-from sage_extensions.categories.sets.indexed_families import finite_indexed_family_from_values
+from sage_extensions.categories.sets.indexed_families import (
+    finite_indexed_family_from_values,
+)
 from sage_extensions.catalogue import Embeddings, NamedLattices
 from sage_extensions.categories.coxeter_diagrams import CoxeterDiagrams
 
-_KERNEL_GENERATOR_CERTIFICATE = "certificates/coble_kernel_fifty_six_congruence_generators.json"
+_KERNEL_GENERATOR_CERTIFICATE = (
+    "certificates/coble_kernel_fifty_six_congruence_generators.json"
+)
 _KERNEL_GENERATOR_CERTIFICATE_SHA256 = (
     "9708165fc7b7e0d5fa27c613260030935bd63146e5e1257d2dca78063886ace1"
 )
@@ -36,7 +40,9 @@ def _kernel_generator_matrices():
     from importlib.resources import files
     from json import loads
 
-    retained = files("sage_extensions").joinpath(_KERNEL_GENERATOR_CERTIFICATE).read_bytes()
+    retained = (
+        files("sage_extensions").joinpath(_KERNEL_GENERATOR_CERTIFICATE).read_bytes()
+    )
     assert sha256(retained).hexdigest() == _KERNEL_GENERATOR_CERTIFICATE_SHA256, (
         f"the Coble kernel generator certificate {_KERNEL_GENERATOR_CERTIFICATE} does not "
         f"have the digest it is retained with"
@@ -68,7 +74,10 @@ def _preserves_the_gram(gram, matrix) -> bool:
 
 
 def _named_generators(lattice):
-    return {str(label): lattice.module_generator(label) for label in lattice.module_generating_set()}
+    return {
+        str(label): lattice.module_generator(label)
+        for label in lattice.module_generating_set()
+    }
 
 
 def _read_certificate(path, digest):
@@ -87,7 +96,11 @@ def _standard_gram(lattice):
     labels = tuple(lattice.module_generating_set())
     return tuple(
         tuple(
-            int(lattice.b(lattice.module_generator(left), lattice.module_generator(right)))
+            int(
+                lattice.b(
+                    lattice.module_generator(left), lattice.module_generator(right)
+                )
+            )
             for right in labels
         )
         for left in labels
@@ -139,8 +152,12 @@ def _reflection_matrix(gram, root, integers):
         integers,
         11,
         11,
-        lambda row, column: int(row == column)
-        - (2 // norm) * root[row] * sum(gram[k, column] * root[k] for k in range(11)),
+        lambda row, column: (
+            int(row == column)
+            - (2 // norm)
+            * root[row]
+            * sum(gram[k, column] * root[k] for k in range(11))
+        ),
     )
 
 
@@ -161,9 +178,7 @@ def _proper_plane_data(lattice):
     package = _read_certificate(
         _PROPER_PLANE_CERTIFICATE, _PROPER_PLANE_CERTIFICATE_SHA256
     )
-    parabolic = _read_certificate(
-        _PARABOLIC_CERTIFICATE, _PARABOLIC_CERTIFICATE_SHA256
-    )
+    parabolic = _read_certificate(_PARABOLIC_CERTIFICATE, _PARABOLIC_CERTIFICATE_SHA256)
     assert package["schema"] == "coble-proper-plane-stabilizer-finite-cosets-v1"
     assert parabolic["schema"] == "coble-complete-integral-plane-parabolic-v1"
     assert parabolic["generator_count"] == len(parabolic["generators_standard"])
@@ -195,15 +210,21 @@ def _proper_plane_data(lattice):
     assert len(stabilizer_matrices) == parabolic["generator_count"]
     for action in stabilizer_matrices:
         assert action.transpose() * gram * action == gram
-    stabilizer_permutations = tuple(permutation(action) for action in stabilizer_matrices)
+    stabilizer_permutations = tuple(
+        permutation(action) for action in stabilizer_matrices
+    )
     stabilizer_group = PermutationGroup(stabilizer_permutations, canonicalize=False)
     assert int(stabilizer_group.order()) == package["integral_plane_image_order"]
 
     roots = tuple(
         vector(SageZZ, root) for root in package["integral_reflection_roots_standard"]
     )
-    reflection_matrices = tuple(_reflection_matrix(gram, root, SageZZ) for root in roots)
-    reflection_permutations = tuple(permutation(action) for action in reflection_matrices)
+    reflection_matrices = tuple(
+        _reflection_matrix(gram, root, SageZZ) for root in roots
+    )
+    reflection_permutations = tuple(
+        permutation(action) for action in reflection_matrices
+    )
     finite_group = PermutationGroup(reflection_permutations, canonicalize=False)
     assert int(finite_group.order()) == package["ambient_order"]
     finite_stabilizer = PermutationGroup(
@@ -219,7 +240,9 @@ def _proper_plane_data(lattice):
         tuple(vector(SageZZ, coefficients) for coefficients in basis)
         for basis in package["integral_plane_representatives_standard"]
     )
-    assert len(base_vectors) == len(package["coset_words_in_finite_plane_stabilizer_generators"])
+    assert len(base_vectors) == len(
+        package["coset_words_in_finite_plane_stabilizer_generators"]
+    )
     for left, right in base_vectors:
         assert pairing(left, left) == pairing(left, right) == pairing(right, right) == 0
     base_planes = tuple(
@@ -278,8 +301,12 @@ def _proper_plane_data(lattice):
 
     diagonal_base = tuple(package["base_finite_plane_masks"])
     diagonal_singular = tuple(package["singular_masks_diagonal"])
-    diagonal_positions = {value: position for position, value in enumerate(diagonal_singular)}
-    diagonal_permutations = package["finite_plane_stabilizer_generators_on_singular_classes"]
+    diagonal_positions = {
+        value: position for position, value in enumerate(diagonal_singular)
+    }
+    diagonal_permutations = package[
+        "finite_plane_stabilizer_generators_on_singular_classes"
+    ]
     for images in diagonal_permutations:
         moved = tuple(
             sorted(
@@ -325,6 +352,8 @@ def _proper_plane_data(lattice):
         "roots": direct_lifts[:10],
         "seeds": seed_lifts,
         "finite_transports": tuple(package["finite_plane_transports"]),
+        "integral_plane_image_order": int(stabilizer_group.order()),
+        "finite_plane_stabilizer_order": int(finite_stabilizer.order()),
     }
 
 
@@ -394,16 +423,22 @@ class Coble:
 
     @staticmethod
     def isotropic_vectors_in_TEn():
-        return {name: Embeddings.TCo_into_TEn(vector) for name, vector in Coble.isotropic_vectors().items()}
+        return {
+            name: Embeddings.TCo_into_TEn(vector)
+            for name, vector in Coble.isotropic_vectors().items()
+        }
 
     @staticmethod
     def isotropic_vectors_in_TdP():
-        return {name: Embeddings.TEn_into_TdP(vector) for name, vector in Coble.isotropic_vectors_in_TEn().items()}
+        return {
+            name: Embeddings.TEn_into_TdP(vector)
+            for name, vector in Coble.isotropic_vectors_in_TEn().items()
+        }
 
     @staticmethod
     def rank_ten_coxeter_roots():
-        # The rank-ten configuration is fixed in the Nikulin (10,10,1) model
-        # U(2) + A1^8.  Construct that model directly.
+
+
         lattice = NamedLattices.U_2
         for _ in range(8):
             lattice = lattice + NamedLattices.Z.twist(-2)
@@ -421,7 +456,16 @@ class Coble:
             (-1, 0, 0, 0, 0, 0, 1, 0, 0, 0),
             (-2, -2, -1, 1, 1, 0, 2, 1, -1, -1),
         )
-        roots = tuple(sum((coefficient * generator for coefficient, generator in zip(row, generators, strict=True)), lattice.zero()) for row in rows)
+        roots = tuple(
+            sum(
+                (
+                    coefficient * generator
+                    for coefficient, generator in zip(row, generators, strict=True)
+                ),
+                lattice.zero(),
+            )
+            for row in rows
+        )
         assert all(root.q() in (-2, -4) for root in roots)
         return lattice, roots
 
@@ -446,7 +490,11 @@ class Coble:
         labels = tuple(lattice.module_generating_set())
         gram = tuple(
             tuple(
-                int(lattice.b(lattice.module_generator(left), lattice.module_generator(right)))
+                int(
+                    lattice.b(
+                        lattice.module_generator(left), lattice.module_generator(right)
+                    )
+                )
                 for right in labels
             )
             for left in labels
@@ -459,18 +507,26 @@ class Coble:
                 f"the retained kernel generator {matrix} does not satisfy M^T G M = G for "
                 f"the Gram matrix of {lattice}: it is not an isometry of this lattice"
             )
-            assert all(int(matrix[left][right]) % 2 == int(left == right)
-                       for left in range(order) for right in range(order)), (
+            assert all(
+                int(matrix[left][right]) % 2 == int(left == right)
+                for left in range(order)
+                for right in range(order)
+            ), (
                 f"the retained kernel generator {matrix} is not the identity modulo two, so "
                 f"it does not act trivially on the discriminant group of {lattice}"
             )
             family.append(
-                isometries({
-                    label: lattice.linear_combination({
-                        labels[right]: ring(int(matrix[right][left])) for right in range(order)
-                    })
-                    for left, label in enumerate(labels)
-                })
+                isometries(
+                    {
+                        label: lattice.linear_combination(
+                            {
+                                labels[right]: ring(int(matrix[right][left]))
+                                for right in range(order)
+                            }
+                        )
+                        for left, label in enumerate(labels)
+                    }
+                )
             )
         return tuple(family)
 
@@ -479,7 +535,9 @@ class Coble:
         _lattice, roots = Coble.rank_ten_coxeter_roots()
         return CoxeterDiagrams().from_roots(
             finite_indexed_family_from_values(None, roots),
-            names=finite_ordered_set(tuple(f"r{i + 1}" for i, _root in enumerate(roots))),
+            names=finite_ordered_set(
+                tuple(f"r{i + 1}" for i, _root in enumerate(roots))
+            ),
         )
 
 

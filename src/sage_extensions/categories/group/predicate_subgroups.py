@@ -247,9 +247,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             self._specified_enumeration = enumeration
             super().__init__(supergroup=supergroup, **rest)
 
-
-
-
             if generating_morphism is not None:
                 _fix_selected_generating_morphism(
                     self,
@@ -266,9 +263,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             return self.supergroup()
 
         predicate = defining_predicate
-
-
-
 
         __contains__ = _ConditionSetEngine.__contains__
         is_parent_of = __contains__
@@ -814,7 +808,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             return _subgroup_isotropic_equivalence_witness(self, left, right, flag=flag)
 
         @cached_method
-        def cusps(self, rank=1):
+        def cusps(self, rank=1, *, resume_after=0):
             r"""Return the retained primitive-isotropic cusp orbits of this subgroup and rank.
 
             A cusp is named by its representative's span and its rank, so the
@@ -835,7 +829,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             asks a transporter question for every pair of a row that is
             189720 cusps long.  Ranking and membership still answer for a cusp
             that is equal to a point of this row without being one, by the
-            cusps' own equality, asked when it is put.
+            cusps' own equality, asked when it is put.  ``resume_after`` skips that
+            many already consumed double cosets before their transport, retaining
+            the same real public row without a bounded-prefix result.
             """
             from sage_extensions.categories.isotropic_orbits import _arithmetic_cusp
             from sage_extensions.categories.orthogonal_quotients import (
@@ -848,7 +844,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             return _distinct_finite_ordered_set(
                 _arithmetic_cusp(self, representative)
                 for representative in _yield_subgroup_isotropic_orbit_representatives(
-                    self, rank
+                    self, rank, resume_after=resume_after
                 )
             )
 
@@ -942,8 +938,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             lattice = self.supergroup().domain()
             line_cusps = self.cusps(1)
 
-
-
             plane_cusps = []
 
             def matching_cusps(term, cusps):
@@ -956,30 +950,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         matches.append((cusp, witness))
                 return matches
 
-
-
-
-
-
-
-
-
-
-
             plane_cusp_by_span = {}
             line_cusp_by_span = {cusp.span(): cusp for cusp in line_cusps}
             identity = self.supergroup().one()
-
-
-
-
-
-
-
-
-
-
-
 
             quotient = self.finite_character_quotient()
             line_cusps_by_key = None
@@ -998,18 +971,9 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         _isotropic_line_image_key(quotient, term)
                     )
 
-
                     if not bucket:
                         return []
                     if len(bucket) == 1:
-
-
-
-
-
-
-
-
                         term_root, _term_word = quotient.transported_from_root(term)
                         cusp_root, _cusp_word = quotient.transported_from_root(
                             bucket[0].representative()
@@ -1029,30 +993,8 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     return [(cusp, identity)]
                 return matching_cusps(term, plane_cusps)
 
-
-
-
-
-
-
-
-
-
-
             orthogonal_group = self.supergroup()
             ambient_sources = _incidence_ambient_sources(self, quotient)
-
-
-
-
-
-
-
-
-
-
-
-
 
             incidences = []
             endpoint_pairs = set()
@@ -1097,17 +1039,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
 
             parabolic_routed = True
 
-
-
-
-
-
-
-
             transported_covering = quotient.preserves_conjugation()
-
-
-
 
             plane_iterator = iter(
                 _yield_subgroup_isotropic_orbit_representatives(self, 2)
@@ -1131,17 +1063,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         else None
                     )
                     if known is not None:
-
-
                         plane_flags.extend(known[1])
                         covered_here = True
                         continue
                     if transported_covering and target_lift is not None:
-
-
-
-
-
                         reference = quotient.isotropic_covering_reference(position)
                         if reference is not None:
                             _reference_plane, reference_lift, reference_flags = (
@@ -1154,9 +1079,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                             carried_lines.extend(flag.terms()[0] for flag in carried)
                             covered_here = True
                             continue
-
-
-
 
                     if source_lift is not None and target_lift is not None:
                         witness = target_lift * ~source_lift
@@ -1204,26 +1126,15 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         "its complete parabolic covering produced no new line endpoint"
                     )
                 if carried_lines:
-
-
-
                     quotient.release_isotropic_transports(carried_lines)
-
-
 
                 quotient.release_isotropic_lift(plane)
                 plane_cusp_by_span.pop(plane_key, None)
             if not parabolic_routed:
-
-
-
                 for plane in plane_iterator:
                     plane_cusps.append(_arithmetic_cusp(self, plane))
                     quotient.release_isotropic_lift(plane)
                 plane_cusp_by_span = {cusp.span(): cusp for cusp in plane_cusps}
-
-
-
 
                 incidences = []
                 endpoint_pairs = set()
@@ -1261,13 +1172,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                                 f"over the line cusp {first.line_cusp()} and the plane cusp "
                                 f"{first.plane_cusp()}: the flag orbits are over-split"
                             )
-
-
-
-
-
-
-
 
             return _distinct_finite_ordered_set(incidences)
 
@@ -1357,17 +1261,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                 self.cusps(2)
             ):
                 incidences.extend(entries)
-
-
-
-
-
-
-
-
-
-
-
 
             points = tuple(incidences)
             positions = {id(point): position for position, point in enumerate(points)}
@@ -1558,9 +1451,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     quotient, target_discriminant, reference_discriminant
                 )
 
-
-
-
                 check_move = (
                     quotient.registered_isotropic_lift_of_span(span)[0]
                     * ~reference_lift
@@ -1570,19 +1460,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                 for flag, classes in zip(covering, reference_classes, strict=True):
                     carried = _carried_divided_classes(classes, action)
                     if check_move is not None:
-
-
-
-
-
-
-
-
-
-
-
-
-
                         image_line = check_move.transport_isotropic_object(
                             flag
                         ).terms()[0]
@@ -1617,10 +1494,6 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                     )
                 if span != reference_span:
                     transport_checked.add(position)
-
-
-
-
 
             return entries
 
@@ -1780,8 +1653,6 @@ class KernelSubgroups(_PredicateSubgroupConstruction):
             super().__init__(**rest)
             if generating_morphism_factory is not None:
                 _fix_selected_generating_morphism(self, generating_morphism_factory)
-
-
 
             if (
                 not _retains_group_resolution(self)
@@ -2338,8 +2209,6 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                 f"are not subgroups of {group}"
             )
 
-
-
         if character_data is None and character_data_complete is None:
             merged = {}
             complete = True
@@ -2386,8 +2255,6 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
         def __init__(self, intersected_subgroups, **rest) -> None:
             self._intersected_subgroups = intersected_subgroups
             super().__init__(**rest)
-
-
 
             if not _retains_group_resolution(
                 self
@@ -2438,10 +2305,6 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                             ),
                         )
                         return
-
-
-
-
 
                 for character_subgroup in intersected_subgroups:
                     if (
@@ -2548,12 +2411,8 @@ class IntersectionSubgroups(_PredicateSubgroupConstruction):
                     f"cannot generate {self}: ambient {group} has no retained finite generating family"
                 )
 
-
-
             try:
                 q = self.finite_character_quotient()
-
-
 
                 index_bound = q.index()
             except ValueError:

@@ -282,8 +282,6 @@ def _double_coset_adjustment(
 
     one = libgap.One(permutation_product)
     if int(libgap.Size(subgroup_permutation)) == 1:
-
-
         return coset_point if bool(coset_point in stabilizer_permutation) else None
     if not bool(
         coset_point
@@ -312,12 +310,6 @@ def _double_coset_adjustment(
                 reached[key] = image
                 following.append(image)
         if not following:
-
-
-
-
-
-
             raise ArithmeticError(
                 "the double-coset membership admitted a coset element that the "
                 "canonical coset walk did not reach: the coset keys and the "
@@ -362,8 +354,6 @@ class OrthogonalCharacterQuotient:
                 f"determine the whole subgroup"
             )
 
-
-
         self.supergroup = subgroup.supergroup()
         self.lattice = self.supergroup.domain()
         data = subgroup._character_data_snapshot()
@@ -401,8 +391,6 @@ class OrthogonalCharacterQuotient:
             labels.append("determinant")
             factors["determinant"] = signs
         if self.spinor_kernel:
-
-
             self._real_spinor_norm = self.lattice.O_plus().preimage_morphism()
             labels.append("spinor")
             factors["spinor"] = signs
@@ -414,7 +402,6 @@ class OrthogonalCharacterQuotient:
                 name="Orthogonal character quotient factors",
             )
         )
-
 
         self._transported_isotropic_objects = {}
         self._isotropic_root_bridges = {}
@@ -590,24 +577,6 @@ class OrthogonalCharacterQuotient:
 
     def subgroup_image_keys(self):
         return Set(tuple(key for key in self._witnesses if self._allowed(key)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     def _model_factors(self):
         r"""``(label, owned group)`` per character factor, in image order."""
@@ -921,11 +890,6 @@ class OrthogonalCharacterQuotient:
         if self._has_discriminant and not (
             self.determinant_kernel and self.spinor_kernel
         ):
-
-
-
-
-
             joint = self._joint_discriminant_image_gap()
             position = next(
                 index
@@ -971,8 +935,6 @@ class OrthogonalCharacterQuotient:
             return self.discriminant_image_order()
         ambient = self._ambient_generators()
         if not self._has_discriminant:
-
-
             ring = self.lattice.base_ring()
             c2 = _gap_model(OwnedGroups().C(2))
             c2gen = list(libgap.GeneratorsOfGroup(c2))[0]
@@ -1095,19 +1057,11 @@ class OrthogonalCharacterQuotient:
             )
         target_meet = libgap.Intersection(*pieces) if len(pieces) > 1 else pieces[0]
 
-
-
-
         if int(libgap.Size(target_meet)) == 1:
             return target_meet
         if not (self.determinant_kernel or self.spinor_kernel) and (
             self.lattice.discriminant_representation_is_surjective_by_theorem() is True
         ):
-
-
-
-
-
             return target_meet
         if self.determinant_kernel and self.spinor_kernel:
             raise NotImplementedError(
@@ -1123,11 +1077,6 @@ class OrthogonalCharacterQuotient:
         else:
             kernel_selection = None
         if kernel_selection is None:
-
-
-
-
-
             kernel_images = list(self.ambient_discriminant_images())
         else:
             rho = lattice.discriminant_representation()
@@ -1280,8 +1229,6 @@ class OrthogonalCharacterQuotient:
                     f"rejects it: the retained character data do not determine {self.subgroup}"
                 )
             lifts.append(lift)
-
-
 
         engine_model = _gap_model(self._discriminant_group)
         lifted_images = [
@@ -1507,7 +1454,6 @@ class OrthogonalCharacterQuotient:
         rho_images = self.ambient_discriminant_images()
         ring = self.lattice.base_ring()
 
-
         factor_values = []
         for label in sign_labels:
             if label == "spinor":
@@ -1521,9 +1467,6 @@ class OrthogonalCharacterQuotient:
                 )
         c2 = _gap_model(OwnedGroups().C(2))
         c2gen = list(libgap.GeneratorsOfGroup(c2))[0]
-
-
-
 
         descended_vectors = []
         for exponents in _product_tuples((0, 1), repeat=m):
@@ -1580,12 +1523,6 @@ class OrthogonalCharacterQuotient:
                 f"subobject, but {representative!r} has rank {int(representative.module_rank())}"
             )
 
-
-
-
-
-
-
         lattice = self.lattice
         lattice_labels = tuple(lattice.module_generating_set())
         inclusion = representative.inclusion()
@@ -1617,10 +1554,6 @@ class OrthogonalCharacterQuotient:
                     for row in normalized.rows()
                 )
             )
-
-
-
-
 
         for action in (
             matrix(SageZZ, [[0, 1], [1, 0]]),
@@ -1795,12 +1728,6 @@ class OrthogonalCharacterQuotient:
         label = next(iter(representative.module_generating_set()))
         vector = inclusion(representative.module_generator(label))
         if not self._has_discriminant and self.determinant_kernel != self.spinor_kernel:
-
-
-
-
-
-
             from itertools import chain, combinations
 
             basis = tuple(lattice.module_generators())
@@ -1825,25 +1752,9 @@ class OrthogonalCharacterQuotient:
                 if lattice.reflection(root) not in self.subgroup:
                     return _NoSplit(NO_SPLIT_BY_REFLECTION)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
         if not lattice.eichler_criterion_applies():
             if _split_signature_witness(lattice, vector) is None:
                 return None
-
-
-
 
             if general_image_certificate(self, representative) != 1:
                 return None
@@ -1851,42 +1762,20 @@ class OrthogonalCharacterQuotient:
         zero_class = lattice.discriminant_group().zero()
         sign_space_rank, sign_labels = self._sign_descent_rank()
 
-
-
-
-
         if (
             _f2_rank(self.line_stabilizer_sign_patterns(vector), len(sign_labels))
             < sign_space_rank
         ):
             return None
         if discriminant_class == zero_class:
-
-
-
-
-
             return _NoSplit(NO_SPLIT_BY_ZERO_CLASS)
         if not self._has_discriminant:
-
-
-
-
             return _NoSplit(NO_SPLIT_BY_SIGN_PATTERNS)
         finite_orthogonal = self._discriminant_group
-
-
-
-
-
 
         from sage.libs.gap.libgap import libgap
 
         negative_class = -discriminant_class
-
-
-
-
 
         from sage.libs.gap.libgap import libgap
 
@@ -1897,9 +1786,6 @@ class OrthogonalCharacterQuotient:
             ]
         )
         engine, im_rho, _section, ambient = self._im_rho_engine_and_section()
-
-
-
 
         return class_points, bool(sign_labels)
 
@@ -2012,11 +1898,6 @@ class OrthogonalCharacterQuotient:
         has instead of recomputing it per question.
         """
 
-
-
-
-
-
         key = (
             _exact_stabilizer_span_key(self, representative)
             if not flag and int(representative.module_rank()) == 1
@@ -2025,11 +1906,6 @@ class OrthogonalCharacterQuotient:
         families = self.__dict__.setdefault("_exact_isotropic_stabilizer_families", {})
         if key is not None and key in families:
             return families[key]
-
-
-
-
-
 
         if not flag:
             from sage_extensions.categories.isotropic_orbits import _span_key
@@ -2048,11 +1924,6 @@ class OrthogonalCharacterQuotient:
         if not flag and int(representative.module_rank()) == 2:
             certified = self.certified_parabolic_generators(representative)
             if certified is not None:
-
-
-
-
-
                 return certified
 
         ambient = self.supergroup
@@ -2164,14 +2035,10 @@ class OrthogonalCharacterQuotient:
         if self.index() == 1:
             return finite_ordered_set((self.supergroup.one(),))
 
-
         if self._has_discriminant and not (
             self.determinant_kernel or self.spinor_kernel
         ):
             return self._splitting_isometries_in_im_rho(stabilizer_generators)
-
-
-
 
         return self.splitting_isometries_from_stabilizer_image(
             tuple(self.image(generator) for generator in stabilizer_generators)
@@ -2221,7 +2088,6 @@ class OrthogonalCharacterQuotient:
             self._gap_image(),
             [self._gap_of_key(key) for key in stabilizer_image],
         )
-
 
         left = libgap.Image(to_permutation, self._gap_subgroup())
         right = libgap.Image(to_permutation, stabilizer_gap)
@@ -2410,10 +2276,6 @@ class OrthogonalCharacterQuotient:
 
         flip_element = None
         if j >= 1 and sign_labels and not stab_sign_flip:
-
-
-
-
             for label in sign_labels:
                 flip_element = self._kernel_sign_flip(label)
                 if flip_element is not None:
@@ -2425,16 +2287,9 @@ class OrthogonalCharacterQuotient:
                     "a plain sign predicate is not a substitute for a ker(rho) witness"
                 )
 
-
-
         from sage_extensions.categories.group.groups import _law_reversed
 
         if point is not None:
-
-
-
-
-
             setwise_action = libgap.function_factory(
                 "function(x, g) return Set(List(x, y -> ImageElm(g, y))); end"
             )
@@ -2443,16 +2298,6 @@ class OrthogonalCharacterQuotient:
             orbit_elements = [identity]
             keys = {str(point): 0}
             frontier = [(point, identity)]
-
-
-
-
-
-
-
-
-
-
 
             right_order = None
             while frontier:
@@ -2485,8 +2330,6 @@ class OrthogonalCharacterQuotient:
                         orbit_elements.append(reached)
                         following.append((image, reached))
                 frontier = following
-
-
 
             left_generators = list(
                 libgap.GeneratorsOfGroup(self._joint_discriminant_image_gap())
@@ -2551,23 +2394,12 @@ class OrthogonalCharacterQuotient:
                         yield lift, image_of_lift["discriminant"]
             return
 
-
-
-
-
-
-
-
-
-
         to_perm = libgap.IsomorphismPermGroup(im_rho)
         im_rho_perm = libgap.Range(to_perm)
         right = libgap.Subgroup(im_rho, list(discriminant_image_generators))
         right_perm = libgap.Image(to_perm, right)
         action = libgap.FactorCosetAction(im_rho_perm, right_perm)
         degree = int(libgap.Index(im_rho_perm, right_perm))
-
-
 
         base = 1
         for generator in libgap.GeneratorsOfGroup(right_perm):
@@ -2576,16 +2408,6 @@ class OrthogonalCharacterQuotient:
                     "the trivial coset is not the base point of the right-coset "
                     "action of im rho: the splitting walk cannot start there"
                 )
-
-
-
-
-
-
-
-
-
-
 
         perm_images = [libgap.Image(to_perm, image) for image in rho_images]
         small_indices = []
@@ -2632,12 +2454,6 @@ end
         edge_numbers = [int(entry) for entry in walk_data[1]]
         queue = [int(entry) for entry in walk_data[2]]
 
-
-
-
-
-
-
         left = self._joint_discriminant_image_gap()
         if (
             int(libgap.Order(left)) == 1
@@ -2661,25 +2477,7 @@ end
                 )
             ]
 
-
-
-
         del walk_data, coset_walk, action, perm_images, closure, right_perm
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         reversed_law = _law_reversed(self._discriminant_group)
         ambient_subset = [ambient[index] for index in small_indices]
@@ -2696,10 +2494,6 @@ end
         remaining_children = [0] * (degree + 1)
         for point in queue:
             remaining_children[parents[point - 1]] += 1
-
-
-
-
 
         spellings_of = [None] * (degree + 1)
         spellings_of[base] = ()
@@ -2725,11 +2519,6 @@ end
                     spellings_of[reached] = spellings_of[parent] + (letter,)
             value = values[point]
             if point != base and not checked:
-
-
-
-
-
                 if images[point] != self.image(value)["discriminant"]:
                     raise ArithmeticError(
                         "the discriminant image spelled beside a tree-spelled lift is not "
@@ -2742,9 +2531,6 @@ end
                     and self._spelled_lift(_LiftSpelling(spellings_of[point], None))
                     != value
                 ):
-
-
-
                     raise ArithmeticError(
                         "the word spelled beside a tree-spelled lift does not spell the lift: "
                         "the row would register a word whose product carries its source plane "
@@ -2760,17 +2546,6 @@ end
                 else None
             )
             if spellings and flipped is not None and not flipped_checked:
-
-
-
-
-
-
-
-
-
-
-
                 if (
                     self._spelled_lift(_LiftSpelling(spellings_of[point], flip_element))
                     != flipped
@@ -2786,8 +2561,6 @@ end
             else:
                 yield value, images[point]
             if flipped is not None:
-
-
                 if spellings:
                     yield (
                         flipped,
@@ -2912,10 +2685,6 @@ end
             engine = _gap_model(self._discriminant_group)
             left_image = self._joint_discriminant_image_gap()
             if int(libgap.Size(left_image)) == 1:
-
-
-
-
                 return not bool(witness_image in stabilizer_image)
             return not bool(
                 witness_image
@@ -3491,7 +3260,13 @@ end
         target of another subgroup answers a different question. The finite
         subgroup ``parabolic_image_subgroup`` therefore supplies its order,
         while the left-hand order is the stabilizer of the class set in
-        ``O(q)``, asked of that finite group's own action on ``A_L``.
+        ``O(q)``, asked of that finite group's own action on ``A_L``.  At a
+        representative of the direct Coble section the two exact orders come
+        from that section instead: its 23715 finite planes form one orbit and
+        its full integral stabilizer is transported by conjugation, so both
+        orders are invariant under these public transports.  The finite class
+        and index still come from the actual returned plane, but those proved
+        order computations are not repeated once per representative.
 
         Both orders and the quotient are returned, and nothing here decides what
         the quotient should be: a caller compares it with the value a page
@@ -3508,12 +3283,24 @@ end
                 f"the plane {plane} carries no certified parabolic in {self.subgroup}, so "
                 "the full integral plane stabilizer has no known generating family"
             )
-        parabolic = self.parabolic_image_subgroup(plane)
-        image_order = int(libgap.Order(parabolic))
         classes = frozenset(_divided_discriminant_classes(self.lattice, plane))
-        stabilizer_order = int(
-            self._discriminant_group.stabilizer_of_classes(classes).cardinality()
-        )
+        if (
+            self.lattice._presents_the_coble_form()
+            and self.subgroup is self.lattice.stable_positive_orthogonal_group()
+            and self._registered_isotropic_split(plane) is not None
+        ):
+            from sage_extensions.coble import _proper_plane_data
+
+            data = _proper_plane_data(self.lattice)
+            finite_order = data["finite_plane_stabilizer_order"]
+            image_order = data["integral_plane_image_order"]
+        else:
+            parabolic = self.parabolic_image_subgroup(plane)
+            image_order = int(libgap.Order(parabolic))
+            finite_order = int(
+                self._discriminant_group.stabilizer_of_classes(classes).cardinality()
+            )
+        stabilizer_order = finite_order
         index, remainder = divmod(stabilizer_order, image_order)
         if remainder:
             raise ArithmeticError(
@@ -3583,21 +3370,9 @@ end
             return witness
         from sage_extensions.categories.group.groups import _law_reversed
 
-
-
-
-
-
-
-
         permutation_product = self._character_permutation_factors()[2]
         point = self._permutation_of_key(self.image(witness))
         stabilizer_generators = tuple(target_stabilizer_generators)
-
-
-
-
-
 
         key = (
             _exact_stabilizer_span_key(self, stabilizer_reference)
@@ -3622,10 +3397,6 @@ end
         subgroup_permutation = self._permutation_character_target()
         reversed_product = _law_reversed(self._model_factors()[0][1])
 
-
-
-
-
         chosen = _double_coset_adjustment(
             subgroup_permutation,
             stabilizer_permutation,
@@ -3636,7 +3407,6 @@ end
             return None
         if reversed_product:
             chosen = chosen**-1
-
 
         if stabilizer_section is None:
             stabilizer_section = _GapWordSection(
@@ -3659,9 +3429,6 @@ end
                 else ~stabilizer_generators[-index - 1]
             )
         candidate = adjustment * witness
-
-
-
 
         actual = self._permutation_of_key(self.image(adjustment))
         if actual != chosen:
@@ -4086,19 +3853,10 @@ def _isotropic_line_representatives(lattice, quotient):
     quadratic_module = lattice.discriminant_group()
     zero_class = quadratic_module.zero()
 
-
-
-
-
-
     candidates = tuple(
         lattice.covering_discriminant_classes(lattice.base_ring().zero())
     )
     if all(candidate == zero_class for candidate in candidates):
-
-
-
-
         for label in lattice.module_generating_set():
             vector = lattice.module_generator(label)
             if vector.q() != lattice.base_ring().zero():
@@ -4317,8 +4075,6 @@ def _split_signature_witness(lattice, vector):
     ]
     divisor, partner = _bezout_partner(row)
     if divisor == 0:
-
-
         return None
     pairing = sum(
         gram[i][j] * coordinates[i] * partner[j]
@@ -4326,7 +4082,6 @@ def _split_signature_witness(lattice, vector):
         for j in range(len(partner))
     )
     if pairing != divisor and pairing != -divisor:
-
         return None
     norm = sum(
         gram[i][j] * partner[i] * partner[j]
@@ -4335,9 +4090,6 @@ def _split_signature_witness(lattice, vector):
     )
     from sage.matrix.constructor import matrix as sage_matrix
     from sage.rings.rational_field import QQ as SageQQ
-
-
-
 
     columns = []
     for j in range(len(basis)):
@@ -4446,12 +4198,6 @@ def general_image_certificate(quotient, representative):
             "carries incidence data this call does not model"
         )
     if not quotient._has_discriminant:
-
-
-
-
-
-
         labels = tuple(quotient._image_labels)
         family = quotient.supergroup.isotropic_stabilizer_generators(
             representative, flag=False
@@ -4578,10 +4324,6 @@ def _line_orbit_from_divided_classes(subgroup, representative):
         raise ArithmeticError(
             "the chosen ambient images do not generate the actual discriminant image"
         )
-
-
-
-
 
     walk = libgap.function_factory(
         "function(start, gens) "
@@ -4737,9 +4479,7 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
             (splitting, image, _LiftSpelling(letters, None))
             for splitting, image, letters in transports
         )
-        return _iter_transported_planes_from_section(
-            quotient, base, family, section
-        )
+        return _iter_transported_planes_from_section(quotient, base, family, section)
     if representative.is_parabolic_complete() is not True:
         return None
     family = tuple(representative.parabolic_stabilizer_generators())
@@ -4747,11 +4487,6 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
         return None
     quotient = subgroup.finite_character_quotient()
     if quotient.index() == 1:
-
-
-
-
-
         quotient.register_isotropic_lift(
             representative,
             quotient.supergroup.one(),
@@ -4768,11 +4503,6 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
             "condition, or both a determinant and a spinor kernel at once, and the "
             "walk's kernel-sign witness machinery lifts one sign coset only"
         )
-
-
-
-
-
 
     quotient.register_isotropic_lift(
         representative,
@@ -4831,9 +4561,7 @@ def _iter_transported_planes(quotient, representative, family, *, resume_after=0
     on.  What a resume cannot save is the walk's own spelling, which is a
     product an edge and has to reach the same nodes.
     """
-    section = quotient._iter_splitting_isometries_in_im_rho(
-        family, spellings=True
-    )
+    section = quotient._iter_splitting_isometries_in_im_rho(family, spellings=True)
     yield from _iter_transported_planes_from_section(
         quotient,
         representative,
@@ -5051,13 +4779,6 @@ def _plane_parabolic_incidence_flags(subgroup, plane, flag):
     if not family:
         return None
 
-
-
-
-
-
-
-
     _factors, _models, permutation_target, _embeddings = (
         quotient._character_permutation_factors()
     )
@@ -5067,13 +4788,7 @@ def _plane_parabolic_incidence_flags(subgroup, plane, flag):
     parabolic = libgap.Subgroup(permutation_target, permutations)
     section = _GapWordSection(permutations)
 
-
-
-
-
-
     left = libgap.Intersection(quotient._permutation_character_target(), parabolic)
-
 
     line, plane_term = flag.terms()
     line_vector, line_coordinates = _line_generator_in_plane(plane_term, line)
@@ -5176,7 +4891,9 @@ def _eichler_line_representatives(subgroup, quotient):
     return representatives
 
 
-def _yield_subgroup_isotropic_orbit_representatives(subgroup, rank, *, flag=False):
+def _yield_subgroup_isotropic_orbit_representatives(
+    subgroup, rank, *, flag=False, resume_after=0
+):
     r"""Yield the subgroup's orbits of primitive isotropic subobjects one at a time.
 
     This is the row :func:`_subgroup_isotropic_orbit_representatives` collects,
@@ -5203,13 +4920,6 @@ def _yield_subgroup_isotropic_orbit_representatives(subgroup, rank, *, flag=Fals
         and not subgroup.contains_character_kernel()
         and subgroup.preimage_morphism().codomain().is_finite() is True
     ):
-
-
-
-
-
-
-
         from sage_extensions.categories.isotropic_orbits import (
             _isotropic_object_from_marked,
             _marked_isotropic_object,
@@ -5234,9 +4944,23 @@ def _yield_subgroup_isotropic_orbit_representatives(subgroup, rank, *, flag=Fals
             yield from from_eichler
             return
 
+    if (
+        not flag
+        and index(rank) == 2
+        and lattice._presents_the_coble_form()
+        and subgroup is lattice.stable_positive_orthogonal_group()
+    ):
+        from sage_extensions.coble import _direct_plane_split
 
-
-
+        base, family, transports = _direct_plane_split(lattice)
+        section = (
+            (splitting, image, _LiftSpelling(letters, None))
+            for splitting, image, letters in transports
+        )
+        yield from _iter_transported_planes_from_section(
+            quotient, base, family, section, resume_after=resume_after
+        )
+        return
 
     sourced = orthogonal_group.isotropic_orbit_representatives(rank, flag=flag)
     with stage("coset splitting and transport", row):
@@ -5254,13 +4978,9 @@ def _yield_subgroup_isotropic_orbit_representatives(subgroup, rank, *, flag=Fals
                 else None
             )
             if line_image == "NOSPLIT":
-
                 yield representative
                 continue
             if line_image is not None:
-
-
-
                 for splitting in quotient.splitting_isometries_from_line_class(
                     *line_image
                 ):
@@ -5347,11 +5067,6 @@ def _subgroup_isotropic_equivalence_witness(subgroup, left, right, *, flag=False
         and not subgroup.contains_character_kernel()
         and subgroup.preimage_morphism().codomain().is_finite() is True
     ):
-
-
-
-
-
         from sage_extensions.categories.isotropic_orbits import (
             _marked_isotropic_category,
             _marked_isotropic_object,
@@ -5378,17 +5093,8 @@ def _subgroup_isotropic_equivalence_witness(subgroup, left, right, *, flag=False
     if subgroup.contains_character_kernel():
         quotient = subgroup.finite_character_quotient()
 
-
-
-
-
-
         if not flag and quotient.invariant_separates_isotropic_orbits(left, right):
             return None
-
-
-
-
 
     use_span_registry = quotient is not None and not flag
     left_lift = quotient.isotropic_lift_of(left) if use_span_registry else None
@@ -5397,9 +5103,6 @@ def _subgroup_isotropic_equivalence_witness(subgroup, left, right, *, flag=False
     if left_lift is not None and right_lift is not None:
         witness = right_lift * ~left_lift
     elif use_span_registry:
-
-
-
         witness = quotient.isotropic_transport_between(left, right)
     if witness is None:
         witness = orthogonal_group.isotropic_equivalence_witness(left, right, flag=flag)
@@ -5408,13 +5111,6 @@ def _subgroup_isotropic_equivalence_witness(subgroup, left, right, *, flag=False
     if witness in subgroup:
         return witness
     if left_lift is not None and right_lift is not None:
-
-
-
-
-
-
-
         return None
     _assert_isotropic_splitting_has_character_data(subgroup)
     if quotient is None:
