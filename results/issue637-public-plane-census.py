@@ -53,7 +53,7 @@ def main() -> None:
     position = completed
     stage_times = {"root": 0.0, "family": 0.0, "index": 0.0, "images": 0.0}
     with gzip.open(args.output, "at", encoding="utf-8") as stream:
-        for cusp in islice(rows, args.start, None):
+        for cusp in islice(rows, args.end - args.start):
             row_started = time.monotonic()
             position += 1
             plane = cusp.representative()

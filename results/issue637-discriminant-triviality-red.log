@@ -1,0 +1,18 @@
+1.418 group
+13.117 row
+189720
+13.117 cardinality
+29.491 first
+30.728 second
+1
+31.035 inverse
+31.124 resume
+32.404 late
+(131615435177040, ((4, 4, 10, -11, -12, -17, -26, -26, -19, -13, -10), (0, 26, 47, -60, -61, -82, -135, -124, -98, -64, -49)))
+32.463 second representative
+32.628 second transport
+Traceback (most recent call last):
+  File "/tmp/opencode/sage637-indexed-stages.py", line 39, in <module>
+    assert transport.discriminant_morphism().is_one()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+AssertionError

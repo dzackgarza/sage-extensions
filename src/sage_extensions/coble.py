@@ -358,37 +358,43 @@ def _direct_character_lifts(lattice):
     return _proper_plane_data(lattice)["ambient"]
 
 
-def _direct_plane_split(lattice):
-    r"""The base plane, its full integral stabilizer and the direct coset section."""
+def _direct_plane_section_cardinality(lattice):
+    r"""The cardinality of the proved direct right-coset section."""
+    data = _proper_plane_data(lattice)
+    return len(data["finite_transports"]) * len(data["seed_matrices"])
+
+
+def _direct_plane_transport_at(lattice, position):
+    r"""Return one direct-section lift by its global right-coset position."""
     from sage.all import ZZ as SageZZ
     from sage.all import matrix
 
     data = _proper_plane_data(lattice)
-    root_matrices = data["roots_matrices"]
+    assert 0 <= position < _direct_plane_section_cardinality(lattice)
     seed_matrices = data["seed_matrices"]
+    finite_position, seed_index = divmod(position, len(seed_matrices))
+    letters = tuple(data["finite_transports"][finite_position]["word_from_base"])
+    word = matrix.identity(SageZZ, 11)
+    image = lattice.discriminant_group().O().one()
     root_images = tuple(action.discriminant_morphism() for action in data["roots"])
-    seed_images = tuple(action.discriminant_morphism() for action in data["seeds"])
-    identity_image = lattice.discriminant_group().O().one()
+    for letter in letters:
+        word = data["roots_matrices"][letter] * word
+        image = root_images[letter] * image
+    seed_image = data["seeds"][seed_index].discriminant_morphism()
+    splitting = _standard_isometry(lattice, (word * seed_matrices[seed_index]).rows())
+    spelling = tuple(letter + 1 for letter in letters)
+    seed_letters = () if seed_index == 0 else (10 + seed_index,)
+    return splitting, image * seed_image, spelling + seed_letters
 
-    def transports():
-        for row in data["finite_transports"]:
-            letters = tuple(row["word_from_base"])
-            word = matrix.identity(SageZZ, 11)
-            image = identity_image
-            for letter in letters:
-                word = root_matrices[letter] * word
-                image = root_images[letter] * image
-            spelling = tuple(letter + 1 for letter in letters)
-            for seed_index, seed_matrix in enumerate(seed_matrices):
-                splitting = _standard_isometry(lattice, (word * seed_matrix).rows())
-                seed_letters = () if seed_index == 0 else (10 + seed_index,)
-                yield (
-                    splitting,
-                    image * seed_images[seed_index],
-                    spelling + seed_letters,
-                )
 
-    return data["base"], data["family"], transports()
+def _direct_plane_split(lattice, *, resume_after=0):
+    r"""The base plane, its full integral stabilizer and the direct coset section."""
+    data = _proper_plane_data(lattice)
+    transports = (
+        _direct_plane_transport_at(lattice, position)
+        for position in range(resume_after, _direct_plane_section_cardinality(lattice))
+    )
+    return data["base"], data["family"], transports
 
 
 class Coble:

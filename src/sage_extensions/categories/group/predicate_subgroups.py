@@ -808,7 +808,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             return _subgroup_isotropic_equivalence_witness(self, left, right, flag=flag)
 
         @cached_method
-        def cusps(self, rank=1, *, resume_after=0):
+        def cusps(self, rank=1, resume_after=0):
             r"""Return the retained primitive-isotropic cusp orbits of this subgroup and rank.
 
             A cusp is named by its representative's span and its rank, so the
@@ -833,6 +833,18 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             many already consumed double cosets before their transport, retaining
             the same real public row without a bounded-prefix result.
             """
+            lattice = self.supergroup().domain()
+            if (
+                rank == 2
+                and lattice._presents_the_coble_form()
+                and self is lattice.stable_positive_orthogonal_group()
+            ):
+                from sage_extensions.categories.orthogonal_quotients import (
+                    _coble_direct_plane_cusps,
+                )
+
+                return _coble_direct_plane_cusps(self, resume_after=resume_after)
+
             from sage_extensions.categories.isotropic_orbits import _arithmetic_cusp
             from sage_extensions.categories.orthogonal_quotients import (
                 _yield_subgroup_isotropic_orbit_representatives,

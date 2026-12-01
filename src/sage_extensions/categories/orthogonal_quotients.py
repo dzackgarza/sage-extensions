@@ -2896,6 +2896,10 @@ end
         sheet's.  This is the read that costs what the lift costs; the registry
         keeps the word so that a row need not.
         """
+        if spelling.position is not None:
+            from sage_extensions.coble import _direct_plane_transport_at
+
+            return _direct_plane_transport_at(self.lattice, spelling.position)[0]
         ambient = self._ambient_generators()
         value = self.supergroup.one()
         for letter in spelling.letters:
@@ -2981,6 +2985,14 @@ end
             else retained
         )
         return lift, family, image
+
+    def registered_isotropic_section_position_of_span(self, span):
+        r"""The direct-section position registered for ``span``, or ``None``."""
+        record = self.__dict__.get("_isotropic_lift_registry", {}).get(span)
+        if record is None:
+            return None
+        retained = record[0]
+        return retained.position if isinstance(retained, _LiftSpelling) else None
 
     def registered_isotropic_discriminant_of_span(self, span):
         r"""The finite element of the plane ``span`` names, or ``None``.
@@ -4466,6 +4478,20 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
     reached its double coset.
     """
     lattice = subgroup.supergroup().domain()
+    if (
+        lattice._presents_the_coble_form()
+        and subgroup is lattice.stable_positive_orthogonal_group()
+        and lattice.O().isotropic_orbit_representatives(2).cardinality() == 1
+    ):
+        from sage_extensions.coble import _direct_plane_split
+
+        base, family, transports = _direct_plane_split(lattice)
+        quotient = subgroup.finite_character_quotient()
+        section = (
+            (splitting, image, _LiftSpelling(letters, None, position))
+            for position, (splitting, image, letters) in enumerate(transports)
+        )
+        return _iter_transported_planes_from_section(quotient, base, family, section)
     if representative.is_parabolic_complete() is not True:
         return None
     family = tuple(representative.parabolic_stabilizer_generators())
@@ -4497,6 +4523,57 @@ def _plane_orbit_from_parabolic_stabilizer(subgroup, representative):
         quotient._discriminant_group.one(),
     )
     return _iter_transported_planes(quotient, representative, family)
+
+
+def _coble_direct_plane_cusps(subgroup, *, resume_after=0):
+    r"""Present the proved direct Coble section as an indexed public cusp row.
+
+    The finite transports and eight star seeds enumerate distinct right cosets
+    of the full integral plane-stabilizer image. DSH Lemma 3.6 identifies their
+    transported planes with the positive-kernel cusps, so the section itself
+    decides coverage and distinctness; no pairwise cusp-equivalence decision is
+    part of this bijection. Positions are global over the 189720-element section.
+    Evaluation registers the actual integral lift and the source's 28-generator
+    parabolic, while the inverse reads that position back from the span registry.
+    """
+    from sage_extensions.coble import (
+        _direct_plane_section_cardinality,
+        _direct_plane_split,
+        _direct_plane_transport_at,
+    )
+    from sage_extensions.categories.isotropic_orbits import _arithmetic_cusp
+    from sage_extensions.categories.sets.finite_ordered_sets import (
+        _enumerated_image_set,
+    )
+    from sage_extensions.categories.sets.set_categories import finite_ordinal_set
+
+    lattice = subgroup.supergroup().domain()
+    base, family, _transports = _direct_plane_split(lattice)
+    quotient = subgroup.finite_character_quotient()
+    total = _direct_plane_section_cardinality(lattice)
+    remaining = max(total - resume_after, 0)
+
+    def element_at(position):
+        absolute = resume_after + int(position)
+        splitting, image, letters = _direct_plane_transport_at(lattice, absolute)
+        transported = splitting.transport_isotropic_object(base)
+        quotient.register_isotropic_lift(
+            transported,
+            splitting,
+            family,
+            image,
+            spelling=_LiftSpelling(letters, None, absolute),
+        )
+        return _arithmetic_cusp(subgroup, transported)
+
+    def index_of(cusp):
+        absolute = quotient.registered_isotropic_section_position_of_span(cusp.span())
+        if absolute is None:
+            return None
+        position = absolute - resume_after
+        return position if 0 <= position < remaining else None
+
+    return _enumerated_image_set(finite_ordinal_set(remaining), element_at, index_of)
 
 
 def _iter_transported_planes_from_section(
@@ -4634,6 +4711,7 @@ class _LiftSpelling(NamedTuple):
 
     letters: tuple
     flip: object
+    position: int | None = None
 
 
 _SETWISE_DIVIDED_CLASS_ACTION = None
@@ -4929,6 +5007,26 @@ def _yield_subgroup_isotropic_orbit_representatives(
         if from_eichler is not None:
             yield from from_eichler
             return
+
+    if (
+        not flag
+        and index(rank) == 2
+        and lattice._presents_the_coble_form()
+        and subgroup is lattice.stable_positive_orthogonal_group()
+    ):
+        from sage_extensions.coble import _direct_plane_split
+
+        base, family, transports = _direct_plane_split(
+            lattice, resume_after=resume_after
+        )
+        section = (
+            (splitting, image, _LiftSpelling(letters, None, resume_after + position))
+            for position, (splitting, image, letters) in enumerate(transports)
+        )
+        yield from _iter_transported_planes_from_section(
+            quotient, base, family, section
+        )
+        return
 
     sourced = orthogonal_group.isotropic_orbit_representatives(rank, flag=flag)
     with stage("coset splitting and transport", row):
