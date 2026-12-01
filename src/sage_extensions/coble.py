@@ -373,7 +373,7 @@ def _direct_plane_split(lattice):
 
     def transports():
         for row in data["finite_transports"]:
-            letters = tuple(reversed(row["word_from_base"]))
+            letters = tuple(row["word_from_base"])
             word = identity
             image = identity_image
             for letter in letters:
@@ -437,7 +437,6 @@ class Coble:
 
     @staticmethod
     def rank_ten_coxeter_roots():
-
 
         lattice = NamedLattices.U_2
         for _ in range(8):
