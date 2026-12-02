@@ -1,5 +1,5 @@
 # tree: ca3fc9b9415a00ccbb59f6c4b6ca9b74c701b5b5
-# status:  M .tmp/issue585/probe-585-walk.py 
+# status:  M .tmp/issue585/probe-585-walk.py
 # load: 1.02 0.38 0.30
 # program: .tmp/issue585/probe-585-walk.py PROBE_PLANES=1000 PROBE_PHASE=check
 # inner process bound: 580 s; outer job bound: 600 s; reason: prior split 180.42--273.21 s and full invocations 273.8--359.1 s
