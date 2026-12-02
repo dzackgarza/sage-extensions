@@ -2,7 +2,7 @@
 
 ## Revisions and scope
 
-The starting revision was `8ffcc3f08d3d198ea80398e212ea468aef5f7435`. The red coverage proof is `82ee7ded4daaadc50031688dc5bf2d77ea2a8bcd`. The completed test is `e16db02a53f16a14558fd92fc65d8860602c3fa2`. No file under `src/` changed. In particular, the enumerator and generator criterion accepted at `2e2fa8b865e4bbd7cc761f7db3e1b642e18c78fe` were preserved.
+The starting revision was `8ffcc3f08d3d198ea80398e212ea468aef5f7435`. The red coverage proof is `82ee7ded4daaadc50031688dc5bf2d77ea2a8bcd`. The completed test is `e16db02a53f16a14558fd92fc65d8860602c3fa2`. The green run's HEAD was `82ee7ded4daaadc50031688dc5bf2d77ea2a8bcd` with the completed test in the working tree; that exact test content was then committed as `e16db02a53f16a14558fd92fc65d8860602c3fa2`. The native `.timings/` filenames therefore carry the `82ee7ded4daa` prefix. No file under `src/` changed. In particular, the enumerator and generator criterion accepted at `2e2fa8b865e4bbd7cc761f7db3e1b642e18c78fe` were preserved.
 
 The acceptance file is `tests/forms/test_discriminant_module_elements.sage`. The specimens are `L_k = <2> + U(2)^k` for `k = 2, 4`. The expected module order is computed independently as `abs(det(Gram(L_k)))`. `elements()` must return that many distinct points and that many points on complete iteration. The finite ordered set rejects duplicate points.
 

@@ -23,7 +23,7 @@ _ test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their
 
     def test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums() -> None:
         r"""On ``A_{<2> + U(2)^4}`` every generator and every sum of two agrees.
-    
+
         The module has 512 classes and nine generating ones, of which exactly the
         ``<2>`` class has norm ``1/2`` and is characteristic.  The definition is
         read over the whole module -- ``q(a) - b(a, c)`` an integer for every class
