@@ -46,14 +46,22 @@ def stage(label):
 
 
 from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.categories.group.groups import _element_to_engine
 from sage_extensions.categories.isotropic_orbits import FlagType
 from sage_extensions.categories.orthogonal_quotients import (
     _carried_divided_classes,
-    _divided_class_action,
     _isotropic_line_class_points,
     _isotropic_line_image_key,
     _plane_parabolic_incidence_flags,
 )
+
+
+def _f70c_divided_class_action(quotient, isometry):
+    r"""The divided-class action used by the preserved f70c082 route."""
+    return _element_to_engine(
+        quotient._discriminant_group, isometry.discriminant_morphism()
+    )
+
 
 lattice = NamedLattices.Tco
 names = {str(label): lattice.module_generator(label) for label in lattice.module_generating_set()}
@@ -66,7 +74,12 @@ quotient = subgroup.finite_character_quotient()
 stage("T_Co, Otilde and its character quotient")
 
 family = tuple(plane.parabolic_stabilizer_generators())
-quotient.register_isotropic_lift(plane, quotient.supergroup.one(), family)
+quotient.register_isotropic_lift(
+    plane,
+    quotient.supergroup.one(),
+    family,
+    quotient._discriminant_group.one(),
+)
 stage(f"the plane's parabolic: {len(family)} generators")
 
 SOURCE = "products" if PHASE.startswith("products") else "row"
@@ -86,23 +99,29 @@ if SOURCE == "products":
         current = first * second
         lifts.append(current)
         planes.append(current.transport_isotropic_object(plane))
-        quotient.register_isotropic_lift(planes[-1], current, family)
+        quotient.register_isotropic_lift(
+            planes[-1], current, family, quotient.image(current)["discriminant"]
+        )
     stage(
         f"{len(planes)} planes, one registered lift each"
         f" (products of two of the {len(generators)} ambient generators)"
     )
 else:
     splittings = quotient._iter_splitting_isometries_in_im_rho(family)
-    first_splitting = next(splittings)
+    first_splitting, first_discriminant = next(splittings)
     stage("the split's first lift")
     lifts = [first_splitting]
     planes = [first_splitting.transport_isotropic_object(plane)]
-    quotient.register_isotropic_lift(planes[0], first_splitting, family)
+    quotient.register_isotropic_lift(
+        planes[0], first_splitting, family, first_discriminant
+    )
     for position in range(1, PLANES):
-        splitting = next(splittings)
+        splitting, discriminant_image = next(splittings)
         lifts.append(splitting)
         planes.append(splitting.transport_isotropic_object(plane))
-        quotient.register_isotropic_lift(planes[-1], splitting, family)
+        quotient.register_isotropic_lift(
+            planes[-1], splitting, family, discriminant_image
+        )
     stage(f"{len(planes)} planes of the row, one registered lift each")
 
 basis = tuple(plane.inclusion().domain().module_generating_set())
@@ -139,7 +158,7 @@ for position in range(1, PLANES):
     spanned = time.monotonic()
     move = lift * ~lifts[0]
     produced = time.monotonic()
-    action = _divided_class_action(quotient, move)
+    action = _f70c_divided_class_action(quotient, move)
     acted = time.monotonic()
     carried_here = []
     for classes in reference_pairs:
@@ -199,13 +218,23 @@ for position in range(1, PLANES):
         )
         mark = now
 stage(f"the walk over {len(walk)} planes")
+comparison_universe = (PLANES - 1) * len(covering) if CHECK else 0
 print(
     f"[probe] RESULT phase={'check' if CHECK else 'row'} planes={PLANES}"
     f" walk_ms={1000 * sum(walk) / len(walk):.4f}"
     f" keys={len(index)} edges={len(edges)}"
     f" comparisons={comparisons} agreements={agreements}"
+    f" comparison_universe={comparison_universe}"
     f" old_ms={1000 * sum(old_walk) / max(1, len(old_walk)):.3f}"
     f" bands={[(size, round(mib, 1)) for size, mib, _ in BANDS]}"
     f" wall={time.monotonic() - START:.1f} s rss={rss_mib():.1f} MiB",
     flush=True,
+)
+assert comparisons == comparison_universe, (
+    f"the checking walk compared {comparisons} of {comparison_universe} "
+    "line-plane candidates"
+)
+assert agreements == comparison_universe, (
+    f"the checking walk agreed at {agreements} of {comparison_universe} "
+    "line-plane candidates"
 )
