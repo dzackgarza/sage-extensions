@@ -183,8 +183,13 @@ def test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_the
     assert sum(1 for candidate in decided if candidate.is_characteristic()) == sum(
         1 for candidate in decided if candidate in definition
     )
+    comparison_count = 0
     for candidate in decided:
         assert candidate.is_characteristic() is (candidate in definition)
+        comparison_count += 1
+    assert comparison_count == int(module.cardinality()), (
+        f"compared {comparison_count} of {module.cardinality()} classes"
+    )
 
 
 def test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued() -> None:
