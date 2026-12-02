@@ -426,3 +426,91 @@ artifact. The single additional incidence probe timed out as recorded above
 and is not cited as verification. The complete numerical run, the source
 proof and the separate incidence argument play different roles; none is
 replaced by another.
+
+## Provenance reconciliation: R319-53e6c83d
+
+The independent read-only review `R319-53e6c83d` returned **NO DEFECT
+ESTABLISHED** for the scoped #319 proof and traced the principal claims to
+actual public calls. It does not close #286. It does not certify
+`tits_building_incidence_by_divided_classes`, and it assigns no evidential
+weight to the timed-out probe.
+
+The numerical run used `817427815139d70a7e35bec153ea581f7a6f219e`; the
+mathematical audit used its descendant
+`39818b2b9713e250949a14f848f4fd2a4b94beb3`. They are 127 commits apart, with
+the comparison revision as the merge base. The scoped difference is 38
+library files and `tests/enriques_polarization_rows_by_card.py`. The entire
+change set was inspected against the public operations. No further numerical
+run is required: each change either lies outside the comparison call graph,
+preserves the mathematical contract, or replaces an unreliable shortcut by a
+stronger exact certificate with the same target.
+
+### Changes that directly touch the comparison
+
+| File | Revision analysis |
+| --- | --- |
+| `tests/enriques_polarization_rows_by_card.py` | Documentation and citation formatting only. `_rows`, `_expected`, every lattice/group constructor, `_computed`, `_computed_table4_row`, `_orbit_count`, and all 349 expected values are unchanged. |
+| `categories/group/predicate_subgroups.py` | Plane/incidence production is streamed while the same complete plane iterator, local covers and endpoint certificates are used. The other edits are presentation, caching, Coble-specific handling and formatting. `isotropic_orbit_representatives`, the full-preimage constructors and restricted-character stabilizer generation have the same contract. The alternate divided-class incidence edits are not used and are not certified by this acceptance. |
+| `categories/orthogonal_quotients.py` | The direct Coble branch cannot run on any #319 row. The line/discriminant optimizations use the same exact finite images. The sign-only plane repair no longer treats a missing odd witness as proof of two orbits; it now computes double cosets against the full integral stabilizer. This is stronger, not a changed orbit definition. Streaming and registry changes do not change representatives or their transports. |
+| `categories/isotropic_orbits.py` | The #386 sign-only stabilizer repair has the same target as the old public operation. The new odd-rank transitivity shortcut requires $|\det L|=d^{\operatorname{rank}L}$ with both signature indices at least two. It is false on the Scattone determinants and does not fire on any other #319 row. The named Enriques and chamber paths are unchanged. |
+| `categories/isotropic_parabolics.py` | The four parabolic revisions replace the construction by a direct exact kernel/image assembly: the full radical block lattice, the complete trivial-quotient plane projection and lifts of the actual quotient image. The same integral block equations and the same integral stabilizer are computed. The change affects which certified family is supplied, not its group or the resulting double cosets. |
+| `categories/lattice_morphisms.py` | The pinned source-reduction seed changes only which presentation/generator words are returned. The added reflection lifts are accepted only after proving equality with the upper bound. Definite-group basis reduction conjugates exact automorphisms and does not alter their group. The orbit and transport contracts are unchanged. |
+| `categories/lattice_engines.py` | The deterministic reduction seed changes presentation only. Adding negation supplies the sheet-exchanging component that was missing from an edgewalk generating family; the ambient classifications independently prove that the old accepted counts are nevertheless correct. |
+| `categories/lattices.py` | `div`, `primitive_dual` and `divided_discriminant_class` are refactored to share one Gram contraction. They still compute the nonnegative generator of $b(v,L)$ and then divide the same dual coordinates by it. There is no change to divided-discriminant data or to primitivity. |
+| `categories/sets/finite_ordered_sets.py` | `admitted = tuple(points)` becomes lazy admission. The caller's pairwise-distinctness obligation, the points, ordinal cardinality and inverse equality lookup are unchanged. |
+| `tensors/tensor.py` | Changes are comments and matrix-display subdivision control. Coset permutations and Witt-row arithmetic are unchanged. |
+
+### The other 29 library files
+
+| File | Why it cannot alter a #319 result |
+| --- | --- |
+| `all.py` | Loader prose and smooth-category exports only; no lattice operation or row name changes. |
+| `categories/algebras/algebras.py` | Smooth/algebra provider construction outside the isotropic and finite-discriminant call graph. |
+| `categories/functions/real_functions.py` | Smooth-function providers only. |
+| `categories/functions/smooth_germs.py` | New smooth-germ implementation with no consumer in the comparison. |
+| `categories/functors/linear_constructions.py` | Smooth dualization dispatch only. |
+| `categories/group/g_sets.py` | Adds integer-translation orbit sets; finite subgroup-conjugation orbits continue to use the unchanged GAP `IsConjugate` relation. |
+| `categories/group/groups.py` | Finite presentations, free-group maps and equalizers; it does not change subgroup conjugacy or orthogonal-group generation. |
+| `categories/hyperbolic_lattices.py` | Adds edgewalk selectors and report presentation only. `fundamental_chamber()`, used by the Scattone certificate, is byte-identical. |
+| `categories/isotropic_lifts.py` | Import normalization only. |
+| `categories/manifolds.py` | Smooth-manifold implementation outside the comparison call graph. |
+| `categories/modules/framed/finitely_generated/finitely_presented_modules.py` | Selected-presentation routing and cardinality decisions only. |
+| `categories/modules/framed/framed_free_modules.py` | Representation and zero/one-generator cases; no lattice-orbit definitions. |
+| `categories/modules/module_morphisms/module_morphisms.py` | Comment normalization and smooth affine composition; denominator and preimage formulas are unchanged. |
+| `categories/modules/pure/modules.py` | Selected-presentation ownership only. |
+| `categories/real_affine_spaces.py` | Smooth affine composition only. |
+| `categories/rings/commutative_algebra.py` | Localization and smooth algebra outside the comparison. |
+| `categories/rings/commutative_ideals.py` | Ideal operations outside the comparison. |
+| `categories/rings/ring_foundation.py` | Exact-arithmetic and provider infrastructure; no pairing, quadratic-form or orbit formula changes. |
+| `categories/sets/set_categories.py` | General set/family extensions; no predicate-subgroup definition, finite conjugacy relation or row-cardinality change. |
+| `categories/vector_bundles.py` | Smooth bundle implementation outside the comparison. |
+| `certificates/cobble_complete_plane_parabolic_generators.json` | Direct Coble section data only; no T_Co row is in #319. |
+| `certificates/cobble_proper_plane_stabilizer_image.json` | Direct Coble proper-image data only. |
+| `coble.py` | Coble direct-section construction only. #286's separate T_Co obligations remain outside this acceptance. |
+| `language_runtime.py` | Formula-language additions for smooth functions, not the Python comparison driver or exact lattice arithmetic. |
+| `logic.py` | Smooth exact-numeric comparison support only. |
+| `owned_category.py` | Runtime/provider realization comments and host-cardinality selection; lattice and finite-orbit operations retain their explicit implementations. |
+| `refine.py` | Provider comments and host-cardinality selection only; the row sets have explicit index sets and cardinality decisions. |
+| `rings/complex.py` | Exact complex arithmetic outside the comparison. |
+| `rings/real.py` | Comments and exact-approximation presentation only; spinor/orbit definitions are unchanged. |
+
+### Acceptance after reconciliation
+
+The known #386 shortcut is the only change that could affect an existing
+mathematical answer: the old code treated a missing odd stabilizer witness as
+a two-orbit proof. Scattone's four and nine plane results at the comparison
+revision are independently valid because a split-plane Levi element of
+determinant $-1$ has negative real spinor norm by Zemel's Proposition 1.10,
+and ambient conjugation provides such a stabilizer at every plane. The later
+repair requires a complete stabilizer for any two-orbit answer and therefore
+strengthens the proof without changing those results.
+
+The comparison revision, the proof revision and the independent verdict are
+therefore consistent with the original #319 acceptance. The exact audited
+implementation revision remains
+`39818b2b9713e250949a14f848f4fd2a4b94beb3`; the initial proof artifact is
+`53e6c83d6d31032e32a5063fb5c70aca24e54924`, and this reconciliation is an
+additional documentation-only commit. #286 remains open with its own T_Co
+object, group, per-class stabilizer-index and incidence obligations. The
+alternate divided-class incidence operation is explicitly excluded from this
+acceptance.
