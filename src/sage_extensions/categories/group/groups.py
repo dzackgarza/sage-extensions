@@ -5,6 +5,53 @@ boundary and construct at OwnedGroups(), with the properties the native
 construction proves.  A free basis belongs to GroupsWithChosenFreeBasis;
 a subgroup retains its ambient group at Subgroups(G).  Engine classes are
 private implementations selected at those owners, not new category nodes.
+
+Finite generation reuses Sage's axiom for it, ``FinitelyGeneratedAsMagma``.
+Finite presentation is qualified as Sage qualifies that one: an axiom name
+is global, and ``FinitelyPresented`` is Sage's module axiom.
+
+Engine crossings.
+
+Protected contract (``OWN-05``).  A group realized by an engine supplies
+``_engine_group()``, ``_to_engine(element)`` and
+``_from_engine(engine_element)``; a group whose subgroups are generated in
+its engine also supplies ``_engine_subgroup_from_generators(generators)``,
+``_to_subgroup_engine(element, engine_subgroup)`` and
+``_from_subgroup_engine(engine_element)``. Membership uses
+``_engine_subgroup_contains(element, engine_subgroup)`` and returns a
+Boolean without requiring an engine for the full containing group. Implementers:
+:class:`_GroupEngine`, selected privately at ``OwnedGroups``; the
+group-automorphism, lattice orthogonal-group and torsion-form
+orthogonal-group Mor parents; and predicate subgroups of a finite group,
+realized as the engine subgroup on their elements.  Callers: the adapters in this section and the class-function,
+character and ``G``-set adapters of this package.  Inputs and outputs are
+owned elements on one side and the engine's elements on the other; a
+crossing and its inverse compose to the identity on owned elements.  The
+contract is invoked through :func:`_engine_group` and the functions below,
+which are its dispatchers; a group supplying no engine realization fails at
+the dispatcher, which is the computational frontier of every engine-backed
+operation.
+
+Every function in this section is an engine adapter (``OWN-06``): it is the
+one site inspecting the engine's representation type for the operation it
+names.
+
+Witnesses read off an engine for the placement of the group it realizes.
+Each is a positive witness: ``False`` means the engine supplied none, never
+that the property fails.
+
+The private group realization.
+
+Temporary containers do not define construction identity. Keep
+the actual relation words in the key: their object ids can be
+reused while the cached group is still alive, whereas the words
+themselves encode the normal subgroup being imposed.
+
+Constructor catalogue.
+
+Subgroup inclusions and the Mor packet.
+
+The owned categories.
 """
 
 from functools import reduce, wraps
@@ -115,39 +162,9 @@ from sage_extensions.refine import RealizationHook, realize_owned_category, refi
 from sage_extensions.validation import validator
 from sage_extensions.categories.abstract_categories.mor_foundation import object_level
 
-# Finite generation reuses Sage's axiom for it, ``FinitelyGeneratedAsMagma``.
-# Finite presentation is qualified as Sage qualifies that one: an axiom name
-# is global, and ``FinitelyPresented`` is Sage's module axiom.
 if "FinitelyPresentedAsGroup" not in all_axioms:
     all_axioms.add("FinitelyPresentedAsGroup")
 
-# --------------------------------------------------------------------------
-# Engine crossings.
-#
-# Protected contract (``OWN-05``).  A group realized by an engine supplies
-# ``_engine_group()``, ``_to_engine(element)`` and
-# ``_from_engine(engine_element)``; a group whose subgroups are generated in
-# its engine also supplies ``_engine_subgroup_from_generators(generators)``,
-# ``_to_subgroup_engine(element, engine_subgroup)`` and
-# ``_from_subgroup_engine(engine_element)``. Membership uses
-# ``_engine_subgroup_contains(element, engine_subgroup)`` and returns a
-# Boolean without requiring an engine for the full containing group. Implementers:
-# :class:`_GroupEngine`, selected privately at ``OwnedGroups``; the
-# group-automorphism, lattice orthogonal-group and torsion-form
-# orthogonal-group Mor parents; and predicate subgroups of a finite group,
-# realized as the engine subgroup on their elements.  Callers: the adapters in this section and the class-function,
-# character and ``G``-set adapters of this package.  Inputs and outputs are
-# owned elements on one side and the engine's elements on the other; a
-# crossing and its inverse compose to the identity on owned elements.  The
-# contract is invoked through :func:`_engine_group` and the functions below,
-# which are its dispatchers; a group supplying no engine realization fails at
-# the dispatcher, which is the computational frontier of every engine-backed
-# operation.
-#
-# Every function in this section is an engine adapter (``OWN-06``): it is the
-# one site inspecting the engine's representation type for the operation it
-# names.
-# --------------------------------------------------------------------------
 
 
 def _engine_group(group):
@@ -295,11 +312,15 @@ def _additive_group_exponential(additive_group):
     The adapter owns the two crossings; both public endpoints and every
     value of the identification are owned objects. Sage reference:
     ``sage.groups.group_exp.GroupExp``.
+
+    The selected additive law proves exp(a)exp(b) = exp(b)exp(a).
+
+    GroupExp wraps an additive element; reading its value reverses that
+    constructor. This inverse pair belongs to the notation-change functor.
     """
     from sage.groups.group_exp import GroupExp
 
     engine = GroupExp()(_AdditiveGroupForGroupExp(additive_group))
-    # The selected additive law proves exp(a)exp(b) = exp(b)exp(a).
     group = _own_group(engine, refinements=(OwnedGroups().Commutative(),))
     forward = Sets().Mor(additive_group, group)(
         lambda element: group._from_engine(engine._element_constructor_(element))
@@ -307,8 +328,6 @@ def _additive_group_exponential(additive_group):
     backward = Sets().Mor(group, additive_group)(
         lambda element: additive_group(group._to_engine(element).value)
     )
-    # GroupExp wraps an additive element; reading its value reverses that
-    # constructor. This inverse pair belongs to the notation-change functor.
     return Sets().Core().Mor(additive_group, group)._from_known_inverse_pair(forward, backward)
 
 
@@ -442,6 +461,12 @@ def _group_cardinality(group):
     elements, its reduced words.  An infinite finitely generated group is a
     quotient of a free group of finite rank, so it is countably infinite.  A
     subcategory whose datum determines more supplies its own answer.
+
+    The group's own finiteness decision is the answer to "is this
+    group finite"; asking it here is what makes the count independent
+    of the order in which the question was reached.  The decision is
+    the group's exact engine answer, and it is asked only after the
+    placement and free-basis cases have declined.
     """
     match group:
         case _ if group in OwnedFiniteGroups():
@@ -454,11 +479,6 @@ def _group_cardinality(group):
         case _ if group in OwnedInfiniteGroups() and group in OwnedGroups().FinitelyGeneratedAsMagma():
             return aleph(0)
         case _:
-            # The group's own finiteness decision is the answer to "is this
-            # group finite"; asking it here is what makes the count independent
-            # of the order in which the question was reached.  The decision is
-            # the group's exact engine answer, and it is asked only after the
-            # placement and free-basis cases have declined.
             decision = group.is_finite()
             match decision:
                 case True:
@@ -747,14 +767,19 @@ def _engine_left_coset_positions(group, subgroup):
 
 
 def _engine_cosets(group, subgroup, side):
-    r"""Return the cosets of ``subgroup`` on ``side``, each an ordered set of elements."""
+    r"""Return the cosets of ``subgroup`` on ``side``, each an ordered set of elements.
+
+    The owned coset gH = {g h} is {h *_engine g} when the engine law is
+    the owned law reversed: the engine's coset on the other side.
+
+    Each coset is one object: build them once, so a coset read back from a
+    representative is the coset the family already holds.
+    """
     engine = _engine_group(group)
     assert _encodes_as_permutations(engine), (
         f"the cosets of {subgroup} in {group} cannot be listed: cosets are enumerated only in permutation groups, "
         f"and {group} is not a permutation group"
     )
-    # The owned coset gH = {g h} is {h *_engine g} when the engine law is
-    # the owned law reversed: the engine's coset on the other side.
     engine_side = {"left": "right", "right": "left"}[side] if _law_reversed(group) else side
     backend_cosets = engine.cosets(_engine_group(subgroup), side=engine_side)
     coset_positions = Sets.Δ[len(backend_cosets) - 1]
@@ -767,8 +792,6 @@ def _engine_cosets(group, subgroup, side):
             name="Coset elements",
         )
 
-    # Each coset is one object: build them once, so a coset read back from a
-    # representative is the coset the family already holds.
     owned_cosets = tuple(own_coset(backend_members) for backend_members in backend_cosets)
     return FiniteOrderedSets().from_indexed(
         coset_positions,
@@ -971,11 +994,12 @@ def _engine_generator_epimorphism(group, generators):
     Engine adapter (``OWN-06``).  ``PreImagesRepresentative`` of the result
     writes an element of ``group`` as a word in ``generators``; free
     generator ``i`` of ``F(S)`` is sent to the ``i``-th of ``generators``.
+
+    A map induced by generator images is defined on all of G only when
+    these elements generate G. In particular GroupHomomorphismByImagesNC
+    does not certify surjectivity or even its own homomorphism law.
     """
     models = libgap([_element_to_engine(group, generator) for generator in generators])
-    # A map induced by generator images is defined on all of G only when
-    # these elements generate G. In particular GroupHomomorphismByImagesNC
-    # does not certify surjectivity or even its own homomorphism law.
     if libgap.Subgroup(_gap_model(group), models) != _gap_model(group):
         raise ValueError(
             f"the selected generators do not generate the source group {group}"
@@ -1042,6 +1066,10 @@ def _engine_element_action(group, backend_element, point):
 
     A Galois group acts on its field by automorphisms; a permutation
     group acts on the points of its selected permutation domain.
+
+    The automorphism on the owned field's own realization: the
+    Galois group's engine field is carried there generator to
+    generator, and sigma is conjugated by that isomorphism.
     """
     engine = _engine_group(group)
     match engine:
@@ -1054,9 +1082,6 @@ def _engine_element_action(group, backend_element, point):
             source = engine.number_field()
             field = _number_field_from_engine(source)
             assert point in field, f"{group} acts on the field {field} by automorphisms, but {point} is not an element of {field}"
-            # The automorphism on the owned field's own realization: the
-            # Galois group's engine field is carried there generator to
-            # generator, and sigma is conjugated by that isomorphism.
             canonical = _engine_ring(field)
             into_source = _engine_number_field_isomorphism(canonical, source)
             out_of_source = _engine_number_field_isomorphism(source, canonical)
@@ -1247,17 +1272,24 @@ def _fix_selected_group_resolution(group, *, free_basis=None) -> None:
 
 
 def _fix_selected_group_presentation(group, source, relations) -> None:
-    r"""Install one constructor-selected presentation as a truncation-one resolution."""
-    # This owner is also reached by engine-derived presentations, bypassing
-    # FreeGroupQuotients. An infinite selected relation set cannot be
-    # exhausted into a finite presentation, nor enumerated to construct
-    # the degree-one face labels.
+    r"""Install one constructor-selected presentation as a truncation-one resolution.
+
+    This owner is also reached by engine-derived presentations, bypassing
+    FreeGroupQuotients. An infinite selected relation set cannot be
+    exhausted into a finite presentation, nor enumerated to construct
+    the degree-one face labels.
+
+    The rank condition belongs to the shared selected-presentation owner,
+    not only FreeGroupQuotients: degree-one resolution construction below
+    enumerates the free basis and asserts a *finite* presentation.
+
+    The degree-one relation face lands in the presenting free group.
+    A word merely belonging to another group cannot be used as a
+    defining relator of this selected presentation.
+    """
     if relations in Sets() and cardinal(relations.cardinality()).is_finite() is False:
         raise ValueError("a selected finite group presentation requires finite relations")
     labels = source.free_basis()
-    # The rank condition belongs to the shared selected-presentation owner,
-    # not only FreeGroupQuotients: degree-one resolution construction below
-    # enumerates the free basis and asserts a *finite* presentation.
     if labels not in FiniteSets():
         raise ValueError("a selected finite group presentation requires a finite free basis")
     generators = _engine_generators(group)
@@ -1270,13 +1302,20 @@ def _fix_selected_group_presentation(group, source, relations) -> None:
         lambda label: generators[int(ranking(label))]
     )
     selected_relations = finite_ordered_set(tuple(relations))
-    # The degree-one relation face lands in the presenting free group.
-    # A word merely belonging to another group cannot be used as a
-    # defining relator of this selected presentation.
     if any(relation not in source for relation in selected_relations):
         raise ValueError("defining relations must be elements of the presenting free group")
 
     def selected_resolution():
+        r"""
+        A homomorphism out of the free group is specified by a map from
+        its free basis, not by wrapping that map as a set morphism and then
+        passing the resulting whole arrow as the homomorphism constructor's
+        argument.  The latter is rejected by GroupMor._element_constructor_.
+
+        A presentation of G requires each selected relator to lie in the
+        kernel of F(S) -> G. Membership in F(S) alone does not establish
+        this: otherwise a false relator changes the claimed quotient.
+        """
         relation_labels = finite_ordinal_set(int(selected_relations.cardinality()))
         degree_one_labels = finite_ordered_set(
             tuple(("generator", label) for label in labels)
@@ -1299,10 +1338,6 @@ def _fix_selected_group_presentation(group, source, relations) -> None:
                 case "relation":
                     return selected_relations[int(tagged[1])]
 
-        # A homomorphism out of the free group is specified by a map from
-        # its free basis, not by wrapping that map as a set morphism and then
-        # passing the resulting whole arrow as the homomorphism constructor's
-        # argument.  The latter is rejected by GroupMor._element_constructor_.
         first_face = degree_one.Mor(source)(first_face_value)
         second_face = degree_one.Mor(source)(second_face_value)
         degeneracy = source.Mor(degree_one)(
@@ -1311,9 +1346,6 @@ def _fix_selected_group_presentation(group, source, relations) -> None:
         augmentation = _group_generating_epimorphism(
             group, source, labels, generator_morphism
         )
-        # A presentation of G requires each selected relator to lie in the
-        # kernel of F(S) -> G. Membership in F(S) alone does not establish
-        # this: otherwise a false relator changes the claimed quotient.
         if any(augmentation(relation) != group.one() for relation in selected_relations):
             raise ValueError("a selected defining relation is not killed by the presentation augmentation")
         return OwnedGroups().FinitelyPresentedAsGroup().resolution_category().selected_presentation(
@@ -1344,9 +1376,26 @@ def _engine_quotient_by_relators(group, relators):
     A quotient of a free group ``F`` is ``F/<<R>>`` with its presentation
     ``(F, R)``, an object of :class:`FreeGroupQuotients` whose ambient
     category is the groups.
+
+    The normal closure is taken inside this group, not in an unrelated
+    group whose elements happen to admit backend coercion to words.
+
+    G = F/R and G/<<S>> = F/<<R, S>>, with S lifted to words in F.
+
+    This quotient is not isomorphic to G in general. The
+    presentation_source_group slot certifies an isomorphic model
+    (presentation_isomorphism), not a quotient ancestor.
+
+    A Coxeter group has a canonical free presentation on its
+    simple reflections. Lift each additional normal relator by
+    its reduced Coxeter word; do not coerce matrix elements into
+    an unrelated finitely presented GAP parent.
+
+    Coxeter matrix elements multiply in the ordinary matrix
+    order, while the owned free/presented word law reverses
+    Sage's multiplication. Reverse the word when transporting
+    it between these representations.
     """
-    # The normal closure is taken inside this group, not in an unrelated
-    # group whose elements happen to admit backend coercion to words.
     relators = tuple(relators)
     if any(relator not in group for relator in relators):
         raise ValueError("quotient relators must be elements of the group being quotiented")
@@ -1364,31 +1413,19 @@ def _engine_quotient_by_relators(group, relators):
                 constructing_category=OwnedGroups(),
             )
         case FinitelyPresentedGroup():
-            # G = F/R and G/<<S>> = F/<<R, S>>, with S lifted to words in F.
             free = engine.free_group()
             relations = list(engine.relations()) + [free(group._to_engine(group(relator)).Tietze()) for relator in relators]
-            # This quotient is not isomorphic to G in general. The
-            # presentation_source_group slot certifies an isomorphic model
-            # (presentation_isomorphism), not a quotient ancestor.
             return _own_group(
                 free.quotient(relations),
                 refinements=(OwnedAbelianGroups(),) if group in OwnedAbelianGroups() else (),
             )
         case CoxeterMatrixGroup():
-            # A Coxeter group has a canonical free presentation on its
-            # simple reflections. Lift each additional normal relator by
-            # its reduced Coxeter word; do not coerce matrix elements into
-            # an unrelated finitely presented GAP parent.
             matrix = engine.coxeter_matrix()
             free, defining_relations = _coxeter_presentation(matrix)
             positions = {label: position + 1 for position, label in enumerate(matrix.index_set())}
             lifted = []
             for relation in relators:
                 word = group._to_engine(group(relation)).reduced_word()
-                # Coxeter matrix elements multiply in the ordinary matrix
-                # order, while the owned free/presented word law reverses
-                # Sage's multiplication. Reverse the word when transporting
-                # it between these representations.
                 lifted.append(free([positions[label] for label in reversed(word)]))
             return _own_group(
                 free.quotient(tuple(defining_relations) + tuple(lifted)),
@@ -1413,12 +1450,27 @@ def _engine_abelianity(engine):
             return None
 
 
-# Witnesses read off an engine for the placement of the group it realizes.
-# Each is a positive witness: ``False`` means the engine supplied none, never
-# that the property fails.
 
 
 def _is_abelian_witness(engine) -> bool:
+    r"""
+    A permutation group generated by at most one element is cyclic,
+    hence abelian: the witness is its own generating set, not a
+    commutator computation in the engine.  A group needing two or
+    more generators supplies none, so it is not placed abelian.
+
+    A free group is abelian exactly when its rank is at most one;
+    Sage implements no is_abelian for the rank-zero indexed one.
+
+    A bare finite presentation is not a cheap abelianity certificate:
+    Sage/GAP may launch a coset-table computation to decide it.
+
+    Finite order is not a certificate of commutativity. In
+    particular Sage's Coxeter matrix groups may advertise finite
+    order while their is_abelian() algorithm is unavailable.
+    Membership in the commutative refinement requires a witness,
+    not an eager general-purpose group computation at ingress.
+    """
     if engine.category().is_subcategory(SageGroups().Commutative()):
         return True
     match engine:
@@ -1427,25 +1479,12 @@ def _is_abelian_witness(engine) -> bool:
         case FreeGroup_class():
             return engine.ngens() <= 1
         case PermutationGroup_generic():
-            # A permutation group generated by at most one element is cyclic,
-            # hence abelian: the witness is its own generating set, not a
-            # commutator computation in the engine.  A group needing two or
-            # more generators supplies none, so it is not placed abelian.
             return engine.ngens() <= 1
         case IndexedFreeGroup():
-            # A free group is abelian exactly when its rank is at most one;
-            # Sage implements no is_abelian for the rank-zero indexed one.
             return bool(engine.indices().cardinality() <= 1)
         case FinitelyPresentedGroup():
-            # A bare finite presentation is not a cheap abelianity certificate:
-            # Sage/GAP may launch a coset-table computation to decide it.
             return False
         case _:
-            # Finite order is not a certificate of commutativity. In
-            # particular Sage's Coxeter matrix groups may advertise finite
-            # order while their is_abelian() algorithm is unavailable.
-            # Membership in the commutative refinement requires a witness,
-            # not an eager general-purpose group computation at ingress.
             return False
 
 
@@ -1516,9 +1555,6 @@ def _owned_group_category(engine) -> Category:
     return Cat().meet(tuple(category for holds, category in witnessed if holds))
 
 
-# --------------------------------------------------------------------------
-# The private group realization.
-# --------------------------------------------------------------------------
 
 
 class _GroupEngine:
@@ -1580,9 +1616,11 @@ class _GroupEngine:
         return engine_subgroup(self._to_engine(element))
 
     def _engine_subgroup_contains(self, element, engine_subgroup):
-        # A matrix subgroup over a smaller ring (SL_n(ZZ) in GL_n(QQ)) does
-        # not coerce the elements of its containing group; it decides
-        # membership of their matrices.
+        r"""
+        A matrix subgroup over a smaller ring (SL_n(ZZ) in GL_n(QQ)) does
+        not coerce the elements of its containing group; it decides
+        membership of their matrices.
+        """
         match engine_subgroup:
             case MatrixGroup_generic():
                 return self._to_engine(element).matrix() in engine_subgroup
@@ -1849,10 +1887,6 @@ def _group_mor_placement(domain, codomain, *categories, pointwise=True):
         id(free_basis),
         id(presentation_source_group),
         id(symmetric_points),
-        # Temporary containers do not define construction identity. Keep
-        # the actual relation words in the key: their object ids can be
-        # reused while the cached group is still alive, whereas the words
-        # themselves encode the normal subgroup being imposed.
         None if chosen_presentation is None else (
             chosen_presentation[0],
             tuple(chosen_presentation[1]),
@@ -1896,6 +1930,11 @@ def _own_group(
     keeps the placement category.  Sage groups compare
     structurally, so the engine enters the key by identity, and the cache keeps
     the engine alive while its owned group is.
+
+    ARC-07: the ambient category is the category whose constructor
+    built the object; Groups.Free and the engine groups are
+    constructed by Groups, as subobjects record their objects' plain
+    category.
     """
     if group in OwnedGroups():
         return group
@@ -1950,10 +1989,6 @@ def _own_group(
                     _engine=(OwnedGroups(), _GroupEngine, _GroupElement),
                     engine=group,
                     description=description,
-                    # ARC-07: the ambient category is the category whose constructor
-                    # built the object; Groups.Free and the engine groups are
-                    # constructed by Groups, as subobjects record their objects' plain
-                    # category.
                     _constructing_category=OwnedGroups(),
                     **({"symmetric_points": symmetric_points} if symmetric_points is not None else {}),
                     **({"selected_coxeter_matrix": coxeter_matrix} if coxeter_matrix is not None else {}),
@@ -1969,10 +2004,6 @@ def _own_group(
                     _engine=(OwnedGroups(), _GroupEngine, _GroupElement),
                     engine=group,
                     description=description,
-                    # ARC-07: the ambient category is the category whose constructor
-                    # built the object; Groups.Free and the engine groups are
-                    # constructed by Groups, as subobjects record their objects' plain
-                    # category.
                     _constructing_category=OwnedGroups(),
                     **({"symmetric_points": symmetric_points} if symmetric_points is not None else {}),
                     **({"selected_coxeter_matrix": coxeter_matrix} if coxeter_matrix is not None else {}),
@@ -2424,9 +2455,6 @@ class _SubgroupCollection(Sets().ObjectType):
         return f"Subgroups of {self._group}"
 
 
-# --------------------------------------------------------------------------
-# Constructor catalogue.
-# --------------------------------------------------------------------------
 
 
 def _group_constructor_argument(value):
@@ -2510,6 +2538,10 @@ def _free_group_constructor(n=None, names="x", index_set=None, abelian=False, **
     engine is handed the positions of a finite basis, the engine ring of an
     owned ring, and any other set as it is; :func:`_engine_basis_label`
     reads a basis point in the same encoding.
+
+    A free group built here is free on the ordinal of its rank: that
+    basis is construction data, supplied by the constructor that knows
+    the group is free, not read off the engine's class.
     """
     from sage.groups.misc_gps.misc_groups_catalog import Free as SageFree
 
@@ -2518,9 +2550,6 @@ def _free_group_constructor(n=None, names="x", index_set=None, abelian=False, **
     engine_names = _group_constructor_argument(names)
     if index_set is None:
         engine = SageFree(engine_rank, engine_names, index_set=None, abelian=abelian, **engine_kwds)
-        # A free group built here is free on the ordinal of its rank: that
-        # basis is construction data, supplied by the constructor that knows
-        # the group is free, not read off the engine's class.
         return _own_group(engine, free_basis=None if abelian else finite_ordinal_set(int(engine.ngens())))
     assert index_set in Sets(), f"the free group on {index_set} cannot be formed: its index set must be a set of the preamble's category of sets"
     match index_set:
@@ -2554,13 +2583,15 @@ def _integral_rank(degree):
     return int(integers(degree))
 
 
-def _group_over_ring(constructor, degree, ring, *args, **kwargs):
-    # Matrix and affine group degrees are discrete structural parameters.
-    # The shared adapter must not ask an engine to interpret a fractional
-    # rank, independently of which named group family is being constructed.
+def _require_integral_group_degree(degree):
     rank = _integral_rank(degree)
     if rank is None:
         raise ValueError("a group degree must be an integer")
+    return rank
+
+
+def _group_over_ring(constructor, degree, ring, *args, **kwargs):
+    rank = _require_integral_group_degree(degree)
     engine_args, engine_kwargs = _lowered_arguments(args, kwargs)
     return _own_group(
         constructor(
@@ -2591,6 +2622,13 @@ def _symmetric_group(points):
     points themselves are retained as the separately supplied
     ``symmetric_points``, which ``natural_points()`` returns and which the
     action and its validation use; only the naming is degree-based.
+
+    ``Sym(Omega)`` is the full symmetric group on the ranked degree whatever
+    the labels are, so the engine is the symmetric-group parent itself.  Its
+    element constructor knows that every permutation of the degree lies in
+    it; a generic two-generator permutation group carries the same
+    generators and the same group but not that knowledge, so admitting an
+    element ran a GAP membership test on the whole group instead.
     """
     from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 
@@ -2606,12 +2644,6 @@ def _symmetric_group(points):
         *((OwnedGroups().Commutative(),) if size <= 2 else ()),
     )
     degree = int(size)
-    # ``Sym(Omega)`` is the full symmetric group on the ranked degree whatever
-    # the labels are, so the engine is the symmetric-group parent itself.  Its
-    # element constructor knows that every permutation of the degree lies in
-    # it; a generic two-generator permutation group carries the same
-    # generators and the same group but not that knowledge, so admitting an
-    # element ran a GAP membership test on the whole group instead.
     engine = SymmetricGroup(degree)
     return _own_group(
         engine,
@@ -2710,29 +2742,35 @@ def _GL(degree, ring, var="a"):
 
     The same object as ``GeneralLinearGroups()(R, n)`` (``OWN-02``).
     """
-    return _general_linear_group(ring, degree, var=var)
+    rank = _require_integral_group_degree(degree)
+    if rank < 0:
+        raise ValueError("a general linear group degree must be nonnegative")
+    return _general_linear_group_of(_owned_ring(ring), rank, var)
 
 
 def _SL(degree, ring, var="a"):
+    r"""
+    Do not allow a nonintegral rank through either the arithmetic witness
+    or the generic engine adapter. This is a defining group parameter,
+    not an approximate numerical argument to be rounded or truncated.
+    The integers decide which values name one (`_integral_rank`), so the
+    rank is read the same way here as in the other matrix families.
+
+    SL_n(ZZ) is constructed as the integral points of SL_n inside
+    GL_n(QQ): arithmeticity is a property of that subgroup (Mathlib
+    Subgroup.IsArithmetic), not an axiom of the abstract group.  SL_2(ZZ)
+    is generated by S and T (Serre, A Course in Arithmetic, VII.1, Thm. 2),
+    and SL_n(ZZ) by the elementary matrices, since ZZ is Euclidean; the
+    engine's finite generating set is selected as the group generators.
+    """
     from sage.groups.matrix_gps.catalog import SL
 
-    # Do not allow a nonintegral rank through either the arithmetic witness
-    # or the generic engine adapter. This is a defining group parameter,
-    # not an approximate numerical argument to be rounded or truncated.
-    # The integers decide which values name one (`_integral_rank`), so the
-    # rank is read the same way here as in the other matrix families.
     rank = _integral_rank(degree)
     if rank is None:
         raise ValueError("SL_n(R) requires an integral rank")
     degree = rank
     if degree < 1:
         raise ValueError("SL_n(R) requires a positive rank")
-    # SL_n(ZZ) is constructed as the integral points of SL_n inside
-    # GL_n(QQ): arithmeticity is a property of that subgroup (Mathlib
-    # Subgroup.IsArithmetic), not an axiom of the abstract group.  SL_2(ZZ)
-    # is generated by S and T (Serre, A Course in Arithmetic, VII.1, Thm. 2),
-    # and SL_n(ZZ) by the elementary matrices, since ZZ is Euclidean; the
-    # engine's finite generating set is selected as the group generators.
     if _owned_ring(ring) is _own_ring(ZZ):
         engine = SL(int(degree), _engine_ring(ZZ), var=var)
         group = _integral_points_subgroup(
@@ -2754,19 +2792,21 @@ def _SL(degree, ring, var="a"):
 
 
 def _Sp(degree, ring, var="a", invariant_form=None):
+    r"""
+    Sp_{2g}(ZZ) is the group of integral points of Sp_{2g} inside
+    GL_{2g}(QQ) for the form J = [[0, 1_g], [-1_g, 0]], the form of the
+    Siegel action Z |-> (AZ + B)(CZ + D)^{-1}.  It is generated by J and the
+    translations [[1_g, S], [0, 1_g]] with S an integral symmetric matrix
+    (Hua and Reiner, Trans. AMS 65 (1949); Klingen, Introductory Lectures on
+    Siegel Modular Forms, Ch. I), so by J and the translations for S in the
+    basis E_ii, E_ij + E_ji of Sym_g(ZZ).  Sage's Sp(2g, ZZ) has membership
+    but no generators, so the generators are selected here.
+    """
     from sage.groups.matrix_gps.catalog import Sp
 
-    # Sp_{2g}(ZZ) is the group of integral points of Sp_{2g} inside
-    # GL_{2g}(QQ) for the form J = [[0, 1_g], [-1_g, 0]], the form of the
-    # Siegel action Z |-> (AZ + B)(CZ + D)^{-1}.  It is generated by J and the
-    # translations [[1_g, S], [0, 1_g]] with S an integral symmetric matrix
-    # (Hua and Reiner, Trans. AMS 65 (1949); Klingen, Introductory Lectures on
-    # Siegel Modular Forms, Ch. I), so by J and the translations for S in the
-    # basis E_ii, E_ij + E_ji of Sym_g(ZZ).  Sage's Sp(2g, ZZ) has membership
-    # but no generators, so the generators are selected here.
     if _owned_ring(ring) is _own_ring(ZZ) and invariant_form is None:
-        rank = _integral_rank(degree)
-        if rank is None or rank < 2 or rank % 2 != 0:
+        rank = _require_integral_group_degree(degree)
+        if rank < 2 or rank % 2 != 0:
             raise ValueError("Sp_{2g}(ZZ) requires an even positive degree 2g")
         genus = rank // 2
 
@@ -3314,13 +3354,17 @@ def _owned_integer_polynomial(presentation, variable, polynomial):
     return result
 
 
-# --------------------------------------------------------------------------
-# Subgroup inclusions and the Mor packet.
-# --------------------------------------------------------------------------
 
 
 def _finite_group_quotient_by_gap_normal_subgroup(group, normal_subgroup):
-    r"""Raise ``G/N`` and its quotient map from GAP for a represented finite group."""
+    r"""Raise ``G/N`` and its quotient map from GAP for a represented finite group.
+
+    GAP's IsNormal(G, U) asks whether G normalizes U.
+
+    Quotients of abelian groups are abelian, independently of whether the
+    permutation realization exposes its commutativity to the placement
+    adapter. This is construction-derived, not an engine heuristic.
+    """
     from sage.groups.perm_gps.permgroup import PermutationGroup
 
     assert group in OwnedFiniteGroups(), (
@@ -3328,7 +3372,6 @@ def _finite_group_quotient_by_gap_normal_subgroup(group, normal_subgroup):
         f"and {group} is not known to be finite"
     )
     group_model = _gap_model(group)
-    # GAP's IsNormal(G, U) asks whether G normalizes U.
     assert bool(group_model.IsNormal(normal_subgroup)), (
         f"the quotient of {group} by {normal_subgroup} is not a group: {normal_subgroup} is not a normal subgroup of {group}"
     )
@@ -3339,9 +3382,6 @@ def _finite_group_quotient_by_gap_normal_subgroup(group, normal_subgroup):
     gap_quotient = gap_projection.Image()
     permutation_isomorphism = gap_quotient.IsomorphismPermGroup()
     permutation_model = permutation_isomorphism.Image()
-    # Quotients of abelian groups are abelian, independently of whether the
-    # permutation realization exposes its commutativity to the placement
-    # adapter. This is construction-derived, not an engine heuristic.
     quotient = _own_group(
         PermutationGroup(gap_group=permutation_model),
         refinements=(OwnedAbelianGroups(),) if group in OwnedAbelianGroups() else (),
@@ -3375,18 +3415,22 @@ class _AbelianSubgroupQuotientElement(MultiplicativeGroupElement):
         return self.parent().subgroup().is_parent_of(self.representative())
 
     def __eq__(self, other):
+        r"""
+        The defining coset equation is a proposition if membership in
+        the subgroup is undecided. Do not coerce it to a Python boolean.
+        """
         if not isinstance(other, _AbelianSubgroupQuotientElement) or other.parent() is not self.parent():
             return False
-        # The defining coset equation is a proposition if membership in
-        # the subgroup is undecided. Do not coerce it to a Python boolean.
         return self.parent().subgroup().is_parent_of(
             self.representative() * ~other.representative()
         )
 
     def __ne__(self, other):
-        # Coset equality can be an undecided subgroup-membership
-        # proposition. Negation preserves that proposition rather than
-        # demanding a Python truth value for it.
+        r"""
+        Coset equality can be an undecided subgroup-membership
+        proposition. Negation preserves that proposition rather than
+        demanding a Python truth value for it.
+        """
         return negation(self == other)
 
     def __hash__(self):
@@ -3552,7 +3596,11 @@ class _GroupProductGroup:
 
 
 def _componentwise_group_product(category, family):
-    r"""The product of ``family`` in ``category`` on families of components (``_GroupProductGroup``)."""
+    r"""The product of ``family`` in ``category`` on families of components (``_GroupProductGroup``).
+
+    The images of generating sets of the factors under the factor
+    inclusions generate the product of finitely many groups.
+    """
     labels = tuple(family.index_set())
     placement = (
         *((OwnedAbelianGroups(),) if all(family[label] in OwnedAbelianGroups() for label in labels) else ()),
@@ -3564,8 +3612,6 @@ def _componentwise_group_product(category, family):
         factors=family,
     )
     if all(family[label].has_selected_group_resolution() for label in labels):
-        # The images of generating sets of the factors under the factor
-        # inclusions generate the product of finitely many groups.
         product.select_group_generators(
             lambda: finite_ordered_set(
                 tuple(
@@ -3726,22 +3772,32 @@ class GroupMorphism:
     """
 
     def __init__(self, parent, realization, *, injectivity_decision=None, subgroup_of_codomain=False) -> None:
+        r"""
+        The selected normal-quotient construction this arrow is the
+        projection of, when it is one: ``(domain, quotient, relators)``.
+        ``quotient_by_relators`` records it, and the quotient's universal
+        property (surjectivity and every descent) reads it as the arrow's
+        own defining datum rather than inferring it from the map's values.
+
+        Endpoint agreement is part of the datum of every Mor,
+        independently of optional homomorphism-law checking.
+        Without this, a GAP map between different groups could
+        be installed in Mor(G,H) when check=False (the default).
+
+        check=False suppresses optional mathematical validation,
+        not the requirement that a supplied GAP realization be a
+        map on the *whole* source satisfying its group law.
+
+        The checked map, not the unchecked supplied realization,
+        is the mathematical arrow represented by these images.
+        """
         self._injectivity_premise = injectivity_decision
         self._subgroup_premise = subgroup_of_codomain
         self._gap_homomorphism = None
         self._generator_images = None
-        # The selected normal-quotient construction this arrow is the
-        # projection of, when it is one: ``(domain, quotient, relators)``.
-        # ``quotient_by_relators`` records it, and the quotient's universal
-        # property (surjectivity and every descent) reads it as the arrow's
-        # own defining datum rather than inferring it from the map's values.
         self._selected_normal_quotient = None
         match realization:
             case GapElement():
-                # Endpoint agreement is part of the datum of every Mor,
-                # independently of optional homomorphism-law checking.
-                # Without this, a GAP map between different groups could
-                # be installed in Mor(G,H) when check=False (the default).
                 if (
                     realization.Source() != _gap_model(parent.domain())
                     or realization.Range() != _gap_model(parent.codomain())
@@ -3750,9 +3806,6 @@ class GroupMorphism:
                         f"the supplied GAP group map does not have the selected endpoints "
                         f"{parent.domain()} and {parent.codomain()}"
                     )
-                # check=False suppresses optional mathematical validation,
-                # not the requirement that a supplied GAP realization be a
-                # map on the *whole* source satisfying its group law.
                 generators, images = realization.MappingGeneratorsImages()
                 if libgap.Subgroup(realization.Source(), generators) != realization.Source():
                     raise ValueError("the supplied GAP map's generators do not generate its source")
@@ -3761,8 +3814,6 @@ class GroupMorphism:
                 )
                 if checked.is_bool():
                     raise ValueError("the supplied GAP map does not satisfy the source relations")
-                # The checked map, not the unchecked supplied realization,
-                # is the mathematical arrow represented by these images.
                 self._gap_homomorphism = checked
                 evaluator = self._evaluate_gap
             case dict():
@@ -3875,26 +3926,28 @@ class GroupMorphism:
         endpoints, and its generator images must satisfy the relations of
         the source.  An elementwise rule on a finite source is decided on
         all pairs of elements.
+
+        The selected finite presentation already gives the
+        complete relation family for the generator map.
+        Use its actual free-source Mor rather than asking GAP
+        to rediscover relations in an unrelated generating
+        presentation of the same group.
+
+        Checking the relators of F only certifies the map on
+        the images of F's generators. If the Mor's selected
+        generating family contains additional elements, their
+        independently supplied images are not constrained by
+        that check. Use the engine presentation in that case.
         """
         domain = self.domain()
         codomain = self.codomain()
         match self._generator_images, self._gap_homomorphism:
             case dict(), _:
                 if domain in GroupsWithChosenFinitePresentation():
-                    # The selected finite presentation already gives the
-                    # complete relation family for the generator map.
-                    # Use its actual free-source Mor rather than asking GAP
-                    # to rediscover relations in an unrelated generating
-                    # presentation of the same group.
                     source = domain.presenting_free_group()
                     labels = source.free_basis()
                     projection = domain.quotient_projection()
                     projected = tuple(projection(source.free_generator(label)) for label in labels)
-                    # Checking the relators of F only certifies the map on
-                    # the images of F's generators. If the Mor's selected
-                    # generating family contains additional elements, their
-                    # independently supplied images are not constrained by
-                    # that check. Use the engine presentation in that case.
                     if (
                         all(generator in self._generator_images for generator in projected)
                         and all(generator in projected for generator in self._generator_images)
@@ -3992,6 +4045,13 @@ class GroupMorphism:
         supplier. A different, weaker Mor parent is not a proof that two
         maps differ. Without finite determining data, retain the inherited
         equality proposition instead of traversing an arbitrary free basis.
+
+        The source is defined by this generating family; equality
+        of homomorphisms on the generators determines equality on
+        every group word, without a second free resolution.
+
+        A finite source is itself a determining family. This is
+        effective even when it has no selected presentation.
         """
         if op not in (op_EQ, op_NE):
             return NotImplemented
@@ -4008,16 +4068,11 @@ class GroupMorphism:
                     for generator in source.group_generators()
                 )
             case _ if hasattr(source, "supergroup") and source in GeneratedSubgroups(source.supergroup()):
-                # The source is defined by this generating family; equality
-                # of homomorphisms on the generators determines equality on
-                # every group word, without a second free resolution.
                 equal = conjunction(
                     self(generator) == other(generator)
                     for generator in source.selected_subgroup_generators()
                 )
             case _ if source in OwnedFiniteGroups():
-                # A finite source is itself a determining family. This is
-                # effective even when it has no selected presentation.
                 equal = conjunction(self(element) == other(element) for element in source)
             case _:
                 return super()._richcmp_(other, op)
@@ -4033,6 +4088,10 @@ class GroupMorphism:
         not be an automorphism. No generating resolution or GAP realization
         is needed to compose admitted maps. A weaker right factor composes
         in the inherited weaker Mor.
+
+        Use the subgroup's defining generators as determining data
+        for composition, just as the resolution route does. The
+        existing Mor constructor checks their relations.
         """
         source = right.domain()
         if (
@@ -4058,9 +4117,6 @@ class GroupMorphism:
             and source in GeneratedSubgroups(source.supergroup())
             and (right._gap_homomorphism is not None or right._generator_images is not None)
         ):
-            # Use the subgroup's defining generators as determining data
-            # for composition, just as the resolution route does. The
-            # existing Mor constructor checks their relations.
             return source.Mor(self.codomain())(
                 {generator: self(right(generator)) for generator in source.selected_subgroup_generators()}
             )
@@ -4090,6 +4146,9 @@ class GroupMorphism:
         :meth:`select_section` answers before those cases.  An infinite
         image, or a source with no determining generators, is outside these
         cases and reaches the GAP computation, which states that hypothesis.
+
+        Finite image, determining source generators: the lift is the
+        word section of the image read off the Cayley traversal.
         """
         if self._subgroup_premise:
             assert element in self.domain(), f"{element} is not in the image of {self}"
@@ -4106,8 +4165,6 @@ class GroupMorphism:
             or source in GeneratedSubgroups(source.supergroup())
             or source in OwnedFiniteGroups()
         ):
-            # Finite image, determining source generators: the lift is the
-            # word section of the image read off the Cayley traversal.
             witnesses = self._finite_image_lift_table()
             assert element in witnesses, (
                 f"{element} is not in the image of {self}: the images of the selected "
@@ -4251,6 +4308,12 @@ class GroupMorphism:
         The image is a subgroup built from ``source``, so it is named after that
         subgroup's own description (``_image_description``), formed when the
         name is read.
+
+        The represented subgroup supplies a generating family even
+        without a separately selected free resolution. Its image is
+        generated by the images of exactly those subgroup generators.
+
+        The image of any group in the trivial group is that group.
         """
         if self._subgroup_premise:
             return self.domain()
@@ -4302,9 +4365,6 @@ class GroupMorphism:
                 cardinality_decision=image_cardinality,
             )
         if source in GeneratedSubgroups(source.supergroup()):
-            # The represented subgroup supplies a generating family even
-            # without a separately selected free resolution. Its image is
-            # generated by the images of exactly those subgroup generators.
             if image_cardinality is not None:
                 return _lazy_image_subgroup(
                     source,
@@ -4341,7 +4401,6 @@ class GroupMorphism:
             )
         codomain = self.codomain()
         if codomain in OwnedFiniteGroups() and codomain.is_trivial() is True:
-            # The image of any group in the trivial group is that group.
             return codomain.trivial_subgroup()
         from sage_extensions.categories.group.predicate_subgroups import PredicateSubgroups
 
@@ -4622,14 +4681,16 @@ class GroupMorphism:
         return self._cokernel_data()[1]
 
     def is_injective(self):
+        r"""
+        An infinite group cannot inject into a finite group. This follows
+        from the represented endpoint cardinalities, before selecting any
+        homomorphism algorithm or enumerating the infinite source.
+        """
         if self._injectivity_premise is not None:
             return self._injectivity_premise
         if self.domain() in OwnedFiniteGroups() and self.codomain() in OwnedFiniteGroups():
             if self.domain().cardinality() > self.codomain().cardinality():
                 return False
-        # An infinite group cannot inject into a finite group. This follows
-        # from the represented endpoint cardinalities, before selecting any
-        # homomorphism algorithm or enumerating the infinite source.
         if self.domain() in OwnedInfiniteGroups() and self.codomain() in OwnedFiniteGroups():
             return False
         if self._gap_homomorphism is not None or self._generator_images is not None:
@@ -4644,22 +4705,29 @@ class GroupMorphism:
         return Sets().Mor(self.domain(), self.codomain())(self.__call__).is_injective()
 
     def is_surjective(self):
+        r"""
+        The projection of a selected normal quotient is onto by its
+        construction: ``quotient_by_relators`` builds the quotient as
+        generated by the images of the domain's generators, so its codomain
+        is the image and no generator search is needed to see that.  The
+        witness is the same construction datum the quotient descent reads;
+        an arbitrary map that happens to look onto does not carry it.
+
+        A finite group cannot surject onto an infinite group. This is a
+        categorical cardinality obstruction independent of the selected
+        realization or the availability of a GAP homomorphism.
+
+        The established GAP homomorphism owner can decide surjectivity
+        from finite determining data. Do not replace it with a set-map
+        search or an unselected presentation of an infinite source.
+        """
         if self._subgroup_premise and self.domain() is self.codomain():
             return True
-        # The projection of a selected normal quotient is onto by its
-        # construction: ``quotient_by_relators`` builds the quotient as
-        # generated by the images of the domain's generators, so its codomain
-        # is the image and no generator search is needed to see that.  The
-        # witness is the same construction datum the quotient descent reads;
-        # an arbitrary map that happens to look onto does not carry it.
         if self._selected_normal_quotient is not None and self._selected_normal_quotient[1] is self.codomain():
             return True
         if self.domain() in OwnedFiniteGroups() and self.codomain() in OwnedFiniteGroups():
             if self.domain().cardinality() < self.codomain().cardinality():
                 return False
-        # A finite group cannot surject onto an infinite group. This is a
-        # categorical cardinality obstruction independent of the selected
-        # realization or the availability of a GAP homomorphism.
         if self.domain() in OwnedFiniteGroups() and self.codomain() in OwnedInfiniteGroups():
             return False
         if self._gap_homomorphism is not None or self._generator_images is not None:
@@ -4670,9 +4738,6 @@ class GroupMorphism:
             or (hasattr(source, "supergroup") and source in GeneratedSubgroups(source.supergroup()))
             or source in OwnedFiniteGroups()
         ):
-            # The established GAP homomorphism owner can decide surjectivity
-            # from finite determining data. Do not replace it with a set-map
-            # search or an unselected presentation of an infinite source.
             return bool(self._gap_morphism_crossing().IsSurjective())
         return Sets().Mor(self.domain(), self.codomain())(self.__call__).is_surjective()
 
@@ -4683,6 +4748,10 @@ class GroupMorphism:
         forward map to ``f^-1(x) f^-1(y)`` gives ``xy``. The selected group
         realization supplies lifts; for an elementwise map the set owner
         supplies its finite inverse algorithm and its named frontier.
+
+        Both bijectivity decisions can be made by the selected GAP
+        realization of this elementwise arrow. Reuse its preimage
+        computation instead of requiring a second set-map inverse.
         """
         assert self.is_injective() is True and self.is_surjective() is True, (
             f"the inverse of {self} is defined as a group morphism when it is bijective, "
@@ -4701,9 +4770,6 @@ class GroupMorphism:
             or (hasattr(self.domain(), "supergroup") and self.domain() in GeneratedSubgroups(self.domain().supergroup()))
             or self.domain() in OwnedFiniteGroups()
         ):
-            # Both bijectivity decisions can be made by the selected GAP
-            # realization of this elementwise arrow. Reuse its preimage
-            # computation instead of requiring a second set-map inverse.
             self._gap_morphism_crossing()
             rule = self.lift
         else:
@@ -5157,14 +5223,16 @@ class GroupMor(_GroupMorRealizationMixin, CategoricalMor):
         return self({generator: self.codomain().one() for generator in domain.group_generators()})
 
     def _element_constructor_(self, images, *, check=False, **_options):
+        r"""
+        Generator-image data need to kill all defining relations
+        before they describe any morphism G -> H. Unlike a
+        pointwise callable, an invalid generator assignment is
+        not even a map on the presented quotient. Enforce this
+        regardless of the optional check flag.
+        """
         match images:
             case dict():
                 morphism = self._from_group_generator_images(images)
-                # Generator-image data need to kill all defining relations
-                # before they describe any morphism G -> H. Unlike a
-                # pointwise callable, an invalid generator assignment is
-                # not even a map on the presented quotient. Enforce this
-                # regardless of the optional check flag.
                 morphism.validate_homomorphism(check=True)
             case GapElement():
                 raise TypeError("a GAP whole group map is private engine output; give generator images")
@@ -5184,9 +5252,11 @@ class GroupMor(_GroupMorRealizationMixin, CategoricalMor):
         return morphism
 
     def _from_engine_generator_images(self, generator_models, image_models):
-        # This ingress is also used by product/coproduct constructions,
-        # bypassing _from_gap_generator_images. A truncated image family
-        # must never be passed to GroupHomomorphismByImagesNC.
+        r"""
+        This ingress is also used by product/coproduct constructions,
+        bypassing _from_gap_generator_images. A truncated image family
+        must never be passed to GroupHomomorphismByImagesNC.
+        """
         if len(generator_models) != len(image_models):
             raise ValueError(
                 f"the engine morphism from {self.domain()} has {len(generator_models)} "
@@ -5509,16 +5579,18 @@ class GroupIsoCategoryConstruction(IsoCategoryConstruction):
     r"""Group isomorphisms, using the maintained automorphism group on the diagonal."""
 
     def Of(self, domain, codomain=None):
+        r"""
+        The generic core already presents automorphisms by actual
+        forward/inverse pairs. Selecting the finite GAP computation is
+        justified only for its finite-group route; an arbitrary infinite
+        group (including additive groups written multiplicatively) need
+        not have a GAP model at all.
+        """
         if codomain is None:
             codomain = domain
         if domain is not codomain:
             return super().Of(domain, codomain)
 
-        # The generic core already presents automorphisms by actual
-        # forward/inverse pairs. Selecting the finite GAP computation is
-        # justified only for its finite-group route; an arbitrary infinite
-        # group (including additive groups written multiplicatively) need
-        # not have a GAP model at all.
         if domain in GroupsWithChosenFreeBasis() or domain not in OwnedFiniteGroups():
             cached = self._cached_between(domain, domain)
             if cached is not None:
@@ -5533,9 +5605,6 @@ class GroupIsoCategoryConstruction(IsoCategoryConstruction):
         return self._remember_between(domain, domain, result)
 
 
-# --------------------------------------------------------------------------
-# The owned categories.
-# --------------------------------------------------------------------------
 
 
 class OwnedGroups(CategoryPacketMethods, OwnedCategory):
@@ -5697,14 +5766,16 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
         return [Monoids()]
 
     class SubcategoryMethods:
-        r"""Constructions this category owns, reachable from any subcategory."""
+        r"""Constructions this category owns, reachable from any subcategory.
+
+        Functors out of ``Grp``, each spelled as a method of this, their
+        domain category, and named by the construction it performs.
+        """
 
         def FinitelyPresentedAsGroup(self) -> Category:
             r"""Return this category with the axiom that some finite presentation exists."""
             return self._with_axiom("FinitelyPresentedAsGroup")
 
-        # Functors out of ``Grp``, each spelled as a method of this, their
-        # domain category, and named by the construction it performs.
 
         def _categorical_product_construction(self, factors):
             r"""Return the selected finite product of represented groups.
@@ -5714,6 +5785,19 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             49.1-1, 49.6). The empty product is the trivial group. A finite
             product is realized as a permutation group; a product involving
             infinite finitely presented factors keeps its group presentation.
+
+            GAP's DirectProduct serves families of finitely presented
+            groups, and finite groups with native GAP elements, transported
+            through their permutation isomorphisms; every other
+            family is realized on families of components.
+
+            Abelianity is inherited from the actual direct-product
+            factors even when the caller selected Grp rather than Ab.
+
+            GAP's FP direct product is an FP group for FP inputs (49.1-1).
+            Finite native factors use permutation isomorphisms; mixed
+            FP factors use FP isomorphisms. The comparison maps remain
+            in every projection and mediating homomorphism below.
             """
             from sage.groups.perm_gps.permgroup import PermutationGroup
 
@@ -5727,10 +5811,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             if any(factor not in self for factor in family):
                 raise TypeError(f"the product of {family} cannot be formed in {self}: some factor is not an object of {self}")
             labels = tuple(family.index_set())
-            # GAP's DirectProduct serves families of finitely presented
-            # groups, and finite groups with native GAP elements, transported
-            # through their permutation isomorphisms; every other
-            # family is realized on families of components.
             if labels and not (
                 all(factor in GroupsWithChosenFinitePresentation() for factor in family)
                 or all(
@@ -5745,13 +5825,7 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                 presentation_isomorphisms = ()
             else:
                 all_finite = all(factor in OwnedFiniteGroups() for factor in family)
-                # Abelianity is inherited from the actual direct-product
-                # factors even when the caller selected Grp rather than Ab.
                 all_abelian = all(family[label] in OwnedAbelianGroups() for label in labels)
-                # GAP's FP direct product is an FP group for FP inputs (49.1-1).
-                # Finite native factors use permutation isomorphisms; mixed
-                # FP factors use FP isomorphisms. The comparison maps remain
-                # in every projection and mediating homomorphism below.
                 presentation_isomorphisms = (
                     ()
                     if all_finite and all(_encodes_as_permutations(_engine_group(family[label])) for label in labels)
@@ -5815,8 +5889,10 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                 )
 
                 def mediating_map(element):
-                    # Cone legs, not a GAP presentation of the apex, determine
-                    # the universal group homomorphism pointwise.
+                    r"""
+                    Cone legs, not a GAP presentation of the apex, determine
+                    the universal group homomorphism pointwise.
+                    """
                     image = product_engine.One()
                     for position, label in enumerate(labels, start=1):
                         factor = family[label]
@@ -5883,6 +5959,14 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             ``FreeProduct`` and ``Embedding`` are the maintained operations
             (GAP Reference Manual 49.5-1, 49.6). The empty free product is
             the trivial group.
+
+            In Ab, the finite coproduct is the direct product, not
+            the free product in Grp. Reuse the product's maintained
+            GAP realization and its selected factor embeddings.
+
+            Two nontrivial factors yield an infinite free product.
+            For an undecided finite presentation, never infer either
+            finiteness or infiniteness merely from its generators.
             """
             from sage_extensions.categories.abstract_categories.products import (
                 SelectedColimitConstruction,
@@ -5894,9 +5978,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             if any(factor not in self for factor in family):
                 raise TypeError(f"the coproduct of {family} cannot be formed in {self}: some factor is not an object of {self}")
             if self.is_subcategory(OwnedAbelianGroups()):
-                # In Ab, the finite coproduct is the direct product, not
-                # the free product in Grp. Reuse the product's maintained
-                # GAP realization and its selected factor embeddings.
                 product_construction = self._categorical_product_construction(family)
                 coproduct = product_construction.object()
                 labels = tuple(family.index_set())
@@ -5908,11 +5989,13 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                 diagram = _discrete_diagram(family, self)
 
                 def injection(label):
+                    r"""
+                    The injection is the product universal arrow with
+                    identity in this coordinate and the trivial group
+                    morphism in all others. This uses the actual product
+                    construction, not a second GAP model of its apex.
+                    """
                     factor = family[label]
-                    # The injection is the product universal arrow with
-                    # identity in this coordinate and the trivial group
-                    # morphism in all others. This uses the actual product
-                    # construction, not a second GAP model of its apex.
                     cone = product_construction.diagram().Cones().cone(
                         factor,
                         lambda index: (
@@ -5974,9 +6057,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                     isomorphism.Image() for isomorphism in presentation_isomorphisms
                 )
                 coproduct_engine = libgap.FreeProduct(*presented_factors)
-                # Two nontrivial factors yield an infinite free product.
-                # For an undecided finite presentation, never infer either
-                # finiteness or infiniteness merely from its generators.
                 nontrivial_finite = sum(
                     factor.order() > 1 for factor in family if factor in OwnedFiniteGroups()
                 )
@@ -6082,6 +6162,12 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             universal cone are the subgroup construction's actual maps.
             Finiteness of the subgroup follows from finiteness of its source,
             not from an algorithm enumerating it.
+
+            E = (f, g)^-1(diag H) <= G.  The pair map is the selected
+            product's universal arrow and the diagonal is the image of
+            that product's two identity legs, so both are actual maps
+            of the product.  The preimage owner then supplies the
+            finite-index coset space and the Schreier family of E.
             """
             from sage_extensions.categories.abstract_categories.products import (
                 SelectedLimitConstruction,
@@ -6108,11 +6194,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                 return f"{left_morphism}(g) = {right_morphism}(g)"
 
             if target in OwnedFiniteGroups():
-                # E = (f, g)^-1(diag H) <= G.  The pair map is the selected
-                # product's universal arrow and the diagonal is the image of
-                # that product's two identity legs, so both are actual maps
-                # of the product.  The preimage owner then supplies the
-                # finite-index coset space and the Schreier family of E.
                 product = self.product_construction((target, target))
                 factors = product.diagram().domain()
                 first = factors(0)
@@ -6150,11 +6231,13 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             )
 
             def factorizer(cone):
+                r"""
+                The equalizer is supplied with its actual inclusion.
+                Factor through that monomorphism, rather than invoking
+                the predicate subgroup's fresh element constructor as a
+                second, unrelated description of the same subobject.
+                """
                 source_leg = cone.structure_morphism(shape.source())
-                # The equalizer is supplied with its actual inclusion.
-                # Factor through that monomorphism, rather than invoking
-                # the predicate subgroup's fresh element constructor as a
-                # second, unrelated description of the same subobject.
                 return cone.apex().Mor(equalizer).elementwise(
                     lambda element: inclusion.lift(source_leg(element))
                 )
@@ -6173,6 +6256,15 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             projection. Descent through the quotient supplies the universal
             cocone factor, without presenting an abstract quotient as a list
             of representatives.
+
+            The generating family defining this subgroup also
+            determines the normal closure of the parallel-map
+            differences. No separate group resolution is needed.
+
+            In an abelian group the normal closure of the difference
+            family is its ordinary generated subgroup. The existing
+            represented quotient retains the literal subgroup and
+            projection even without a finite presentation of target.
             """
             from sage_extensions.categories.abstract_categories.products import (
                 SelectedColimitConstruction,
@@ -6197,9 +6289,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             if source.has_selected_group_resolution() and source.has_selected_finite_group_generating_set():
                 generators = source.group_generators()
             elif hasattr(source, "supergroup") and source in GeneratedSubgroups(source.supergroup()):
-                # The generating family defining this subgroup also
-                # determines the normal closure of the parallel-map
-                # differences. No separate group resolution is needed.
                 generators = source.selected_subgroup_generators()
             elif source in OwnedFiniteGroups():
                 generators = source
@@ -6227,10 +6316,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                     relators, return_projection=True
                 )
             elif target in OwnedAbelianGroups():
-                # In an abelian group the normal closure of the difference
-                # family is its ordinary generated subgroup. The existing
-                # represented quotient retains the literal subgroup and
-                # projection even without a finite presentation of target.
                 subgroup = target.subgroup(relators)
                 coequalizer = _abelian_subgroup_quotient(subgroup)
                 projection = coequalizer.quotient_projection()
@@ -6548,10 +6633,11 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             lazy form of :meth:`select_group_resolution`: selecting computes
             nothing, and the function is called when ``group_generators()``
             or the selected resolution is first read.
+
+            A finite group answers has_selected_group_resolution() with its
+            canonical cover before any selection; the registry records an
+            actual selection.
             """
-            # A finite group answers has_selected_group_resolution() with its
-            # canonical cover before any selection; the registry records an
-            # actual selection.
             assert not self.has_selected_resolution(OwnedGroups()), (
                 f"{self} already has a selected generating resolution; a second generating family "
                 f"would make its group generators depend on the order of selection"
@@ -6670,16 +6756,18 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                     return self._abelianity_decision()
 
         def _abelianity_decision(self):
+            r"""
+            The Coxeter presentation itself decides commutativity:
+            W(M) is abelian exactly when every pair of distinct
+            simple reflections commutes, i.e. m_ij = 2 off the
+            diagonal.  Sage's CoxeterMatrixGroup.is_abelian() may
+            be unimplemented, so do not delegate this defining
+            property to that derived engine query.
+            """
             match self:
                 case _ if self in OwnedFiniteGroups():
                     return conjunction(left * right == right * left for left in self for right in self)
                 case _ if self in CoxeterGroups():
-                    # The Coxeter presentation itself decides commutativity:
-                    # W(M) is abelian exactly when every pair of distinct
-                    # simple reflections commutes, i.e. m_ij = 2 off the
-                    # diagonal.  Sage's CoxeterMatrixGroup.is_abelian() may
-                    # be unimplemented, so do not delegate this defining
-                    # property to that derived engine query.
                     matrix = self.coxeter_matrix()
                     indices = tuple(matrix.index_set())
                     return all(
@@ -6770,21 +6858,53 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
 
             The selected free-presentation augmentation has a different
             domain and cannot be substituted for this quotient arrow.
+
+            Finite presentations cannot use an explicitly infinite
+            relator set. Check before materializing the family: otherwise
+            a quotient request on NN never reaches either group backend.
+
+            The same selected relators must determine both the quotient
+            and its projection, including when the caller supplied a
+            one-shot iterable of relations.
+
+            The free source and the caller's chosen relators
+            define this quotient F/<<R>>, the same object as
+            FreeGroupQuotients()(F, R).
+
+            The selected presentation *is* the quotient of this free
+            source. Reuse its retained augmentation instead of
+            independently rebuilding a second arrow from GAP's
+            generator order, which need not be the selected basis order.
+
+            Coxeter matrix elements do not have GAP element models.
+            Read their canonical reduced reflection words and apply
+            the images of those reflections under the selected free
+            presentation augmentation of the constructed quotient.
+
+            The elementwise Coxeter evaluation does not go through
+            GAP's checked generator-image owner. Verify the defining
+            Coxeter presentation directly: these equations are
+            precisely what makes reduced-word evaluation independent
+            of the chosen word representative.
+
+            The matrix index set, not an arbitrary permutation of the
+            backend generators, defines the selected reflections. A
+            quotient arrow must agree with the presentation on each
+            actual indexed Coxeter generator before its construction
+            witness can be retained for subsequent descent.
+
+            Retain positions for a presented group's possibly
+            redundant generators; dictionary keys would collapse them.
+
+            Construction provenance supplies the quotient universal
+            property; an arbitrary surjective-looking group map is not
+            enough to assert it at the presentation descent owner.
             """
-            # Finite presentations cannot use an explicitly infinite
-            # relator set. Check before materializing the family: otherwise
-            # a quotient request on NN never reaches either group backend.
             if relators in Sets() and cardinal(relators.cardinality()).is_finite() is False:
                 raise ValueError("a finite group quotient presentation requires finite relators")
-            # The same selected relators must determine both the quotient
-            # and its projection, including when the caller supplied a
-            # one-shot iterable of relations.
             relators = tuple(relators)
             match self:
                 case _ if self in GroupsWithChosenFreeBasis():
-                    # The free source and the caller's chosen relators
-                    # define this quotient F/<<R>>, the same object as
-                    # FreeGroupQuotients()(F, R).
                     quotient = _free_group_quotient(self, relators)
                 case _ if self in GroupsWithChosenFinitePresentation():
                     quotient = _engine_quotient_by_relators(self, relators)
@@ -6796,18 +6916,10 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             if not return_projection:
                 return quotient
             if self in GroupsWithChosenFreeBasis():
-                # The selected presentation *is* the quotient of this free
-                # source. Reuse its retained augmentation instead of
-                # independently rebuilding a second arrow from GAP's
-                # generator order, which need not be the selected basis order.
                 projection = quotient.quotient_projection()
                 if projection.domain() is not self or projection.codomain() is not quotient:
                     raise ValueError("the selected free quotient projection has incorrect endpoints")
             elif isinstance(_engine_group(self), CoxeterMatrixGroup):
-                # Coxeter matrix elements do not have GAP element models.
-                # Read their canonical reduced reflection words and apply
-                # the images of those reflections under the selected free
-                # presentation augmentation of the constructed quotient.
                 indices = tuple(_engine_group(self).coxeter_matrix().index_set())
                 presented_free = quotient.presenting_free_group()
                 basis = tuple(presented_free.free_basis())
@@ -6817,11 +6929,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                     quotient.quotient_projection()(presented_free.free_generator(label))
                     for label in basis
                 ), strict=True))
-                # The elementwise Coxeter evaluation does not go through
-                # GAP's checked generator-image owner. Verify the defining
-                # Coxeter presentation directly: these equations are
-                # precisely what makes reduced-word evaluation independent
-                # of the chosen word representative.
                 matrix = _engine_group(self).coxeter_matrix()
                 if any(images[label] * images[label] != quotient.one() for label in indices):
                     raise ValueError("the quotient reflection images are not involutions")
@@ -6836,11 +6943,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                         images[label] for label in reversed(self._to_engine(self(element)).reduced_word())
                     ), quotient.one())
                 )
-                # The matrix index set, not an arbitrary permutation of the
-                # backend generators, defines the selected reflections. A
-                # quotient arrow must agree with the presentation on each
-                # actual indexed Coxeter generator before its construction
-                # witness can be retained for subsequent descent.
                 for position, label in enumerate(indices):
                     reflection = self._from_engine(_engine_group(self).gen(position))
                     if projection(reflection) != images[label]:
@@ -6850,14 +6952,9 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                 quotient_generators = tuple(quotient.group_generators())
                 if len(source_generators) != len(quotient_generators):
                     raise ValueError("the quotient engine does not preserve the source generator positions")
-                # Retain positions for a presented group's possibly
-                # redundant generators; dictionary keys would collapse them.
                 projection = self.Mor(quotient)(quotient_generators, check=True)
             if any(projection(relator) != quotient.one() for relator in relators):
                 raise ValueError("the selected quotient projection does not kill its defining relators")
-            # Construction provenance supplies the quotient universal
-            # property; an arbitrary surjective-looking group map is not
-            # enough to assert it at the presentation descent owner.
             projection._selected_normal_quotient = (self, quotient, relators)
             return quotient, projection
 
@@ -6888,19 +6985,21 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
 
             The image-size bound must be integral; truncating a rational
             bound would silently change the contract of the finite search.
+
+            This subgroup carries its own selected generating
+            family, even when no free resolution has been chosen
+            for the subgroup's represented realization.
+
+            The complete finite source is itself a generating
+            family. No chosen presentation or GAP map is needed
+            to produce exact image witnesses from its action.
             """
             if generators is None:
                 if self.has_selected_group_resolution() and self.has_selected_finite_group_generating_set():
                     generators = tuple(self.group_generators())
                 elif hasattr(self, "supergroup") and self in GeneratedSubgroups(self.supergroup()):
-                    # This subgroup carries its own selected generating
-                    # family, even when no free resolution has been chosen
-                    # for the subgroup's represented realization.
                     generators = tuple(self.selected_subgroup_generators())
                 elif self in OwnedFiniteGroups():
-                    # The complete finite source is itself a generating
-                    # family. No chosen presentation or GAP map is needed
-                    # to produce exact image witnesses from its action.
                     generators = tuple(self)
                 else:
                     assert False, (
@@ -7218,24 +7317,27 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
             do name one point for every element are the whole group -- ``g G
             g^-1 = G`` -- and the identity -- ``g.(1.H) = (g 1).H`` is the
             pair of ``g``.
+
+            g.(h.H) = (g h).H. The conjugated subgroup retains the pair
+            it was constructed from, and conjugating composes with it.
+
+            g G g^-1 = G: the whole group is one point for every element,
+            so every pair names this answer.
+
+            1.H = H, and composing the pair (H, 1) with g gives (H, g):
+            identifying it with H keeps g.(1.H) = (g 1).H one pair.
             """
             assert group_element in self, f"{group_element} is not an element of {self}"
             assert subgroup is self or subgroup in self.subgroups(), f"{subgroup} is not a subgroup of {self}"
             match subgroup:
                 case _ if subgroup in ConjugateSubgroups(self):
-                    # g.(h.H) = (g h).H. The conjugated subgroup retains the pair
-                    # it was constructed from, and conjugating composes with it.
                     source = subgroup.conjugated_subgroup()
                     conjugator = group_element * subgroup.conjugator()
                 case _:
                     source, conjugator = subgroup, group_element
             if source is self:
-                # g G g^-1 = G: the whole group is one point for every element,
-                # so every pair names this answer.
                 return self
             if conjugator == self.one():
-                # 1.H = H, and composing the pair (H, 1) with g gives (H, g):
-                # identifying it with H keeps g.(1.H) = (g 1).H one pair.
                 return source
             return self._conjugated_subgroup(source, conjugator)
 
@@ -7571,6 +7673,8 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                 an owned subset of ``G``, not a partial map with domain ``G``.
                 The representatives default to the group's entire conjugacy
                 class framing.
+
+                The domain carries its inclusion into G as selected set data.
                 """
                 if representatives is None:
                     representatives = self.conjugacy_classes_representatives()
@@ -7588,7 +7692,6 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                     for representative, value in zip(representatives, supplied, strict=True)
                     for element in _conjugacy_class_elements(self, representative)
                 }
-                # The domain carries its inclusion into G as selected set data.
                 domain = (
                     self if len(table) == int(self.order())
                     else self.condition_set(lambda element: element in table)
@@ -8247,13 +8350,14 @@ class SymmetricGroups(OwnedCategory):
 
             ``None`` when the points are not hashable; the ranking map is then
             the lookup.
+
+            Integer points are keyed by their engine integers, so a Python
+            or Sage integer is looked up by C comparison instead of an
+            owned-ring equality per probe.
             """
             ranking, point_at_position = self._natural_point_ranking_and_inverse()
             size = int(self.natural_points().cardinality().finite_value())
             table = tuple(point_at_position(position) for position in range(size))
-            # Integer points are keyed by their engine integers, so a Python
-            # or Sage integer is looked up by C comparison instead of an
-            # owned-ring equality per probe.
             try:
                 return table, {
                     _integer_engine_point(point): position
@@ -8263,7 +8367,12 @@ class SymmetricGroups(OwnedCategory):
                 return None
 
         def _permutation_point_action(self, backend_element, point):
-            r"""Apply the permutation to a selected point: two array lookups around the engine image."""
+            r"""Apply the permutation to a selected point: two array lookups around the engine image.
+
+            The inverse of the selected ranking map is the mathematical
+            unranking operation, even when the enumeration is not stored
+            as a Python tuple or has a nontrivial selected order.
+            """
             table = self._natural_point_table()
             if table is not None:
                 points, positions = table
@@ -8282,9 +8391,6 @@ class SymmetricGroups(OwnedCategory):
                 )
             ranking, point_at_position = self._natural_point_ranking_and_inverse()
             position = int(ranking(points(point))) + 1
-            # The inverse of the selected ranking map is the mathematical
-            # unranking operation, even when the enumeration is not stored
-            # as a Python tuple or has a nontrivial selected order.
             return point_at_position(int(backend_element(position)) - 1)
 
         def natural_points(self):
@@ -8320,6 +8426,10 @@ class SymmetricGroups(OwnedCategory):
             A different set needs a separately specified action morphism;
             applying the Sage ordinal permutation directly to its labels
             is not a group action on those labels.
+
+            The common PermutationGroups natural_g_set is the owner of
+            the canonical action. Its constructor dispatches here, where
+            the selected labelled point action is supplied by g(x).
             """
             assert points is self.natural_points(), (
                 "the full symmetric group's selected action is on its defining "
@@ -8327,9 +8437,6 @@ class SymmetricGroups(OwnedCategory):
             )
             from sage_extensions.categories.group.g_sets import FiniteGSets
 
-            # The common PermutationGroups natural_g_set is the owner of
-            # the canonical action. Its constructor dispatches here, where
-            # the selected labelled point action is supplied by g(x).
             return FiniteGSets(self)(points, lambda element, point: element(point))
 
 
@@ -9125,6 +9232,43 @@ class GroupsWithChosenFinitePresentation(OwnedCategory):
             universal property, regardless of which engine built ``G``.
             ``through`` additionally allows a selected quotient arrow
             ``H -> G``: then ``source_map`` starts at ``H``, not ``F``.
+
+            The defining normal generators of ker(H -> G) must be
+            annihilated by the proposed H -> K map. Checking the
+            presentation of G alone cannot substitute for this test.
+
+            The presenting free group F maps onto the quotient G,
+            whereas through has domain H. Never evaluate through on
+            a point of F. The quotient construction retains matching
+            generator positions for H, F, and G; lift the selected
+            free generators to the corresponding generators of H.
+
+            Use the selected basis-to-generator map, not GAP's
+            positional generator order, which can differ from the
+            selected labels of the owned free group.  An arrow out of a
+            free group is given on the points of its free basis, which
+            are the labels of that basis and not the generators they
+            index: the indexed-free-group Mor reads exactly that datum.
+
+            The presentation projection, rather than an identity test on
+            enumeration objects, determines the generator correspondence.
+            Different but isomorphic index presentations still define the
+            same universal factorization when their projection is chosen.
+
+            A presentation may have redundant generators. Distinct
+            free generators can project to the same group element;
+            the induced map must assign equal values to both, rather
+            than silently retaining the last dictionary entry.
+
+            The quotient's engine generator presentation may differ from
+            its chosen free-source presentation. Validate the induced
+            images against the former as well: a mere dictionary of
+            images does not by itself establish a group homomorphism.
+
+            The factorization equation is a statement about actual Mor
+            composition, not just the engine's chosen presentation.
+            It suffices to check it on the chosen free basis: the
+            presenting group is free on precisely those generators.
             """
             projection = self.quotient_projection()
             source = projection.domain()
@@ -9135,16 +9279,8 @@ class GroupsWithChosenFinitePresentation(OwnedCategory):
                 if witness is None or witness[0] is not through.domain() or witness[1] is not self:
                     raise ValueError("quotient descent requires the selected normal-quotient construction Mor")
                 target = source_map.codomain()
-                # The defining normal generators of ker(H -> G) must be
-                # annihilated by the proposed H -> K map. Checking the
-                # presentation of G alone cannot substitute for this test.
                 if any(source_map(relation) != target.one() for relation in witness[2]):
                     raise ValueError("the source map does not annihilate the selected normal quotient relators")
-                # The presenting free group F maps onto the quotient G,
-                # whereas through has domain H. Never evaluate through on
-                # a point of F. The quotient construction retains matching
-                # generator positions for H, F, and G; lift the selected
-                # free generators to the corresponding generators of H.
                 labels = tuple(source.free_basis())
                 lifted_generators = tuple(through.domain().group_generators())
                 if len(labels) != len(lifted_generators) or any(
@@ -9152,12 +9288,6 @@ class GroupsWithChosenFinitePresentation(OwnedCategory):
                     for label, generator in zip(labels, lifted_generators, strict=True)
                 ):
                     raise ValueError("the quotient presentation generators do not lift through the selected quotient Mor")
-                # Use the selected basis-to-generator map, not GAP's
-                # positional generator order, which can differ from the
-                # selected labels of the owned free group.  An arrow out of a
-                # free group is given on the points of its free basis, which
-                # are the labels of that basis and not the generators they
-                # index: the indexed-free-group Mor reads exactly that datum.
                 free_map = source.Mor(target)(
                     {
                         label: source_map(generator)
@@ -9174,20 +9304,12 @@ class GroupsWithChosenFinitePresentation(OwnedCategory):
             target = source_map.codomain()
             if any(source_map(relator) != target.one() for relator in self.defining_relations()):
                 raise ValueError("the map does not kill all defining relators")
-            # The presentation projection, rather than an identity test on
-            # enumeration objects, determines the generator correspondence.
-            # Different but isomorphic index presentations still define the
-            # same universal factorization when their projection is chosen.
             labels = source.free_basis()
             generator_images = {}
             for label in labels:
                 generator = source.free_generator(label)
                 image = projection(generator)
                 target_image = source_map(generator)
-                # A presentation may have redundant generators. Distinct
-                # free generators can project to the same group element;
-                # the induced map must assign equal values to both, rather
-                # than silently retaining the last dictionary entry.
                 if image in generator_images and generator_images[image] != target_image:
                     raise ValueError(
                         "the proposed descent assigns incompatible images to equal quotient generators"
@@ -9195,17 +9317,9 @@ class GroupsWithChosenFinitePresentation(OwnedCategory):
                 generator_images[image] = target_image
             if not all(generator in generator_images for generator in self.group_generators()):
                 raise ValueError("the chosen presentation projection does not cover the quotient generators")
-            # The quotient's engine generator presentation may differ from
-            # its chosen free-source presentation. Validate the induced
-            # images against the former as well: a mere dictionary of
-            # images does not by itself establish a group homomorphism.
             descended = self.Mor(target)(
                 generator_images, check=True
             )
-            # The factorization equation is a statement about actual Mor
-            # composition, not just the engine's chosen presentation.
-            # It suffices to check it on the chosen free basis: the
-            # presenting group is free on precisely those generators.
             if any(
                 descended(projection(source.free_generator(label)))
                 != source_map(source.free_generator(label))
@@ -9485,19 +9599,21 @@ class Subgroups(OwnedParameterizedCategory):
 
     class ParentMethods:
         def __init__(self, supergroup, integral_points_ring=None, stated_description=None, **rest) -> None:
+            r"""
+            The words this subgroup's construction states for a timing record,
+            declared and set at the one level every subgroup kind is built
+            through, and this level's own datum.  It is a function of nothing,
+            asked when the description is read (``description`` below) and
+            never at construction: the sentence names groups, and rendering a
+            group may compute (a whole group with a selected resolution counts
+            its order in ``_repr_``).  The rendering is a different datum with
+            a different owner: the realization's ``_description``
+            (``_GroupEngine``), which a construction writes with its
+            ``description`` keyword when it wants the object to print that
+            sentence.  Nothing here forwards one to the other.
+            """
             self._supergroup = supergroup
             self._integral_points_ring = integral_points_ring
-            # The words this subgroup's construction states for a timing record,
-            # declared and set at the one level every subgroup kind is built
-            # through, and this level's own datum.  It is a function of nothing,
-            # asked when the description is read (``description`` below) and
-            # never at construction: the sentence names groups, and rendering a
-            # group may compute (a whole group with a selected resolution counts
-            # its order in ``_repr_``).  The rendering is a different datum with
-            # a different owner: the realization's ``_description``
-            # (``_GroupEngine``), which a construction writes with its
-            # ``description`` keyword when it wants the object to print that
-            # sentence.  Nothing here forwards one to the other.
             self._stated_description = stated_description
             super().__init__(facade=supergroup, **rest)
 
@@ -9632,6 +9748,17 @@ class Subgroups(OwnedParameterizedCategory):
                 sage: parity = F.predicate_subgroup(lambda g: reduction(g) == C.one(), lambda: "parity kernel")
                 sage: parity.image_under(reduction, index_bound=2).cardinality() == 1
                 True
+
+            A subgroup retained as chi^-1(S) by complete character
+            data knows its discriminant image as a generated
+            subgroup of O(A_L): the meet of its preimage targets
+            with the rho-images of the sign kernels it intersects.
+            Computing it from a generating family of the subgroup is
+            what this case avoids; it is exact by the character
+            quotient's construction.
+
+            The image of this subgroup is the image of the restriction of
+            ``morphism`` to it, so it is finite when this subgroup is.
             """
             if morphism.domain() is not self.supergroup():
                 raise ValueError("a subgroup image requires a morphism of its containing group")
@@ -9644,13 +9771,6 @@ class Subgroups(OwnedParameterizedCategory):
                     and hasattr(self.supergroup(), "discriminant_representation")
                     and morphism is self.supergroup().discriminant_representation()
                 ):
-                    # A subgroup retained as chi^-1(S) by complete character
-                    # data knows its discriminant image as a generated
-                    # subgroup of O(A_L): the meet of its preimage targets
-                    # with the rho-images of the sign kernels it intersects.
-                    # Computing it from a generating family of the subgroup is
-                    # what this case avoids; it is exact by the character
-                    # quotient's construction.
                     return self.discriminant_image()
                 case _ if self.has_selected_group_resolution():
                     generators = self.group_generators()
@@ -9660,8 +9780,6 @@ class Subgroups(OwnedParameterizedCategory):
                     generators = self.finite_index_schreier_generators(index_bound=index_bound, generators=ambient_generators)
                 case _:
                     raise ValueError("the subgroup image needs a generating family or a finite-index Schreier construction")
-            # The image of this subgroup is the image of the restriction of
-            # ``morphism`` to it, so it is finite when this subgroup is.
             return _image_subgroup(
                 self,
                 morphism.codomain(),
@@ -9814,6 +9932,13 @@ class GeneratedSubgroups(OwnedParameterizedCategory):
             free cover's word evaluation is a member by that map's range law
             (:meth:`_retain_admitted_member`), and reading that admission is a
             certificate, not a search.
+
+            The empty family generates {1}; its membership question is
+            exactly equality with the ambient identity, including when
+            that equality is an owned proposition.
+
+            A selected generator or its inverse has a one-letter word
+            certificate, decided by the supplied set's membership operation.
             """
             ambient = self.supergroup()
             if candidate not in ambient:
@@ -9822,9 +9947,6 @@ class GeneratedSubgroups(OwnedParameterizedCategory):
                 return True
             generators = self.selected_subgroup_generators()
             if word is None and generators.is_empty() is True:
-                # The empty family generates {1}; its membership question is
-                # exactly equality with the ambient identity, including when
-                # that equality is an owned proposition.
                 return candidate == ambient.one()
             if word is not None:
                 free = self.selected_group_resolution().level(0)
@@ -9842,8 +9964,6 @@ class GeneratedSubgroups(OwnedParameterizedCategory):
                 return True
             if self in OwnedFiniteGroups():
                 return _engine_subgroup_admits(self, candidate)
-            # A selected generator or its inverse has a one-letter word
-            # certificate, decided by the supplied set's membership operation.
             if generators.is_parent_of(candidate) is True:
                 return True
             if generators.is_parent_of(~candidate) is True:
