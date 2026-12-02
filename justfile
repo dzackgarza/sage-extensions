@@ -7,22 +7,27 @@ ai_review_ci_local_delegation := "global-justfile"
 ai_review_ci_default_branch := "main"
 
 [doc("List available recipes")]
+[private]
 default:
     @just --list
 
 [doc("Development commits inspect staged source syntax only.")]
+[private]
 test-commit:
     @just -f ~/ai-review-ci/justfiles/sage.just -d . test-commit
 
 [doc("No full-tree scan on the publication path.")]
+[private]
 test-push:
     @just -f ~/ai-review-ci/justfiles/sage.just -d . test-push
 
 [doc("Run CI suites and the repository-owned tensor-ownership detector independently, retaining both in one nonblocking findings/burndown report.")]
+[private]
 test-ci:
     @python3 ~/ai-review-ci/scripts/ci-triage.py sage --caller-check sage-extensions-tensor-boundary tensor-boundary
 
 [doc("The scheduled whole-tree audit includes the tensor-ownership detector.")]
+[private]
 ambient:
     @python3 ~/ai-review-ci/scripts/ci-triage.py sage --tier ambient --caller-check sage-extensions-tensor-boundary tensor-boundary
 
@@ -35,6 +40,7 @@ _ci-tensor-tools:
     printf '%s\n' "$prefix/node_modules/.bin" >> "$GITHUB_PATH"
 
 [doc("Detect coordinate conventions written outside the tensor package (OWN-24).")]
+[private]
 tensor-boundary scope="all":
     #!/usr/bin/env bash
     set -uo pipefail
@@ -130,11 +136,13 @@ tensor-boundary scope="all":
 
 [doc("Run the test suite, or the named tests, under Sage's Python.")]
 [positional-arguments]
+[private]
 test *args:
     PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" \
         "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
 
 [doc("The README example, under the repository's own pytest configuration.")]
+[private]
 readme:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -159,6 +167,7 @@ readme:
     "$SAGE_PYTHON_BIN" -m pytest --doctest-glob=README.md README.md
 
 [doc("The suite runs in parallel, one Sage process per worker, and records which test ran each line; only lines a passing test ran count as covered.")]
+[private]
 coverage workers="6":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -176,6 +185,7 @@ coverage workers="6":
 
 [doc("Use it while writing tests against a gap the full run reported; it costs the named tests, not the suite.")]
 [positional-arguments]
+[private]
 coverage-add +tests:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -194,6 +204,7 @@ coverage-add +tests:
     echo "pytest exit status: $status"
 
 [doc("The stored data records which tests ran each source file, so after an edit only those tests, and the edited test files, run again.")]
+[private]
 coverage-update:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -211,6 +222,7 @@ coverage-update:
 
 [doc("The coverage recorded so far, for all of sage_extensions or for the source paths matching globs such as '*/schemes/*'")]
 [positional-arguments]
+[private]
 coverage-report *include:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -232,6 +244,7 @@ _coverage-pytest data log *args:
         "$@"
 
 [doc("Check that the proof surface stays inside the mathematical universe.")]
+[private]
 test-universe:
     #!/usr/bin/env bash
     set -uo pipefail
@@ -270,6 +283,7 @@ test-universe:
 
 [doc("The category graph the tree declares, read out of the source with `ast`, so it answers on a tree that does not import.")]
 [positional-arguments]
+[private]
 category-graph view="table" *args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -284,6 +298,7 @@ category-graph view="table" *args:
         -m sage_extensions.testing.category_graph --format "{{view}}" "${positional[@]}"
 
 [doc("The literal graph, drawn: .tmp/category-graph/declared-graph.dot and its SVG.")]
+[private]
 category-graph-svg:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -296,6 +311,7 @@ category-graph-svg:
     echo "wrote $directory/declared-graph.svg"
 
 [doc("`just category-graph constructions` reads the placement of a result from the source; this calls each category's example object first and adds the category the returned value's class names, where the source builds nothing to follow.")]
+[private]
 category-constructions *args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -306,18 +322,21 @@ category-constructions *args:
     just category-graph constructions --inferred .tmp/category-inference.json {{args}}
 
 [doc("Lint the test tree against the session standard (sage_extensions.testing.test_lint).")]
+[private]
 test-lint *paths:
     "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" \
         -m sage_extensions.testing.test_lint {{paths}}
 
 [doc("The #319 card rows: the 87 numerical polarizations of Dutour Sikirić--Hulek and card 0128's Table 4 rows, each compared with the public isotropic-orbit call.")]
 [positional-arguments]
+[private]
 enriques-card-rows *args:
     PYTHONPATH="src${PYTHONPATH:+:$PYTHONPATH}" \
         "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" \
         tests/enriques_polarization_rows_by_card.py "$@"
 
 [doc("Install or refresh the OpenMath OS worker tools.")]
+[private]
 setup-openmath-os:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -327,3 +346,7 @@ setup-openmath-os:
         git -C "$HOME/ai" pull --ff-only
     fi
     REPO="$HOME/ai" just -f "$HOME/ai/justfile" setup-openmath-os
+
+[doc("Run one Sage test file or an exact case in that file.")]
+test-file file case="":
+    @just -f ~/ai-review-ci/justfiles/sage.just -d . test-file {{quote(file)}} {{quote(case)}}
