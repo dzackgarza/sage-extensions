@@ -185,3 +185,26 @@ mechanism to repair.
    post-fix logs, request independent review of the complete contribution, and
    push only the reviewed commits to ordinary `main` history. No result for
    #636/#637 incidence or for the rest of #381 is claimed, and #594 is not started.
+
+## The complete generic relation exceeds the bound before representative validation
+
+At `4316404`, the ordinary full `Otilde` process returned the public incidence
+row in 2486.8 s: 527 line cusps, 189720 plane cusps, 569160 distinct edges, line
+degrees `{1080}` and plane degrees `{3}`. Its ordered endpoint digest is
+`0b9b01d754d33ff81d26926b7c2abeda1bba6c7a988947f163829f45f401c04f`.
+Those facts are retained, not discarded.
+
+They are not full acceptance. The later representative audit reached position
+100000 at 3522.9040 s, with 100000 distinct spans, and own-process VmHWM was already
+2661.7891 MiB. The outer 3600 s process bound then stopped it before the remaining
+89,720 representatives. The memory excess exists independently of a timeout, at
+more than 100 MiB above the 2.5 GiB threshold. `issue588-full-Otilde-red.log`
+preserves the actual calls, completed relation, digest, degree sequence and partial
+representative checkpoints.
+
+The retained relation is assembled with an eager inverse-position dictionary and
+materialized a second point tuple at the driver boundary. The certificate audit
+also holds dense endpoint-uniqueness and cusp-position tables. The repair must
+retain the relation, its exact ranking/membership when requested, and its complete
+uniqueness proof while removing redundant eager storage. The 3600 s process cap is
+not raised, and no `Otilde+` full row is attempted while that owner issue remains.
