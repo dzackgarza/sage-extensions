@@ -10,48 +10,9 @@ Finite generation reuses Sage's axiom for it, ``FinitelyGeneratedAsMagma``.
 Finite presentation is qualified as Sage qualifies that one: an axiom name
 is global, and ``FinitelyPresented`` is Sage's module axiom.
 
-Engine crossings.
-
-Protected contract (``OWN-05``).  A group realized by an engine supplies
-``_engine_group()``, ``_to_engine(element)`` and
-``_from_engine(engine_element)``; a group whose subgroups are generated in
-its engine also supplies ``_engine_subgroup_from_generators(generators)``,
-``_to_subgroup_engine(element, engine_subgroup)`` and
-``_from_subgroup_engine(engine_element)``. Membership uses
-``_engine_subgroup_contains(element, engine_subgroup)`` and returns a
-Boolean without requiring an engine for the full containing group. Implementers:
-:class:`_GroupEngine`, selected privately at ``OwnedGroups``; the
-group-automorphism, lattice orthogonal-group and torsion-form
-orthogonal-group Mor parents; and predicate subgroups of a finite group,
-realized as the engine subgroup on their elements.  Callers: the adapters in this section and the class-function,
-character and ``G``-set adapters of this package.  Inputs and outputs are
-owned elements on one side and the engine's elements on the other; a
-crossing and its inverse compose to the identity on owned elements.  The
-contract is invoked through :func:`_engine_group` and the functions below,
-which are its dispatchers; a group supplying no engine realization fails at
-the dispatcher, which is the computational frontier of every engine-backed
-operation.
-
-Every function in this section is an engine adapter (``OWN-06``): it is the
-one site inspecting the engine's representation type for the operation it
-names.
-
-Witnesses read off an engine for the placement of the group it realizes.
+The ``_*_witness`` functions read placement witnesses off an engine.
 Each is a positive witness: ``False`` means the engine supplied none, never
 that the property fails.
-
-The private group realization.
-
-Temporary containers do not define construction identity. Keep
-the actual relation words in the key: their object ids can be
-reused while the cached group is still alive, whereas the words
-themselves encode the normal subgroup being imposed.
-
-Constructor catalogue.
-
-Subgroup inclusions and the Mor packet.
-
-The owned categories.
 """
 
 from functools import reduce, wraps
@@ -168,7 +129,34 @@ if "FinitelyPresentedAsGroup" not in all_axioms:
 
 
 def _engine_group(group):
-    r"""Return the engine realizing ``group`` (the protected contract's dispatcher)."""
+    r"""Return the engine realizing ``group`` (the protected contract's dispatcher).
+
+    Protected contract (``OWN-05``).  A group realized by an engine supplies
+    ``_engine_group()``, ``_to_engine(element)`` and
+    ``_from_engine(engine_element)``; a group whose subgroups are generated in
+    its engine also supplies ``_engine_subgroup_from_generators(generators)``,
+    ``_to_subgroup_engine(element, engine_subgroup)`` and
+    ``_from_subgroup_engine(engine_element)``. Membership uses
+    ``_engine_subgroup_contains(element, engine_subgroup)`` and returns a
+    Boolean without requiring an engine for the full containing group. Implementers:
+    :class:`_GroupEngine`, selected privately at ``OwnedGroups``; the
+    group-automorphism, lattice orthogonal-group and torsion-form
+    orthogonal-group Mor parents; and predicate subgroups of a finite group,
+    realized as the engine subgroup on their elements.  Callers: the engine
+    adapters from this dispatcher to :class:`_GroupEngine` and the
+    class-function, character and ``G``-set adapters of this package.  Inputs
+    and outputs are
+    owned elements on one side and the engine's elements on the other; a
+    crossing and its inverse compose to the identity on owned elements.  The
+    contract is invoked through :func:`_engine_group` and the functions below,
+    which are its dispatchers; a group supplying no engine realization fails at
+    the dispatcher, which is the computational frontier of every engine-backed
+    operation.
+
+    Every function from this dispatcher to :class:`_GroupEngine` is an engine
+    adapter (``OWN-06``): it is the one site inspecting the engine's
+    representation type for the operation it names.
+    """
     return group._engine_group()
 
 
@@ -1921,6 +1909,11 @@ def _own_group(
     basis, and—when this is a computed presented model—the exact source group.
     Its comparison images are derived from that source group's selected
     group resolution rather than retained a second time.
+
+    Temporary containers do not define construction identity. Keep
+    the actual relation words in the key: their object ids can be
+    reused while the cached group is still alive, whereas the words
+    themselves encode the normal subgroup being imposed.
 
     ``constructing_category`` is recorded as the group's ambient category
     (``ARC-07``).  The groups built from data (symmetric, general linear,
