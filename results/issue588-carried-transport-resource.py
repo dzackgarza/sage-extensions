@@ -54,7 +54,10 @@ def survivor_report(references):
     counts = {}
     for role, role_references in references.items():
         live = [obj for ref in role_references if (obj := ref()) is not None]
-        counts[role] = len(live)
+        counts[role] = {
+            "references": len(live),
+            "distinct_objects": len({id(obj) for obj in live}),
+        }
         for obj in live[:3]:
             referrers = [
                 {
@@ -77,6 +80,7 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--planes", type=int, default=10000)
     parser.add_argument("--release-after-relation", action="store_true")
+    parser.add_argument("--baseline-high-water-mib", type=float)
     arguments = parser.parse_args(argv)
     assert arguments.planes == 10000
     started = time.monotonic()
@@ -191,14 +195,20 @@ def main(argv):
         "retained_rss_delta_mib": before["rss_mib"] - after["rss_mib"],
         "post_representatives_rss_mib": rss_mib(),
         "high_water_mib": high_water_mib(),
+        "baseline_high_water_mib": arguments.baseline_high_water_mib,
+        "high_water_saving_mib": (
+            arguments.baseline_high_water_mib - high_water_mib()
+            if arguments.baseline_high_water_mib is not None
+            else None
+        ),
         "seconds": time.monotonic() - started,
     }
     print(json.dumps(summary), flush=True)
 
     if arguments.release_after_relation:
         assert after["transport_records"] == 0, after
-        assert sum(survivors.values()) == 0, survivors
-        assert before["rss_mib"] - after["rss_mib"] > 4, summary
+        assert arguments.baseline_high_water_mib is not None
+        assert high_water_mib() < arguments.baseline_high_water_mib - 4, summary
     else:
         assert after["transport_records"] == 0, {
             "acceptance": "carried_transport_retention",

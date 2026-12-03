@@ -9,6 +9,7 @@ an all-representative and all-span audit and a 2.5 GiB process-HWM bound.
 """
 
 import argparse
+import gc
 import json
 import sys
 import time
@@ -52,6 +53,11 @@ def certify(label, cap):
     if outcome.counts != EXPECTED:
         print(json.dumps({"acceptance": "count_mismatch", "computed": outcome.counts, "expected": EXPECTED, "source": "research Actions 44170494099"}), flush=True)
         return RowStatus.COUNT_MISMATCH.exit_status
+
+    # Carried transports are temporary construction data of the checked relation.
+    # The remaining audit needs only the returned cusps, spans and incidences.
+    subgroup.finite_character_quotient().release_all_isotropic_transports()
+    gc.collect()
 
     spans = set()
     primitive = 0

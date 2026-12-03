@@ -332,3 +332,40 @@ comes from direct inspection of that exact diff, whose bytes are what the commit
 records. This is independent acceptance of the focused change only. Full-row
 certification remains outstanding under the unchanged 3600-second/2560-MiB
 contract.
+
+## Post-relation carried-transport release
+
+The complete ordinary row at `9a8429c` finished every mathematical check but
+remained memory-red at 2563.34375 MiB. At the post-relation boundary its
+quotient still held 529 transport datums. `11beb28` reproduces that exact state
+on the real 10000-plane row: all 529 `TransportedIsotropicObject` records and
+all 529 references of each role remain alive, with zero RSS reclamation
+(`issue588-carried-transport-red.log`). The retained registry owner is not a
+hypothesis.
+
+`release_all_isotropic_transports()` now releases the whole registry at the
+quotient. The full acceptance driver invokes it only after the complete
+relation and expected counts have passed, then runs `gc.collect()` before the
+unchanged representative audit. Cusp, span, incidence, representative and
+finite-image assertions remain in force.
+
+The corrected green experiment repeats the identical 10000-plane input and
+acceptance helpers. It records 529 records becoming zero, 30000 distinct edges
+over 10000 planes and 525 incident lines, all plane degrees three, 527 distinct
+finite keys, 10000 primitive planes and distinct spans, the same endpoint
+digest on a second contract pass, and `CONTRACT_VIOLATION` for the duplicated
+real edge. Those values match the red run. The bounded digest
+`8c0b52a4dce0c832264f111f8234cc1947d5920cff7ea9934908b790b2bc83ed` is
+unchanged, and the driver-report digest
+`286c10cecd68d401ea6b7ff65dacf37756ec177888ea924ced370b0e1138d864` is also
+unchanged.
+
+Memory at the identical representative endpoint falls from 1061.16015625 to
+1046.93359375 MiB, a saving of 14.2265625 MiB, exceeding the required 4 MiB.
+The 527 transport references still resolve to only 11 distinct isometries,
+while three subobjects and one source remain externally referenced; the probe
+records their referrer families rather than pretending they are per-cusp
+objects. Immediate post-clear RSS is unchanged, so this evidence is explicitly
+the completed 10000-representative path, not an instant allocator claim or a
+full-row extrapolation (`issue588-carried-transport-green.log`, launcher exit
+0). No subsequent full `Otilde` or `Otilde+` attempt has run at this repair.

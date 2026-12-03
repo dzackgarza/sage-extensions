@@ -3164,6 +3164,17 @@ end
         """
         return cardinal(len(self._transported_isotropic_objects))
 
+    def release_all_isotropic_transports(self) -> None:
+        r"""Drop every carried-object transport datum after its row has been checked.
+
+        The complete relation carries its own cusps and divided-class data. A
+        subsequent representative audit needs only those cusps and their spans,
+        not the earlier subobjects, sources and isometries in this registry.
+        Unregistered objects remain roots of themselves for any later transport
+        decision, so this bulk release changes retention, not their identities.
+        """
+        self._transported_isotropic_objects.clear()
+
     def release_isotropic_transports(self, subobjects) -> None:
         r"""Drop the retained transport data of ``subobjects``, which the caller has spent.
 
