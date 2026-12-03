@@ -1444,7 +1444,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             target_discriminant,
             line_cusps_by_key,
             coverings,
-            endpoint_pairs,
+            prior_line_cusp_ids,
             transport_checked,
         ):
             r"""The edges this plane decides, from the coverings the row has carried to it.
@@ -1511,10 +1511,10 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                             "read from class data that names more than one vertex; "
                             "tits_building_incidence decides it with a transporter"
                         )
-                    endpoints = (id(candidates[0]), id(plane_cusp))
-                    if endpoints in endpoint_pairs:
+                    line_cusp_id = id(candidates[0])
+                    if line_cusp_id in prior_line_cusp_ids:
                         continue
-                    endpoint_pairs.add(endpoints)
+                    prior_line_cusp_ids.add(line_cusp_id)
                     entries.append(
                         DividedClassCuspIncidence(self, candidates[0], plane_cusp, key)
                     )
@@ -1543,11 +1543,13 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             its records, its cusps and the planes held between two yields, rather
             than every lift it walked
             (:meth:`...OrthogonalCharacterQuotient.release_isotropic_lift_of_span`).
+            Multiple covering positions can carry one line onto a plane; a fresh
+            line-cusp set at that plane suppresses those duplicates without a
+            global endpoint table or a scan of the edges yielded earlier.
             """
             sources = _incidence_ambient_sources(self, quotient)
             orthogonal_group = self.supergroup()
             coverings = {}
-            endpoint_pairs = set()
             transport_checked = set()
             held = []
             for plane_cusp in plane_cusps:
@@ -1576,7 +1578,7 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                         decided_target,
                         line_cusps_by_key,
                         coverings,
-                        endpoint_pairs,
+                        set(),
                         transport_checked,
                     )
                     quotient.release_isotropic_lift_of_span(decided_span)

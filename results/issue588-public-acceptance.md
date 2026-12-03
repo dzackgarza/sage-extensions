@@ -273,3 +273,46 @@ diagnostic.
 Both small kernel rows keep four edges and digest `47249bbc...` at 547 MiB. The
 duplicated real incidence is still rejected at 522 MiB. The complete full row,
 not these small specimens, decides whether the target holds.
+
+## Exact-coordinate subobjects and the per-plane duplicate filter
+
+The last complete ordinary-kernel run at clean `e07f504` retained every required
+mathematical output but was still red on memory: 527 line cusps, 189720 primitive
+planes with distinct spans, 569160 distinct edges, degrees `(1080,3)`, 2729.7368
+seconds and own-process VmHWM 2760.0234 MiB. The strict bound is 2560 MiB. No
+complete `Otilde+` row has run. The focused repair below does not change that
+acceptance state.
+
+The uncommitted integral-only cache key first failed the unchanged 3000-plane
+census before its first plane with `AssertionError: (3)/(2)`
+(`issue588-census-rational-red.log`). A focused public-constructor regression
+then recorded one passing integral case and the same rational failure
+(`issue588-subobject-cache-focused-red.log`). Its red proof is `6fa9676`.
+
+Both subobject constructors now use one key: the ambient module and the exact
+coordinate tuples of the spanning basis in that module's framing. There is no
+denominator assertion, integer conversion, truncated coordinate, address-only
+key, or second rational fallback representation. The weak values retain their
+previous lifetime, and the key no longer holds the basis elements.
+
+The duplicate experiment is retained only as a per-plane line-cusp set. It
+suppresses repeated lines from several covering positions at one plane. The
+undefined global-rescan branch is gone; there is no scan of previously yielded
+incidences and no global endpoint-pair set. Valid cusp rows still decide every
+line-plane pair through the same finite-image key.
+
+| focused check | result |
+| --- | --- |
+| unchanged exact-coordinate regression | 2 passed in 0.81 s; integral and rational identity/release, rational Gram entry `9/2` (`issue588-subobject-cache-focused-green.log`) |
+| established integral JSON probe | `live_identity: true`, `released_after_drop: true` (`issue588-integral-coordinate-cache-green.log`) |
+| unchanged 3000-plane census | 3000 primitive planes and distinct spans, 9000 distinct edges, plane degrees `{3}`, 527 distinct finite line keys, zero retained lifts; 97.2694 s, 983 MiB peak VmHWM, exit 0 (`issue588-census-exact-coordinate-green.log`) |
+| both small kernel rows | four distinct edges, degree two at each plane, unchanged endpoint digest, 548 MiB peak, exit 0 (`issue588-small-kernel-filter-green.log`) |
+| distinct registered finite images | two plane cusps have two pairwise-distinct registered finite images, before release (`issue588-finite-image-control-green.log`) |
+
+The census's measured 100-to-3000 band grows from 946.55078125 to 978.625 MiB,
+an increase of 32.07421875 MiB over 2900 planes; its elapsed band averages
+0.01495 seconds a plane. This is the whole retained census's measured growth,
+not an isolated saving assigned to the filter and not a full-row extrapolation.
+The green slice establishes relation fidelity and bounded memory behavior after
+the representation repair. Full 189720-plane/569160-edge certification remains
+the later delivery check, with the original 3600-second and 2560-MiB limits.

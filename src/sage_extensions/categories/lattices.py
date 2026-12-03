@@ -427,22 +427,24 @@ def _overlattice_inclusions(form):
     )
 
 
-@weak_cached_function(
-    cache=0,
-    key=lambda module, basis, root_system_type_name=None: (
-        id(module),
-        basis,
-        root_system_type_name,
+def _subobject_basis_key(module, basis, root_system_type_name=None):
+    coordinates = tuple(
+        tuple(element.to_vector())
+        for element in basis
     )
-)
+    return module, coordinates, root_system_type_name
+
+
+@weak_cached_function(cache=0, key=_subobject_basis_key)
 def _lattice_subobject_spanning(module, basis, root_system_type_name=None):
     r"""Return the canonical lattice subobject on a finite span basis.
 
     The subobject is the lattice on the free module framed by the span basis,
     with the restricted Gram \(b(v_i,v_j)\), built in one construction that
     retains its inclusion into ``module``.  A ``root_system_type_name`` places
-    it in ``RootLattices`` with that name of the type of the root system as its
-    datum.
+    it in ``RootLattices`` with that name of the root system as its
+    datum. Its cache key retains ``module`` and exact coordinates in its
+    framing, not the basis elements; the returned parent remains weakly held.
     """
     match root_system_type_name:
         case None:
@@ -453,7 +455,7 @@ def _lattice_subobject_spanning(module, basis, root_system_type_name=None):
             )
 
 
-@weak_cached_function(cache=0)
+@weak_cached_function(cache=0, key=_subobject_basis_key)
 def _primitive_isotropic_subobject(lattice, *basis):
     r"""The primitive totally isotropic sublattice of ``lattice`` spanned by ``basis``.
 
@@ -461,10 +463,10 @@ def _primitive_isotropic_subobject(lattice, *basis):
     a record that holds its value weakly: the subobject retains the ambient
     lattice, its own category machinery and its inclusion, and a cusp row names
     one span per plane, so a record that kept every subobject it had built would
-    cost a constructed parent a plane for the process.  The arguments are the
-    method's own, so the key is the one its cache used; a span is a finite
-    family of elements of ``lattice``, which the key retains and which in turn
-    retain ``lattice``, so a live entry cannot name a reused address.
+    cost a constructed parent a plane for the process.  The key is the ambient
+    lattice and exact coordinates of ``basis`` in its framing, not the basis
+    elements themselves. The ambient lattice remains alive, so a live entry
+    cannot name a reused address.
     """
     from sage_extensions.categories.isotropic_parabolics import (
         PrimitiveIsotropicSubobjects,
