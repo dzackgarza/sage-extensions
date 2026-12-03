@@ -350,8 +350,13 @@ def _proper_plane_data(lattice):
 
     return {
         "base": base_planes[0],
+        "base_vectors": base_vectors,
         "family": stabilizer_lifts,
         "ambient": direct_lifts,
+        "ambient_odd": tuple(
+            not lattice.O_plus().preimage_morphism()(action).is_one()
+            for action in direct_lifts
+        ),
         "roots": direct_lifts[:10],
         "seeds": seed_lifts,
         "roots_matrices": reflection_matrices,
@@ -373,8 +378,8 @@ def _direct_plane_section_cardinality(lattice):
     return len(data["finite_transports"]) * len(data["seed_matrices"])
 
 
-def _raw_direct_plane_transport_at(lattice, position):
-    r"""Return one unnormalized direct-section lift by its right-coset position."""
+def _direct_plane_data_at(lattice, position):
+    r"""Return the integral action, finite image, word and spinor flip at one direct-section position."""
     from sage.all import ZZ as SageZZ
     from sage.all import matrix
 
@@ -390,23 +395,40 @@ def _raw_direct_plane_transport_at(lattice, position):
         word = data["roots_matrices"][letter] * word
         image = root_images[letter] * image
     seed_image = data["seeds"][seed_index].discriminant_morphism()
-    splitting = _standard_isometry(lattice, (word * seed_matrices[seed_index]).rows())
     spelling = tuple(letter + 1 for letter in letters)
-    seed_letters = () if seed_index == 0 else (10 + seed_index,)
-    return splitting, image * seed_image, spelling + seed_letters
+    spelling += () if seed_index == 0 else (10 + seed_index,)
+    odd = False
+    for letter in spelling:
+        odd ^= data["ambient_odd"][letter - 1]
+    flip = data["spinor_reverse"] if odd else None
+    return word * seed_matrices[seed_index], image * seed_image, spelling, flip
+
+
+def _raw_direct_plane_transport_at(lattice, position):
+    r"""Return one unnormalized direct-section lift by its right-coset position."""
+    rows, image, spelling, _flip = _direct_plane_data_at(lattice, position)
+    return _standard_isometry(lattice, rows.rows()), image, spelling
 
 
 def _direct_plane_transport_at(lattice, position):
     r"""Return the real-spinor-positive lift at one direct-section position."""
-    data = _proper_plane_data(lattice)
-    splitting, image, letters = _raw_direct_plane_transport_at(lattice, position)
-    flip = None
-    if not lattice.O_plus().preimage_morphism()(splitting).is_one():
-        flip = data["spinor_reverse"]
+    rows, image, spelling, flip = _direct_plane_data_at(lattice, position)
+    splitting = _standard_isometry(lattice, rows.rows())
+    if flip is not None:
         splitting = splitting * flip
     assert lattice.O_plus().preimage_morphism()(splitting).is_one()
     assert splitting.discriminant_morphism() == image
-    return splitting, image, letters, flip
+    return splitting, image, spelling, flip
+
+
+def _direct_plane_subobject_at(lattice, position):
+    r"""Return the primitive plane and certified direct-section data at one position."""
+    rows, image, spelling, flip = _direct_plane_data_at(lattice, position)
+    data = _proper_plane_data(lattice)
+    basis = tuple(
+        _standard_vector(lattice, rows * vector) for vector in data["base_vectors"][0]
+    )
+    return lattice.primitive_isotropic_subobject(*basis), image, spelling, flip
 
 
 def _direct_plane_split(lattice, *, resume_after=0):

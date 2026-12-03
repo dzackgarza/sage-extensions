@@ -1,0 +1,61 @@
+# tree: 0af63dbfa3d1319772ab769ef5c6216369b1a6b6
+# status:  M src/sage_extensions/categories/group/predicate_subgroups.py  M src/sage_extensions/categories/orthogonal_quotients.py  M src/sage_extensions/coble.py ?? results/issue588-direct-coordinate-contract.py ?? results/issue588-repair-plan.md
+# program: results/issue588-public-slice.py --group Otilde+ --planes 3000
+# inner process bound: 1800 s; baseline: issue 1179 s plane row; measured 1000-plane slices before dispatch
+{"event": "start", "group": "Otilde+", "planes": 3000, "rss_mib": 285.1875}
+{"event": "line-row", "count": 527, "distinct_finite_keys": 527, "seconds": 94.57072049000999, "rss_mib": 729.5234375}
+{"event": "checkpoint", "position": 1, "primitive": 1, "edges": 3, "retained_lifts": 0, "seconds": 127.75787225103704, "rss_mib": 916.2734375}
+{"event": "checkpoint", "position": 2, "primitive": 2, "edges": 6, "retained_lifts": 0, "seconds": 128.55124085000716, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 3, "primitive": 3, "edges": 9, "retained_lifts": 0, "seconds": 128.5619591680006, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 4, "primitive": 4, "edges": 12, "retained_lifts": 0, "seconds": 128.57187946903287, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 5, "primitive": 5, "edges": 15, "retained_lifts": 0, "seconds": 128.58185643603792, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 6, "primitive": 6, "edges": 18, "retained_lifts": 0, "seconds": 128.59289873199305, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 7, "primitive": 7, "edges": 21, "retained_lifts": 0, "seconds": 128.60275556100532, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 8, "primitive": 8, "edges": 24, "retained_lifts": 0, "seconds": 128.6128524169908, "rss_mib": 916.29296875}
+{"event": "checkpoint", "position": 9, "primitive": 9, "edges": 27, "retained_lifts": 0, "seconds": 128.6169102099957, "rss_mib": 916.296875}
+{"event": "checkpoint", "position": 10, "primitive": 10, "edges": 30, "retained_lifts": 0, "seconds": 128.62630777503364, "rss_mib": 916.296875}
+{"event": "checkpoint", "position": 100, "primitive": 100, "edges": 300, "retained_lifts": 0, "seconds": 129.50459391699405, "rss_mib": 916.3125}
+{"event": "checkpoint", "position": 200, "primitive": 200, "edges": 600, "retained_lifts": 0, "seconds": 130.50282959401375, "rss_mib": 916.55859375}
+{"event": "checkpoint", "position": 300, "primitive": 300, "edges": 900, "retained_lifts": 0, "seconds": 131.50559905002592, "rss_mib": 916.90625}
+{"event": "checkpoint", "position": 400, "primitive": 400, "edges": 1200, "retained_lifts": 0, "seconds": 132.51403424801538, "rss_mib": 917.59765625}
+{"event": "checkpoint", "position": 500, "primitive": 500, "edges": 1500, "retained_lifts": 0, "seconds": 133.513905195985, "rss_mib": 918.5078125}
+{"event": "checkpoint", "position": 600, "primitive": 600, "edges": 1800, "retained_lifts": 0, "seconds": 134.54733227798715, "rss_mib": 919.375}
+{"event": "checkpoint", "position": 700, "primitive": 700, "edges": 2100, "retained_lifts": 0, "seconds": 135.59063183004037, "rss_mib": 920.2421875}
+{"event": "checkpoint", "position": 800, "primitive": 800, "edges": 2400, "retained_lifts": 0, "seconds": 136.66696160304127, "rss_mib": 921.1484375}
+{"event": "checkpoint", "position": 900, "primitive": 900, "edges": 2700, "retained_lifts": 0, "seconds": 137.7089743349934, "rss_mib": 922.1796875}
+{"event": "checkpoint", "position": 1000, "primitive": 1000, "edges": 3000, "retained_lifts": 0, "seconds": 138.75217595003778, "rss_mib": 923.0625}
+{"event": "checkpoint", "position": 1100, "primitive": 1100, "edges": 3300, "retained_lifts": 0, "seconds": 139.78791862900835, "rss_mib": 924.01171875}
+{"event": "checkpoint", "position": 1200, "primitive": 1200, "edges": 3600, "retained_lifts": 0, "seconds": 140.79383403103566, "rss_mib": 925.02734375}
+{"event": "checkpoint", "position": 1300, "primitive": 1300, "edges": 3900, "retained_lifts": 0, "seconds": 141.79596042301273, "rss_mib": 926.21875}
+{"event": "checkpoint", "position": 1400, "primitive": 1400, "edges": 4200, "retained_lifts": 0, "seconds": 142.81483850599034, "rss_mib": 927.296875}
+{"event": "checkpoint", "position": 1500, "primitive": 1500, "edges": 4500, "retained_lifts": 0, "seconds": 143.8016838239855, "rss_mib": 928.36328125}
+{"event": "checkpoint", "position": 1600, "primitive": 1600, "edges": 4800, "retained_lifts": 0, "seconds": 144.79931321699405, "rss_mib": 929.484375}
+{"event": "checkpoint", "position": 1700, "primitive": 1700, "edges": 5100, "retained_lifts": 0, "seconds": 145.82292599102948, "rss_mib": 931.86328125}
+{"event": "checkpoint", "position": 1800, "primitive": 1800, "edges": 5400, "retained_lifts": 0, "seconds": 146.89549213199643, "rss_mib": 932.78125}
+{"event": "checkpoint", "position": 1900, "primitive": 1900, "edges": 5700, "retained_lifts": 0, "seconds": 147.9299408980296, "rss_mib": 933.87109375}
+{"event": "checkpoint", "position": 2000, "primitive": 2000, "edges": 6000, "retained_lifts": 0, "seconds": 148.98536521499045, "rss_mib": 934.98046875}
+{"event": "checkpoint", "position": 2100, "primitive": 2100, "edges": 6300, "retained_lifts": 0, "seconds": 150.0176283310284, "rss_mib": 936.0}
+{"event": "checkpoint", "position": 2200, "primitive": 2200, "edges": 6600, "retained_lifts": 0, "seconds": 151.04018742102198, "rss_mib": 937.10546875}
+{"event": "checkpoint", "position": 2300, "primitive": 2300, "edges": 6900, "retained_lifts": 0, "seconds": 152.05535083299037, "rss_mib": 938.30859375}
+{"event": "checkpoint", "position": 2400, "primitive": 2400, "edges": 7200, "retained_lifts": 0, "seconds": 153.0640473680105, "rss_mib": 939.37890625}
+{"event": "checkpoint", "position": 2500, "primitive": 2500, "edges": 7500, "retained_lifts": 0, "seconds": 154.07694958901266, "rss_mib": 940.47265625}
+{"event": "checkpoint", "position": 2600, "primitive": 2600, "edges": 7800, "retained_lifts": 0, "seconds": 155.08912315103225, "rss_mib": 941.625}
+{"event": "checkpoint", "position": 2700, "primitive": 2700, "edges": 8100, "retained_lifts": 0, "seconds": 156.14584623998962, "rss_mib": 942.65234375}
+{"event": "checkpoint", "position": 2800, "primitive": 2800, "edges": 8400, "retained_lifts": 0, "seconds": 157.20268412702717, "rss_mib": 943.828125}
+{"event": "checkpoint", "position": 2900, "primitive": 2900, "edges": 8700, "retained_lifts": 0, "seconds": 158.23391655203886, "rss_mib": 944.94921875}
+{"event": "checkpoint", "position": 3000, "primitive": 3000, "edges": 9000, "retained_lifts": 0, "seconds": 159.2535738380393, "rss_mib": 946.05078125}
+{"event": "result", "group": "Otilde+", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 458, "plane_degree_values": [3], "line_degree_min": 8, "line_degree_max": 1080, "retained_lifts": 0, "seconds": 159.2555266940035, "rss_mib": 946.05078125, "high_water_mib": 946.05078125}
+[peakrss] slice-public-Otilde-plus-3000-final: child waited=0 shell_code=0 samples=82
+[peakrss] peak tree RSS      : 950 MiB
+[peakrss] low-water MemAvail : 10056 MiB
+[peakrss] peak single VmHWM  : 950 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      947 MiB peak
+[peakrss]   run.sh                        7 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   t=   162.1s procs=  2 rss=   950 MiB hwm=   950 MiB avail= 10458 MiB
+[peakrss]   t=   160.1s procs=  2 rss=   948 MiB hwm=   948 MiB avail= 10458 MiB
+[peakrss]   t=   158.1s procs=  2 rss=   946 MiB hwm=   946 MiB avail= 10465 MiB
+[peakrss]   t=   156.1s procs=  2 rss=   944 MiB hwm=   944 MiB avail= 10453 MiB
+[peakrss]   t=   154.1s procs=  2 rss=   942 MiB hwm=   942 MiB avail= 10462 MiB
+# launcher exit: 0

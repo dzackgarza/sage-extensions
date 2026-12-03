@@ -1364,6 +1364,8 @@ class PredicateSubgroups(OwnedParameterizedCategory):
         ):
             r"""Fill the ambient flag orbits' coverings from what this plane has registered.
 
+            A complete covering needs no further plane or normalized lift at all;
+            returning here prevents every later plane from spelling its lift again.
             One covering per ambient flag orbit is what the row carries from plane
             to plane, and it is computed at a plane the row has reached -- the first
             plane whose registered lift carries the ambient flag onto it, or whose
@@ -1376,6 +1378,8 @@ class PredicateSubgroups(OwnedParameterizedCategory):
             first plane the walk reaches, every position is filled, and every later
             plane finds nothing to do here.
             """
+            if len(coverings) == len(sources):
+                return
             from sage_extensions.categories.orthogonal_quotients import (
                 _isotropic_line_class_points,
                 _plane_parabolic_incidence_flags,

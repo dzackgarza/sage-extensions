@@ -1,0 +1,48 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0
+time gates OFF (--no-time-gates): star import 0.25 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+rootdir: /repos/sage-extensions
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, xdist-3.8.0, reportlog-1.0.0, platformdirs-4.13.5, hypothesis-6.170.15, anyio-4.15.1, timeout-2.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1 item
+
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage E     [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at setup of test_the_positive_coble_public_plane_resume_preserves_position _
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL01 from sage_extensions.coble import ...: take every name from the session
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL02 imports the private name _direct_plane_transport_at
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL02 imports the private name _proper_plane_data
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL02 imports the private name _raw_direct_plane_transport_at
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:19: TL01 from sage_extensions.categories.isotropic_orbits import ...: take every name from the session
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:19: TL02 imports the private name _span_key
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:31: TL02 private attribute ._real_spinor_norm
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:34: TL02 private attribute ._real_spinor_norm
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:59: TL02 private attribute ._real_spinor_norm
+======================= test lint: 9 findings in 1 files =======================
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL01 from sage_extensions.coble import ...: take every name from the session
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL02 imports the private name _direct_plane_transport_at
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL02 imports the private name _proper_plane_data
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:14: TL02 imports the private name _raw_direct_plane_transport_at
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:19: TL01 from sage_extensions.categories.isotropic_orbits import ...: take every name from the session
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:19: TL02 imports the private name _span_key
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:31: TL02 private attribute ._real_spinor_norm
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:34: TL02 private attribute ._real_spinor_norm
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage:59: TL02 private attribute ._real_spinor_norm
+============================== slowest durations ===============================
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+ERROR tests/lattices/test_the_coble_positive_plane_resume_is_public.sage::test_the_positive_coble_public_plane_resume_preserves_position
+=============================== 1 error in 0.48s ===============================
+[peakrss] issue588-positive-resume-lint-baseline: child waited=1 shell_code=1 samples=2
+[peakrss] peak tree RSS      : 339 MiB
+[peakrss] low-water MemAvail : 10502 MiB
+[peakrss] peak single VmHWM  : 339 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      335 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=     2.0s procs=  2 rss=   339 MiB hwm=   339 MiB avail= 10502 MiB
+[peakrss]   t=     0.0s procs=  1 rss=     1 MiB hwm=     1 MiB avail= 10764 MiB

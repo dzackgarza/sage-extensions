@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0
+time gates OFF (--no-time-gates): star import 0.32 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+rootdir: /repos/sage-extensions
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, xdist-3.8.0, reportlog-1.0.0, platformdirs-4.13.5, hypothesis-6.170.15, anyio-4.15.1, timeout-2.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1 item
+
+tests/lattices/test_the_coble_positive_plane_resume_is_public.sage .     [100%]
+
+============================== slowest durations ===============================
+9.90s call     tests/lattices/test_the_coble_positive_plane_resume_is_public.sage::test_the_positive_coble_public_plane_resume_preserves_position
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================== 1 passed in 10.55s ==============================
+[peakrss] issue588-positive-resume-behavior: child waited=0 shell_code=0 samples=7
+[peakrss] peak tree RSS      : 503 MiB
+[peakrss] low-water MemAvail : 10294 MiB
+[peakrss] peak single VmHWM  : 503 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      500 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=    12.0s procs=  2 rss=   503 MiB hwm=   503 MiB avail= 10294 MiB
+[peakrss]   t=    10.0s procs=  2 rss=   500 MiB hwm=   500 MiB avail= 10337 MiB
+[peakrss]   t=     8.0s procs=  2 rss=   498 MiB hwm=   498 MiB avail= 10334 MiB
+[peakrss]   t=     6.0s procs=  2 rss=   497 MiB hwm=   497 MiB avail= 10334 MiB
+[peakrss]   t=     4.0s procs=  2 rss=   485 MiB hwm=   485 MiB avail= 10335 MiB
+# launcher exit: 0

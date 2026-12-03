@@ -50,3 +50,138 @@ plane is excluded; these public slices include the seed and therefore have 30,
 
 The 1000-plane positive slice checks all 3000 candidates in 454.0993 s at 1594
 MiB, so no smaller pilot substitutes for full acceptance.
+
+## Focused repair and green resource certificate
+
+The direct section now has one owner for its integral action, finite image, word,
+and spinor flip. It applies that action directly to the base-plane coordinates;
+the returned object is still a primitive isotropic sublattice constructed by the
+public owner, with rank two, primitivity and total isotropy checked. The real
+spinor sheet is the parity of the retained generator characters, not a fresh
+normalization at every vertex. The existing normalized lift still supplies
+on-demand integral transport, and its register accepts its explicit word rather
+than an eagerly materialized product.
+
+After the covering dictionary is complete, its per-plane filler returns before
+constructing a plane or reading its registered normalized lift. Previously every
+plane re-spelled that lift: the loop profile counted 22 such calls and 7.431 s for
+20 planes. After the repair only the actual reference/witness work remains; the
+same 20 planes return 60 edges as before.
+
+The direct comparison below uses a verbatim copy of the original normalization
+algorithm as its oracle, not the new data helper, so a shared metadata change
+cannot masquerade as compatibility. It checks both spinor sheets.
+
+| Check | Before | After |
+| --- | ---: | ---: |
+| 3000 primitive planes / distinct spans | 3000 | 3000 |
+| distinct line-plane candidates | 9000 | 9000 |
+| candidate comparison failures | 0 | 0 |
+| distinct plane degrees | {3} | {3} |
+| line-degree range | 8--1080 | 8--1080 |
+| retained split lifts | 0 | 0 |
+| elapsed | 1087.1997 s | 159.2555 s |
+| own-process VmHWM | 2838.1484 MiB | 946.0508 MiB |
+| peak tree RSS | 2842 MiB | 950 MiB |
+| launcher exit | 1 | 0 |
+
+Related retained checks:
+
+- Original normalization oracle versus direct coordinate construction: 16 of 16
+  exact agreements, 451 MiB, exit 0
+  (`issue588-direct-coordinate-green.log`, `issue588-direct-coordinate-contract.py`).
+- Unchanged public resume test: 1 passed in 10.55 s, 503 MiB, exit 0
+  (`issue588-positive-resume-behavior.log`). This is a behavior run with the
+  session-lint plugin loaded and its documented `--no-test-lint` switch.
+- Existing private-import session lint: 9 findings in that same unchanged file,
+  not introduced by this repair (`issue588-positive-resume-lint-baseline.log`).
+- Final slice: `issue588-public-Otilde-plus-3000-green.log`.
+- Complete 3000-plane plan: the retained red proof `0af63db`, this file, and the
+  unchanged probe in `issue588-public-slice.py`.
+
+The late 3000-plane bands are essentially flat, which supplies a measured reason
+for the 3600 s full-process bound. It is not used as full acceptance. The full
+189720/569160 rows still have to run normally and return their own counts and
+relations.
+# Repair and acceptance plan for the direct positive plane materialization
+
+Starting red proof: `0af63dbfa3d1319772ab769ef5c6216369b1a6b6`, with the
+3000-plane counterexample in `issue588-public-Otilde-plus-3000-red.log`.
+The original full 189720/569160 acceptance remains open.
+
+## Root cause
+
+The direct cusp constructor materializes a normalized integral isometry for
+every plane before computing the cusp span. Those isometries and the associated
+category objects remain strongly represented even after
+`release_isotropic_lift_of_span` removes the split registry entry; the counter at
+every checkpoint is therefore zero while RSS grows. The measured per-16-position
+costs are:
+
+| operation | cumulative seconds |
+| --- | ---: |
+| `_raw_direct_plane_transport_at` | 1.5867492 |
+| `_direct_plane_transport_at` | 2.2857010 |
+| transport after normalization | 0.0726615 |
+| cusp construction | 0.0140336 |
+| representative reconstruction | 0.0350182 |
+| process after the 16 positions | 454.3008 MiB |
+
+That probe retains 110 lattice-isometry morphisms and 117 integer matrices after
+collection, beside a large owned-ring/category object graph. It establishes the
+materialization cost without the failed `cProfile` run, whose overhead prevented
+collection of a line row.
+
+The normalized lift stabilizer fixes the base plane, so the raw and normalized
+direct transports have the same span. Their finite images also agree. The cusp
+already stores its lift as a word and constructs the normalized isometry only
+when an integral transport is requested. Constructing the normalized isometry on
+the initial span-forming path is consequently redundant and is the retention
+mechanism to repair.
+
+## Focused repair
+
+1. Give `coble.py` one owner for direct transport rows, finite image, signed word,
+   and spinor sheet. The real spinor character is a homomorphism, so the raw
+   sheet is the parity of the retained direct generator characters instead of a
+   fresh real-spinor computation per newly constructed plane. Check the existing
+   direct normalized operation against those exact data at representative
+   positions, including both sheets.
+2. Use those same integral rows to apply the section action directly to the base
+   plane's standard coordinates. The public `PrimitiveIsotropicSubobjects`
+   constructor still checks rank, primitivity, and total isotropy. No span-only
+   substitute is returned.
+3. In `_coble_direct_plane_cusps.element_at`, construct that genuine plane and
+   register its identical finite image and signed word, with its full 28-generator
+   stabilizer, without first constructing the redundant normalized isometry.
+   `_spelled_lift` still constructs the normalized integral transport on demand
+   through the existing normalized operation; registry release and readers'
+   semantics do not change.
+4. Preserve direct right-coset ordering, resume positions, exact class index,
+   genuine primitive spans, finite-image-separated vertices, and retained edge
+   objects. Do not change counts, grouping, public relations, or the other kernel
+   row to obtain this repair.
+
+## Acceptance
+
+1. Focused direct-section check: the coordinate construction agrees with the
+   normalized transport's span, finite image, word and spinor flip on both
+   sheets; normalized on-demand lifts preserve the actual Gram tensor and their
+   registered discriminant images.
+2. Unchanged red probe rerun at 3000 planes: all 9000 line-plane candidates,
+   primitive representatives, distinct spans, endpoint keys and plane degrees
+   pass; own-process VmHWM and tree RSS are below 2560 MiB; the run returns before
+   the existing 1800 s slice bound. Record actual time, peak and exit status.
+3. Existing positive public-prefix/resume and 200-distinct-plane regressions run
+   unchanged. The complete #585 27/297/2997 route-comparison evidence remains
+   valid and is restated only as sliced relation evidence.
+4. Only after (2), run each original full kernel row separately: 527 line cusps,
+   189720 primitive plane cusps with 189720 distinct spans and checked
+   representatives, 569160 unique incidence edges, exact `(1080,3)` degree
+   sequence, complete endpoint digest, below 2560 MiB peak tree RSS. The public
+   calls retain the existing 3400 s cap and the complete process retains the
+   existing 3600 s bound. A timeout is never acceptance.
+5. Commit the owner repair separately after the red proof, retain all red and
+   post-fix logs, request independent review of the complete contribution, and
+   push only the reviewed commits to ordinary `main` history. No result for
+   #636/#637 incidence or for the rest of #381 is claimed, and #594 is not started.

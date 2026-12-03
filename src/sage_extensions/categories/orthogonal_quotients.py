@@ -2945,7 +2945,9 @@ end
         far.
 
         ``spelling`` records the lift as the word that spells it instead of as
-        the product: a row's lift is a word in the ambient generators whose
+        the product. A direct section supplies ``lift=None`` only in this case;
+        its product is materialized on demand at the same direct position.
+        A row's lift is a word in the ambient generators whose
         product has integer entries that grow with the plane it reaches, so a
         registry of one product a plane costs 9.2 KiB an entry where the row
         starts and ~18 KB a plane in its tail bands, while the word is hundreds
@@ -2956,6 +2958,7 @@ end
         """
         from sage_extensions.categories.isotropic_orbits import _span_key
 
+        assert spelling is not None or lift is not None
         self.__dict__.setdefault("_isotropic_lift_registry", {})[_span_key(plane)] = (
             lift if spelling is None else spelling,
             tuple(parabolic_generators),
@@ -4545,7 +4548,7 @@ def _coble_direct_plane_cusps(subgroup, *, resume_after=0):
     from sage_extensions.coble import (
         _direct_plane_section_cardinality,
         _direct_plane_split,
-        _direct_plane_transport_at,
+        _direct_plane_subobject_at,
     )
     from sage_extensions.categories.isotropic_orbits import _arithmetic_cusp
     from sage_extensions.categories.sets.finite_ordered_sets import (
@@ -4554,18 +4557,19 @@ def _coble_direct_plane_cusps(subgroup, *, resume_after=0):
     from sage_extensions.categories.sets.set_categories import finite_ordinal_set
 
     lattice = subgroup.supergroup().domain()
-    base, family, _transports = _direct_plane_split(lattice)
+    _base, family, _transports = _direct_plane_split(lattice)
     quotient = subgroup.finite_character_quotient()
     total = _direct_plane_section_cardinality(lattice)
     remaining = max(total - resume_after, 0)
 
     def element_at(position):
         absolute = resume_after + int(position)
-        splitting, image, letters, flip = _direct_plane_transport_at(lattice, absolute)
-        transported = splitting.transport_isotropic_object(base)
+        transported, image, letters, flip = _direct_plane_subobject_at(
+            lattice, absolute
+        )
         quotient.register_isotropic_lift(
             transported,
-            splitting,
+            None,
             family,
             image,
             spelling=_LiftSpelling(letters, flip, absolute),

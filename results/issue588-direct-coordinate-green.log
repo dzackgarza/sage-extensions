@@ -1,0 +1,15 @@
+{"comparison_universe": 16, "agreements": 16}
+[peakrss] issue588-original-normalization-contract-fixed: child waited=0 shell_code=0 samples=7
+[peakrss] peak tree RSS      : 451 MiB
+[peakrss] low-water MemAvail : 10825 MiB
+[peakrss] peak single VmHWM  : 451 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      447 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        1 MiB peak
+[peakrss]   t=    12.0s procs=  2 rss=   451 MiB hwm=   451 MiB avail= 10825 MiB
+[peakrss]   t=    10.0s procs=  2 rss=   449 MiB hwm=   450 MiB avail= 10825 MiB
+[peakrss]   t=     8.0s procs=  2 rss=   448 MiB hwm=   448 MiB avail= 10833 MiB
+[peakrss]   t=     6.0s procs=  2 rss=   446 MiB hwm=   446 MiB avail= 10831 MiB
+[peakrss]   t=     4.0s procs=  2 rss=   438 MiB hwm=   438 MiB avail= 10836 MiB
+# launcher exit: 0
