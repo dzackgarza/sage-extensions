@@ -1,0 +1,72 @@
+# tree: e07f5040b8a5a5f15b7f6314036a72a8e092c05d
+# selector: tests/lattices/test_exact_subobject_coordinate_keys.sage
+# bound: 60 s; pinned image, repository-owned pytest collector and test lint
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+__ test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector ___
+
+    def test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector() -> None:
+        r"""A span of ``(3/2)e`` has Gram entry ``9/2``, canonical reuse, and weak storage."""
+        lattice = Lattices(QQ)([[2]])
+        coordinate = QQ(3) / QQ(2)
+        first = lattice.scalar_multiple(coordinate, lattice.module_generator(0))
+        rebuilt = lattice.scalar_multiple(coordinate, lattice.module_generator(0))
+        first_reference = weakref.ref(first)
+        rebuilt_reference = weakref.ref(rebuilt)
+
+>       span = lattice.subobject_on((first,))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/lattices/test_exact_subobject_coordinate_keys.sage:41:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/sage_extensions/categories/lattices.py:4615: in subobject_on
+    return _lattice_subobject_spanning(self, basis)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sage/misc/cachefunc.pyx:1020: in sage.misc.cachefunc.CachedFunction.__call__
+    ???
+sage/misc/cachefunc.pyx:807: in sage.misc.cachefunc.CachedFunction.get_key_args_kwds
+    ???
+sage/misc/cachefunc.pyx:840: in sage.misc.cachefunc.CachedFunction.fix_args_kwds
+    ???
+src/sage_extensions/categories/lattices.py:438: in _integral_basis_key
+    coordinates = tuple(
+                  ^^^^^
+src/sage_extensions/categories/lattices.py:439: in <genexpr>
+    tuple(_integral_coordinate(value) for value in element.to_vector())
+    ^^^^^
+src/sage_extensions/categories/lattices.py:439: in <genexpr>
+    tuple(_integral_coordinate(value) for value in element.to_vector())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = (3)/(2)
+
+    def _integral_coordinate(value):
+        if hasattr(value, "numerator"):
+>           assert value.denominator() == 1, value
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: (3)/(2)
+
+src/sage_extensions/categories/lattices.py:432: AssertionError
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+0.16s call     tests/lattices/test_exact_subobject_coordinate_keys.sage::test_integral_coordinates_share_and_release_a_primitive_isotropic_plane
+0.01s call     tests/lattices/test_exact_subobject_coordinate_keys.sage::test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector
+0.00s setup    tests/lattices/test_exact_subobject_coordinate_keys.sage::test_integral_coordinates_share_and_release_a_primitive_isotropic_plane
+0.00s setup    tests/lattices/test_exact_subobject_coordinate_keys.sage::test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector
+0.00s teardown tests/lattices/test_exact_subobject_coordinate_keys.sage::test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector
+0.00s teardown tests/lattices/test_exact_subobject_coordinate_keys.sage::test_integral_coordinates_share_and_release_a_primitive_isotropic_plane
+=========================== short test summary info ============================
+FAILED tests/lattices/test_exact_subobject_coordinate_keys.sage::test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector
+1 failed, 1 passed in 1.16s
+[peakrss] subobject-cache-focused-red: child waited=1 shell_code=1 samples=2
+[peakrss] peak tree RSS      : 329 MiB
+[peakrss] low-water MemAvail : 10403 MiB
+[peakrss] peak single VmHWM  : 329 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      326 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=     2.0s procs=  2 rss=   329 MiB hwm=   329 MiB avail= 10403 MiB
+[peakrss]   t=     0.0s procs=  1 rss=     1 MiB hwm=     2 MiB avail= 10640 MiB
+# launcher exit: 1

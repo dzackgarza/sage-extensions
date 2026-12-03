@@ -1,0 +1,102 @@
+# tree: e07f5040b8a5a5f15b7f6314036a72a8e092c05d
+# program: census-public-walk.py, 16 direct positions
+# bound: 580 s, matching the public slice
+{"event": "start", "group": "Otilde", "planes": 3000, "rss_mib": 282.5}
+{"event": "line-row", "count": 527, "distinct_finite_keys": 527, "seconds": 10.844359168957453, "rss_mib": 447.87890625}
+Traceback (most recent call last):
+  File "/probe/census-public-walk.py", line 78, in <module>
+    for position, (cusp, entries) in enumerate(walk, start=1):
+                                     ~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/categories/group/predicate_subgroups.py", line 1547, in _divided_class_edges_per_plane
+    sources = _incidence_ambient_sources(self, quotient)
+  File "/repo/src/sage_extensions/categories/group/predicate_subgroups.py", line 110, in _incidence_ambient_sources
+    for ambient_flag in orthogonal_group.isotropic_orbit_representatives(2, flag=True):
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/categories/lattice_morphisms.py", line 5615, in isotropic_orbit_representatives
+    return _isotropic_orbit_representatives(self, rank, flag=flag)
+  File "/repo/src/sage_extensions/timing.py", line 509, in timed
+    return function(*arguments, **keywords)
+  File "/repo/src/sage_extensions/categories/isotropic_orbits.py", line 2091, in _isotropic_orbit_representatives
+    classes = primitive_marking_classes(category, shape, lattice)
+  File "/work/src/sage_indefinite_port/indefinite/marked_lattices.py", line 3864, in primitive_marking_classes
+    classes = tuple(category(_flag_marking_from_basis(lattice, basis, dimensions)) for basis in INDUCTION.isotropic_flag_bases(lattice, dimensions))
+                                                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 506, in isotropic_flag_bases
+    for basis in self._reduced_isotropic_flag_bases(reduction.reduced, dimensions)
+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 513, in _reduced_isotropic_flag_bases
+    representatives = tuple((point,) for point in self.isotropic_vector_classes(lattice))
+                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 161, in isotropic_vector_classes
+    self._line_classes[id(lattice)] = (lattice, self._computed_isotropic_vector_classes(lattice))
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/isotropic_induction.py", line 206, in _computed_isotropic_vector_classes
+    return tuple(vector_class.representative for vector_class in self.recursion.primitive_vector_classes(lattice, 0))
+                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/recursive.py", line 5001, in primitive_vector_classes
+    match next(((witnesses, isometry) for kept, witnesses in bucket if (isometry := self.pointed_isometry(kept, candidate)) is not None), None):
+          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/recursive.py", line 5001, in <genexpr>
+    match next(((witnesses, isometry) for kept, witnesses in bucket if (isometry := self.pointed_isometry(kept, candidate)) is not None), None):
+                                                                                    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/recursive.py", line 4256, in pointed_isometry
+    return self._isotropic_pointed_isometry(source, target)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/work/src/sage_indefinite_port/indefinite/recursive.py", line 4440, in _isotropic_pointed_isometry
+    torsor = source_reduction.rational_lifts(target_reduction, reduced)
+  File "/repo/src/sage_extensions/categories/lattices.py", line 13109, in rational_lifts
+    return IsotropicReductionLiftTorsors(self.base_ring())(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, target, isometry
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/sage/.venv/lib/python3.14/site-packages/sage/categories/category.py", line 592, in __call__
+    return self._call_(x, *args, **opts)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/categories/isotropic_lifts.py", line 106, in _call_
+    target_witt, target_section, target_split = _rational_splitting(target, plane)
+                                                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/repo/src/sage_extensions/categories/isotropic_lifts.py", line 47, in _rational_splitting
+    witt = reduction.rational_witt_decomposition()
+  File "sage/misc/cachefunc.pyx", line 2328, in sage.misc.cachefunc.CachedMethodCallerNoArgs.__call__
+    self.cache = f(self._instance)
+  File "/repo/src/sage_extensions/categories/lattices.py", line 13085, in rational_witt_decomposition
+    hyperbolic_plane = rational.subobject_on(
+        (rational_isotropic, rational_partner)
+    )
+  File "/repo/src/sage_extensions/categories/lattices.py", line 4615, in subobject_on
+    return _lattice_subobject_spanning(self, basis)
+  File "sage/misc/cachefunc.pyx", line 1020, in sage.misc.cachefunc.CachedFunction.__call__
+    k = self.get_key_args_kwds(args, kwds)
+  File "sage/misc/cachefunc.pyx", line 807, in sage.misc.cachefunc.CachedFunction.get_key_args_kwds
+    return self.fix_args_kwds(args, kwds)
+  File "sage/misc/cachefunc.pyx", line 840, in sage.misc.cachefunc.CachedFunction.fix_args_kwds
+    return self.key(*k[0], **dict(k[1]))
+  File "/repo/src/sage_extensions/categories/lattices.py", line 438, in _integral_basis_key
+    coordinates = tuple(
+                  ^^^^^
+  File "/repo/src/sage_extensions/categories/lattices.py", line 439, in <genexpr>
+    tuple(_integral_coordinate(value) for value in element.to_vector())
+    ^^^^^
+  File "/repo/src/sage_extensions/categories/lattices.py", line 439, in <genexpr>
+    tuple(_integral_coordinate(value) for value in element.to_vector())
+          ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/repo/src/sage_extensions/categories/lattices.py", line 432, in _integral_coordinate
+    assert value.denominator() == 1, value
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (3)/(2)
+[peakrss] census-public-walk: child waited=1 shell_code=1 samples=11
+[peakrss] peak tree RSS      : 511 MiB
+[peakrss] low-water MemAvail : 10066 MiB
+[peakrss] peak single VmHWM  : 511 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      508 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=    20.0s procs=  2 rss=   511 MiB hwm=   511 MiB avail= 10097 MiB
+[peakrss]   t=    18.0s procs=  2 rss=   470 MiB hwm=   470 MiB avail= 10066 MiB
+[peakrss]   t=    16.0s procs=  2 rss=   462 MiB hwm=   462 MiB avail= 10070 MiB
+[peakrss]   t=    14.0s procs=  2 rss=   453 MiB hwm=   453 MiB avail= 10068 MiB
+[peakrss]   t=    12.0s procs=  2 rss=   451 MiB hwm=   451 MiB avail= 10095 MiB
+# launcher exit: 1
