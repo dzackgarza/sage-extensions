@@ -237,3 +237,26 @@ An optional plane-class-index run also exposed the pre-existing
 `PreimageSubgroups.parent_class.domain` absence in the driver rather than a new
 regression. That optional output is not used by this issue's full acceptance.
 No time or memory bound was raised after the full red run.
+
+## Complete representatives, but the audit still exceeds the bound
+
+At `164c1b0`, the generic full row has all required mathematical outputs:
+the public incidence calls return in 1741.0 s with the same 527/189720/569160
+counts, `(1080,3)` degrees and `0b9b01d7...` digest. The subsequent all-representative
+validation completes all 189720 primitive rank-two planes and 189720 distinct spans.
+That total takes 2710.8139 s, safely inside the existing 3600 s process bound.
+
+Its memory is nevertheless too large:
+
+| measure | red `4329af0` | near-miss `164c1b0` |
+| --- | ---: | ---: |
+| public incidence calls | 2486.8 s | 1741.0 s |
+| representatives completed | 100000 | 189720 |
+| own-process VmHWM | 2661.7891 MiB | 2638.9688 MiB |
+| peak tree RSS (before red kill) | killed | 2584 MiB |
+| launcher | killed | exit 2 at memory assertion |
+
+`issue588-full-Otilde-indexing-red.log` retains the complete primitive/relation audit
+at this near-miss. The remaining work is storage in the audit itself, not cardinalities,
+primitive support, or relation fidelity. The cusp-ID lookup maps and integer-set
+coverage/degree tables are the next owner measured at the same public path.
