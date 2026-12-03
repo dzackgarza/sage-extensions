@@ -316,3 +316,19 @@ not an isolated saving assigned to the filter and not a full-row extrapolation.
 The green slice establishes relation fidelity and bounded memory behavior after
 the representation repair. Full 189720-plane/569160-edge certification remains
 the later delivery check, with the original 3600-second and 2560-MiB limits.
+
+## Independent focused acceptance
+
+The independent reviewer of `6b1a3e8a47273f3e7742aa9d2c4c99b666063803`
+returned PASS for the exact-coordinate and per-plane-filter claims after reading
+the final source diff and focused tests/logs. The adjudication checked the same
+source lines, the 2-test red/green JUnit reports, and the completed census. See
+`issue588-focused-independent-review.md`. An earlier reviewer exhausted its call
+budget without a report and supplied no acceptance.
+
+The reviewer correctly qualifies that the runtime logs name the red-proof parent
+plus the uncommitted repair, not the final commit label; final-code acceptance
+comes from direct inspection of that exact diff, whose bytes are what the commit
+records. This is independent acceptance of the focused change only. Full-row
+certification remains outstanding under the unchanged 3600-second/2560-MiB
+contract.
