@@ -260,3 +260,16 @@ Its memory is nevertheless too large:
 at this near-miss. The remaining work is storage in the audit itself, not cardinalities,
 primitive support, or relation fidelity. The cusp-ID lookup maps and integer-set
 coverage/degree tables are the next owner measured at the same public path.
+
+## Typed cusp lookup and coverage tables
+
+The driver now searches sorted 64-bit cusp identifiers rather than maintaining an
+inverse-ID dictionary. Off-row candidates still use the cusps' exact equality and
+witness fallback. Plane and line coverage flags are Boolean arrays, and their
+degree counters are unsigned integer arrays. A repeated packed endpoint still
+returns `CONTRACT_VIOLATION`, and missing vertices use the same first-position
+diagnostic.
+
+Both small kernel rows keep four edges and digest `47249bbc...` at 547 MiB. The
+duplicated real incidence is still rejected at 522 MiB. The complete full row,
+not these small specimens, decides whether the target holds.
