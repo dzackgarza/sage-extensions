@@ -208,3 +208,32 @@ also holds dense endpoint-uniqueness and cusp-position tables. The repair must
 retain the relation, its exact ranking/membership when requested, and its complete
 uniqueness proof while removing redundant eager storage. The 3600 s process cap is
 not raised, and no `Otilde+` full row is attempted while that owner issue remains.
+
+## Retaining the relation with less indexing overhead
+
+The relation's inverse position map is now constructed only on the first
+ranking/membership query. `from_indexed` reads its points as before, so its own
+ranking behavior is unchanged. `run_row` no longer converts the whole relation
+into an extra tuple at the driver boundary.
+
+The driver's duplicate proof retains every endpoint position. It stores packed
+`(line, plane)` keys in an eight-byte unsigned array, sorts that buffer in place
+with NumPy, and rejects adjacent equal keys before the same coverage and degree
+checks. It does not deduplicate mathematical output; the public row is still
+returned in full with all 569160 genuine edge records and its original ordered
+endpoint digest.
+
+Retained semantic checks at this revision:
+
+- Both small kernel rows return four distinct edges over three line and two plane
+  cusps, with unchanged ordered SHA-256
+  `47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085`,
+  548 MiB peak tree RSS and launcher exit 0 (`issue588-small-kernel-driver-green.log`).
+- Lazy ranking on a real finite relation works, and duplicating its first real
+  edge produces `CONTRACT_VIOLATION`, status 2, instead of changing the counts
+  (`issue588-duplicate-endpoint-green.log`).
+
+An optional plane-class-index run also exposed the pre-existing
+`PreimageSubgroups.parent_class.domain` absence in the driver rather than a new
+regression. That optional output is not used by this issue's full acceptance.
+No time or memory bound was raised after the full red run.

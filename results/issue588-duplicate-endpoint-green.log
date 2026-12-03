@@ -1,0 +1,25 @@
+[duplicate-check] line cusp 0: ((0, 1, 0, 0, 0),)
+[duplicate-check] line cusp 1: ((0, 0, 1, 0, 0),)
+[duplicate-check] line cusp 2: ((2, 0, 0, -1, 0),)
+[duplicate-check] plane cusp 0: ((0, 1, 0, 0, 0), (0, 0, 1, 2, -2))
+[duplicate-check] plane cusp 1: ((2, 0, 2, 1, -2), (0, 1, -1, -2, 2))
+[duplicate-check] edge 0: L0 < P0
+[duplicate-check] edge 1: L1 < P0
+[duplicate-check] edge 2: L0 < P1
+[duplicate-check] edge 3: L2 < P1
+[duplicate-check] edge 4: L0 < P0
+{"duplicate_status": "CONTRACT_VIOLATION", "exit_status": 2, "unique_edges_before_duplication": 4}
+[peakrss] issue588-duplicate-endpoint-contract-final: child waited=0 shell_code=0 samples=13
+[peakrss] peak tree RSS      : 522 MiB
+[peakrss] low-water MemAvail : 10565 MiB
+[peakrss] peak single VmHWM  : 522 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      518 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        1 MiB peak
+[peakrss]   t=    24.0s procs=  2 rss=   522 MiB hwm=   522 MiB avail= 10570 MiB
+[peakrss]   t=    22.0s procs=  2 rss=   518 MiB hwm=   518 MiB avail= 10572 MiB
+[peakrss]   t=    20.0s procs=  2 rss=   512 MiB hwm=   512 MiB avail= 10578 MiB
+[peakrss]   t=    18.0s procs=  2 rss=   507 MiB hwm=   507 MiB avail= 10584 MiB
+[peakrss]   t=    16.0s procs=  2 rss=   501 MiB hwm=   501 MiB avail= 10587 MiB
+# launcher exit: 0

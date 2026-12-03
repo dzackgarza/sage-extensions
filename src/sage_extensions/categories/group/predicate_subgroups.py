@@ -1275,11 +1275,21 @@ class PredicateSubgroups(OwnedParameterizedCategory):
                 incidences.extend(entries)
 
             points = tuple(incidences)
-            positions = {id(point): position for position, point in enumerate(points)}
+            positions = None
+
+            def index_of(point):
+                nonlocal positions
+                if positions is None:
+                    positions = {
+                        id(candidate): position
+                        for position, candidate in enumerate(points)
+                    }
+                return positions.get(id(point))
+
             return FiniteOrderedSets().from_indexed(
                 finite_ordinal_set(len(points)),
                 lambda position: points[int(position)],
-                index_of=lambda point: positions.get(id(point)),
+                index_of=index_of,
             )
 
         def _divided_class_refusal(self, quotient) -> None:
