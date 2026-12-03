@@ -369,3 +369,21 @@ objects. Immediate post-clear RSS is unchanged, so this evidence is explicitly
 the completed 10000-representative path, not an instant allocator claim or a
 full-row extrapolation (`issue588-carried-transport-green.log`, launcher exit
 0). No subsequent full `Otilde` or `Otilde+` attempt has run at this repair.
+
+## Independent carried-transport review
+
+The independent review of `4a9f7ae3fc64d32c65fb4ef1625216cc0426cad1`
+returned PASS for this focused resource repair and was checked against the
+current source and logs. See
+`issue588-carried-transport-independent-review.md`. It confirms the owning
+release and boundary, the valid red/green experiment, all unchanged
+mathematical controls and the 14.2265625 MiB completed-path saving.
+
+Its limits are retained: immediate RSS delta is zero; surviving references
+include three subobjects, one source and 11 distinct isometries; red and green
+ran once each on their recorded parent-plus-edit states; referrer details are
+sampled; and the supplied red baseline was checked against the red log rather
+than automatically authenticated by the green driver. This PASS authorizes
+only one actual full ordinary-row certification, not acceptance of either row.
+The existing launcher, not the Python driver alone, enforces the outer
+3600-second bound.
