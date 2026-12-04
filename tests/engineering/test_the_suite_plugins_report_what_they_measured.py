@@ -12,19 +12,19 @@ ceiling of zero seconds in the probe's own configuration, not by making a
 collection slow: the illustration holds whatever the host's speed.
 """
 
-
 import pytest
 
 
-def test_a_collection_over_its_ceiling_still_runs_the_selected_tests():
+def test_a_collection_over_its_ceiling_still_runs_the_selected_tests(probe_runner):
     tree = {
         "pytest.ini": "[pytest]\nlog_file = pytest.log\ntime_gate_collection_ceiling = 0\n",
         "test_the_first_probe.py": "def test_the_first_probe():\n    assert 1 + 1 == 2\n",
     }
 
-    run = probe_run(
+    run = probe_runner(
         tree,
-        "-p", "sage_extensions.testing.suite_budget",
+        "-p",
+        "sage_extensions.testing.suite_budget",
     )
 
     assert run.outcomes == {"test_the_first_probe.py::test_the_first_probe": "passed"}
@@ -41,7 +41,7 @@ def test_a_collection_over_its_ceiling_still_runs_the_selected_tests():
         "time_gate_call_ceiling",
     ),
 )
-def test_the_repository_refuses_a_ceiling_override(setting):
+def test_the_repository_refuses_a_ceiling_override(setting, repository_collection):
     run = repository_collection("-o", f"{setting}=100000")
 
     assert run.returncode == 4
@@ -50,11 +50,9 @@ def test_the_repository_refuses_a_ceiling_override(setting):
     assert "collected" not in run.stdout
 
 
-
-def test_a_probe_ini_cannot_raise_ceilings_for_repository_tests():
+def test_a_probe_ini_cannot_raise_ceilings_for_repository_tests(repository_collection):
     run = repository_collection(
-        ini="[pytest]\ntime_gate_star_import_ceiling=100000\n"
-        "time_gate_collection_ceiling=100000\ntime_gate_call_ceiling=100000\n",
+        ini="[pytest]\ntime_gate_star_import_ceiling=100000\ntime_gate_collection_ceiling=100000\ntime_gate_call_ceiling=100000\n",
     )
 
     assert run.returncode == 4
@@ -63,25 +61,17 @@ def test_a_probe_ini_cannot_raise_ceilings_for_repository_tests():
     assert "collected" not in run.stdout
 
 
-
-def test_a_lint_finding_fails_the_tests_of_the_file_that_holds_it():
+def test_a_lint_finding_fails_the_tests_of_the_file_that_holds_it(probe_runner):
     tree = {
-        "test_a_probe_that_keeps_the_standard.py": (
-            "def test_a_probe_that_keeps_the_standard():\n    assert 1 + 1 == 2\n"
-        ),
-        "test_a_probe_that_ignores_the_standard.py": (
-            "def test_a_probe_that_ignores_the_standard():\n    assert True\n"
-        ),
+        "test_a_probe_that_keeps_the_standard.py": ("def test_a_probe_that_keeps_the_standard():\n    assert 1 + 1 == 2\n"),
+        "test_a_probe_that_ignores_the_standard.py": ("def test_a_probe_that_ignores_the_standard():\n    assert True\n"),
     }
 
-    run = probe_run(tree, "-p", "sage_extensions.testing.test_lint")
+    run = probe_runner(tree, "-p", "sage_extensions.testing.test_lint")
 
     assert run.outcomes == {
         "test_a_probe_that_keeps_the_standard.py::test_a_probe_that_keeps_the_standard": "passed",
         "test_a_probe_that_ignores_the_standard.py::test_a_probe_that_ignores_the_standard": "failed",
     }
     assert run.exit_status == 1
-    assert any(
-        "test_a_probe_that_ignores_the_standard.py" in message and "TL09" in message
-        for message in run.messages
-    )
+    assert any("test_a_probe_that_ignores_the_standard.py" in message and "TL09" in message for message in run.messages)
