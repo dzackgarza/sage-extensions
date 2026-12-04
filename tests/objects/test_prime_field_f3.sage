@@ -1,3 +1,5 @@
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -34,6 +36,28 @@ def test_the_arithmetic_of_f3() -> None:
     assert two * two == field.one()
     assert two.inverse() == two
     assert field(3) == field.zero()
+
+
+def test_finite_field_inverse_retains_the_selected_field() -> None:
+    field = PrimeFields()(5)
+    two = field(2)
+    inverse = two.inverse()
+    assert inverse == field(3)
+    assert inverse.parent() is field
+    assert two * inverse == field.one()
+    assert inverse * two == field.one()
+    with pytest.raises(ZeroDivisionError):
+        field.zero().inverse()
+
+    extension = GF(4)
+    for value in extension:
+        if value != extension.zero():
+            inverse = value.inverse()
+            assert inverse.parent() is extension
+            assert value * inverse == extension.one()
+            assert inverse * value == extension.one()
+    with pytest.raises(ZeroDivisionError):
+        extension.zero().inverse()
 
 
 def test_the_automorphisms_of_f3() -> None:
