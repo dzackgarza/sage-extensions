@@ -51,6 +51,19 @@ def test_the_repository_refuses_a_ceiling_override(setting):
 
 
 
+def test_a_probe_ini_cannot_raise_ceilings_for_repository_tests():
+    run = repository_collection(
+        ini="[pytest]\ntime_gate_star_import_ceiling=100000\n"
+        "time_gate_collection_ceiling=100000\ntime_gate_call_ceiling=100000\n",
+    )
+
+    assert run.returncode == 4
+    assert "ceiling" in run.stderr
+    assert "isolated probe" in run.stderr
+    assert "collected" not in run.stdout
+
+
+
 def test_a_lint_finding_fails_the_tests_of_the_file_that_holds_it():
     tree = {
         "test_a_probe_that_keeps_the_standard.py": (

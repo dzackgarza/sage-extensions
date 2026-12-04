@@ -135,17 +135,24 @@ def probe_run(tree: dict[str, str], *arguments: str) -> ProbeRun:
         shutil.rmtree(root)
 
 
-def repository_collection(*arguments: str) -> subprocess.CompletedProcess[str]:
+def repository_collection(*arguments: str, ini: str | None = None) -> subprocess.CompletedProcess[str]:
     r"""Collect a real repository test under the checkout's own pytest configuration.
 
     Use separate report paths so the child cannot overwrite the outer run's
     reports. An invalid option must fail before any tests are collected.
+    An explicit ini selects an alternate configuration with the plugin loaded.
     """
     PROBE_ROOT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="repository-", dir=PROBE_ROOT) as directory:
+        config_arguments = []
+        if ini is not None:
+            config_path = Path(directory) / "pytest.ini"
+            config_path.write_text(ini)
+            config_arguments = ["-c", str(config_path), "-p", "sage_extensions.testing.suite_budget"]
         return subprocess.run(
             [
                 sys.executable, "-m", "pytest", "--collect-only",
+                *config_arguments,
                 f"--report-log={directory}/report.jsonl",
                 f"--junit-xml={directory}/junit.xml",
                 f"--log-file={directory}/pytest.log",
