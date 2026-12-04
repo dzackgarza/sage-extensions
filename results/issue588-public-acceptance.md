@@ -370,6 +370,46 @@ the completed 10000-representative path, not an instant allocator claim or a
 full-row extrapolation (`issue588-carried-transport-green.log`, launcher exit
 0). No subsequent full `Otilde` or `Otilde+` attempt has run at this repair.
 
+
+## 2026-12-04 full Otilde acceptance attempt (this environment, not passing)
+
+Starting point: `eb3e4a14777fd0e95b341bee512167e109ed68db` (`main` + cleanup commit
+`994d5530` on `itree/588`; source repair `f364ef7dc2` and transport release
+`4a9f7ae3` are already on `main`).
+
+Command:
+
+```sh
+PYTHONHASHSEED=0 timeout 3600 /sage/.venv/bin/python -u \
+  results/issue588-kernel-incidence-acceptance.py --group Otilde --cap 3400
+```
+
+Machine: 4 CPU (Intel Xeon 6975P-C), cgroup memory `max`, load ~1.0.
+Log: `results/issue588-full-Otilde-acceptance.log`.
+
+Observed:
+
+- Row route: divided-class, decided in 0.0 s.
+- Row returned in 2252.2 s (within the 3400 s public cap).
+- Relation: 569160 edges over 527 line cusps and 189720 plane cusps.
+- Degree sequences: line `(1080,)`, plane `(3,)` — both agree with the
+  569160-edge integral archive of #286 (research Actions 44170494099).
+- Ordered endpoint SHA-256:
+  `0b9b01d754d33ff81d26926b7c2abeda1bba6c7a988947f163829f45f401c04f`.
+- Representative audit (after `release_all_isotropic_transports()` + `gc.collect()`):
+  10000 planes checked, 10000 distinct spans, VmHWM 2699.58984375 MiB,
+  2402.967325173 s; 20000/20000 at 2699.58984375 MiB, 2472.992790619 s;
+  30000/30000 at 2699.58984375 MiB, 2542.797182133 s; 40000/40000 at
+  2699.58984375 MiB, 2612.580680848 s.
+
+The process was terminated manually at ~44 min (exit 143, SIGTERM) because the
+VmHWM had already exceeded the 2560 MiB limit before the representative audit
+completed. The mathematical contract for the row and the checked representatives
+passed so far (counts, degrees, digest, primitive/isotropic/rank-2, distinct
+spans), but memory acceptance did **not** pass on this environment (2.70 GiB
+VmHWM > 2.5 GiB limit). No `Otilde+` run was attempted after the Otilde memory
+limit was exceeded. This is evidence, not acceptance.
+
 ## Independent carried-transport review
 
 The independent review of `4a9f7ae3fc64d32c65fb4ef1625216cc0426cad1`
