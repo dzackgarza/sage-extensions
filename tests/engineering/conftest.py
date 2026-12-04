@@ -64,8 +64,10 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
+import pytest
 
 from sage_extensions import timing as sage_timing
 
@@ -135,6 +137,51 @@ def probe_run(tree: dict[str, str], *arguments: str) -> ProbeRun:
         shutil.rmtree(root)
 
 
+def _repository_collection(*arguments: str, ini: str | None = None) -> subprocess.CompletedProcess[str]:
+    r"""Collect a real repository test under the checkout's own pytest configuration.
+
+    Use separate report paths so the child cannot overwrite the outer run's
+    reports. An invalid option must fail before any tests are collected.
+    An explicit ini selects an alternate configuration with the plugin loaded.
+    """
+    PROBE_ROOT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="repository-", dir=PROBE_ROOT) as directory:
+        config_arguments = []
+        if ini is not None:
+            config_path = Path(directory) / "pytest.ini"
+            config_path.write_text(ini)
+            config_arguments = ["-c", str(config_path), "-p", "sage_extensions.testing.suite_budget"]
+        return subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "--collect-only",
+                *config_arguments,
+                f"--report-log={directory}/report.jsonl",
+                f"--junit-xml={directory}/junit.xml",
+                f"--log-file={directory}/pytest.log",
+                *arguments,
+                "tests/engineering/test_the_suite_plugins_report_what_they_measured.py",
+            ],
+            cwd=SOURCE_TREE,
+            capture_output=True,
+            text=True,
+        )
+
+
+@pytest.fixture(name="repository_collection")
+def repository_collection_fixture():
+    """Inject the real repository subprocess launcher into its engineering tests."""
+    return _repository_collection
+
+
+@pytest.fixture(name="probe_runner")
+def probe_runner_fixture():
+    """Inject the existing probe runner without a second subprocess implementation."""
+    return probe_run
+
+
 def _probe_directory(tree: dict[str, str]) -> Path:
     r"""A probe tree on disk: its files, and the configuration the run is given.
 
@@ -153,8 +200,11 @@ def _probe_directory(tree: dict[str, str]) -> Path:
 def _probe_command(root: Path, arguments: tuple[str, ...]) -> list[str]:
     r"""The command that runs pytest over the probe tree at ``root``."""
     return [
-        sys.executable, "-m", "pytest",
-        "-c", str(root / "pytest.ini"),
+        sys.executable,
+        "-m",
+        "pytest",
+        "-c",
+        str(root / "pytest.ini"),
         f"--report-log={root / 'report.jsonl'}",
         *arguments,
         str(root),
@@ -163,11 +213,7 @@ def _probe_command(root: Path, arguments: tuple[str, ...]) -> list[str]:
 
 def _probe_report(root: Path, exit_status: int, output: str, *, pid: int, launched: float) -> ProbeRun:
     r"""What the run in ``root`` reported, read off its own files."""
-    records = [
-        json.loads(line)
-        for line in (root / "report.jsonl").read_text().splitlines()
-        if line.strip()
-    ]
+    records = [json.loads(line) for line in (root / "report.jsonl").read_text().splitlines() if line.strip()]
     return ProbeRun(
         exit_status=exit_status,
         outcomes=_outcomes(records),
@@ -190,13 +236,8 @@ def _failure_message(record: dict) -> str:
 
 def _outcomes(records: list[dict]) -> dict[str, str]:
     r"""Each node id the run reported, and whether its setup or call failed."""
-    reported = {
-        record["nodeid"] for record in records if record.get("when") in ("setup", "call")
-    }
-    failed = {
-        record["nodeid"] for record in records
-        if record.get("when") in ("setup", "call") and record.get("outcome") == "failed"
-    }
+    reported = {record["nodeid"] for record in records if record.get("when") in ("setup", "call")}
+    failed = {record["nodeid"] for record in records if record.get("when") in ("setup", "call") and record.get("outcome") == "failed"}
     return {nodeid: "failed" if nodeid in failed else "passed" for nodeid in sorted(reported)}
 
 
@@ -281,10 +322,7 @@ def declared_graph_document(tree: dict[str, str], view: str, *arguments: str) ->
         document = root / "report.json"
         report = _declared_graph_recipe(root, view, *arguments, "--output", str(document))
         assert report.exit_status == 0, f"the {view} view: {report.transcript}"
-        assert document.is_file(), (
-            f"the {view} view wrote no report of the tree: exit status "
-            f"{report.exit_status}: {report.transcript}"
-        )
+        assert document.is_file(), f"the {view} view wrote no report of the tree: exit status {report.exit_status}: {report.transcript}"
         return json.loads(document.read_text())
     finally:
         shutil.rmtree(root)
@@ -315,10 +353,7 @@ def declared_graph_breadth(tree: dict[str, str]) -> dict[str, int]:
     """
     report = declared_graph_report(tree, "shape")
     assert report.exit_status == 0, f"the shape view: {report.transcript}"
-    return {
-        name: int(count)
-        for count, name in re.findall(r"(?m)^ +(\d+) +(\S+)$", _section(report.output, "Breadth"))
-    }
+    return {name: int(count) for count, name in re.findall(r"(?m)^ +(\d+) +(\S+)$", _section(report.output, "Breadth"))}
 
 
 def _section(output: str, heading: str) -> str:
@@ -349,10 +384,7 @@ def declared_graph_reading(tree: dict[str, str], view: str, *arguments: str):
 
 def _table_reading(output: str) -> dict[str, tuple[str, ...]]:
     r"""Each row the table writes: the category, and the supercategories it states."""
-    return {
-        row: tuple(stated.split(", "))
-        for row, stated in re.findall(r"(?m)^(\S+) {2,}(\S.*)$", output)
-    }
+    return {row: tuple(stated.split(", ")) for row, stated in re.findall(r"(?m)^(\S+) {2,}(\S.*)$", output)}
 
 
 def _claimants_reading(output: str) -> dict[str, tuple[str, ...]]:
@@ -390,9 +422,7 @@ def _constructions_reading(output: str) -> dict[str, tuple[str, ...]]:
 
 def _routes_reading(output: str) -> dict[str, str]:
     r"""Each operation the view reports, and the category the source defines it at."""
-    return dict(
-        re.findall(r"(?m)^## (\w+), (?:introduced by|defined at) (\S+) \(", output)
-    )
+    return dict(re.findall(r"(?m)^## (\w+), (?:introduced by|defined at) (\S+) \(", output))
 
 
 _HEADER_FIGURES = (
@@ -413,15 +443,9 @@ def _figures(output: str) -> dict[str, int]:
     ``H_0`` is stated as a group, which Sage writes ``Z``, ``Z^2`` or ``Z x Z``,
     so its rank is the sum of the free summands.
     """
-    figures = {
-        name: int(found[1] or 1)
-        for name, pattern in _HEADER_FIGURES
-        if (found := re.search(pattern, output))
-    }
+    figures = {name: int(found[1] or 1) for name, pattern in _HEADER_FIGURES if (found := re.search(pattern, output))}
     if zero := re.search(r"H_0 = ((?:Z(?:\^\d+)?)(?: x Z(?:\^\d+)?)*)", output):
-        figures["H_0 rank"] = sum(
-            int(power or 1) for power in re.findall(r"Z(?:\^(\d+))?", zero[1])
-        )
+        figures["H_0 rank"] = sum(int(power or 1) for power in re.findall(r"Z(?:\^(\d+))?", zero[1]))
     for heading, count in re.findall(r"(?m)^#+ (.+?) \((\d+)\)", output):
         figures[heading] = int(count)
     return figures
@@ -528,9 +552,7 @@ def _head_commit() -> str:
 
 def _sizes(directory: Path) -> dict[str, int]:
     r"""Each file of ``directory`` and how many bytes it holds."""
-    return {
-        entry.name: entry.stat().st_size for entry in directory.iterdir() if entry.is_file()
-    }
+    return {entry.name: entry.stat().st_size for entry in directory.iterdir() if entry.is_file()}
 
 
 RECORD_NAME = re.compile(
@@ -562,7 +584,7 @@ def _record_name_parts(name: str):
 def _stamp_of(name: str) -> tuple[float, str]:
     r"""A record file's start, as a wall clock, and the pid its stamp ends with."""
     parts = _record_name_parts(name)
-    moment = datetime.strptime(parts["start"], "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc)
+    moment = datetime.strptime(parts["start"], "%Y%m%dT%H%M%S%fZ").replace(tzinfo=UTC)
     return moment.timestamp(), parts["pid"]
 
 
@@ -576,11 +598,7 @@ def _record_file(path: Path, *, after: int = 0) -> RecordFile:
         commit=parts["commit"],
         stamp=parts["start"] + "-" + parts["pid"],
         head=_head_commit(),
-        records=(
-            sage_timing.read_stage_records(path, after=after)
-            if parts["suffix"] == "jsonl"
-            else ()
-        ),
+        records=(sage_timing.read_stage_records(path, after=after) if parts["suffix"] == "jsonl" else ()),
     )
 
 
@@ -597,14 +615,9 @@ def stage_records_of(invoke) -> RecordFile:
     path = sage_timing.record_path()
     before = path.stat().st_size if path.is_file() else 0
     invoke()
-    assert path.is_file(), (
-        f"the stage-timed call wrote no record: there is no file at {path}, which is the name this "
-        "process's record is required to have"
-    )
+    assert path.is_file(), f"the stage-timed call wrote no record: there is no file at {path}, which is the name this process's record is required to have"
     after = path.stat().st_size
-    assert after > before, (
-        f"the stage-timed call appended nothing to {path}, which held {before} bytes before it"
-    )
+    assert after > before, f"the stage-timed call appended nothing to {path}, which held {before} bytes before it"
     return _record_file(path, after=before)
 
 
@@ -688,9 +701,7 @@ def simultaneous_test_runs(*trees: dict[str, str]) -> tuple[tuple[RecordFile, ..
         probes = []
         for root, process in zip(roots, processes):
             output, _ = process.communicate()
-            probes.append(
-                _probe_report(root, process.returncode, output, pid=process.pid, launched=launched)
-            )
+            probes.append(_probe_report(root, process.returncode, output, pid=process.pid, launched=launched))
         kept = sorted(path for probe in probes for path in _kept_by(directory, probe))
         return (tuple(_record_file(path) for path in kept), tuple(probes))
     finally:
@@ -698,15 +709,11 @@ def simultaneous_test_runs(*trees: dict[str, str]) -> tuple[tuple[RecordFile, ..
             shutil.rmtree(root)
 
 
-# The installed package's timing record --------------------------------------
-#
-# A timing record is written by the library, from wherever it is installed:
-# this checkout, or a wheel a consumer installed.  A wheel has no source tree
-# and no git, so the two facts a record states about its origin -- which
-# revision produced it, and where it is written -- are asked of an installation
-# that is not a checkout, which is what `installed_wheel_record` builds.
-
 WHEEL_ROOT = SOURCE_TREE / ".tmp" / "installed-wheels"
+r"""A consumer installation used to ask the library where its timing record
+came from and where it was written. A wheel has neither a source tree nor Git.
+"""
+
 
 INSTALLED_CALL = """\
 import json
@@ -762,16 +769,21 @@ def _installed_wheel() -> tuple[Path, Path, str]:
     installed = tree / "src"
     placed = subprocess.run(
         (
-            sys.executable, "-m", "pip", "install",
-            "--no-deps", "--no-build-isolation", "--quiet",
-            "--target", str(installed), str(SOURCE_TREE),
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "--no-deps",
+            "--no-build-isolation",
+            "--quiet",
+            "--target",
+            str(installed),
+            str(SOURCE_TREE),
         ),
         capture_output=True,
         text=True,
     )
-    assert placed.returncode == 0, (
-        f"installing a wheel of {SOURCE_TREE} into {installed} failed: {placed.stdout}{placed.stderr}"
-    )
+    assert placed.returncode == 0, f"installing a wheel of {SOURCE_TREE} into {installed} failed: {placed.stdout}{placed.stderr}"
     _INSTALLED_WHEEL = (installed, tree, _consumer_commit(tree))
     return _INSTALLED_WHEEL
 
@@ -789,12 +801,8 @@ def _consumer_commit(tree: Path) -> str:
             capture_output=True,
             text=True,
         )
-        assert completed.returncode == 0, (
-            f"preparing the consumer tree at {tree} failed: {completed.stdout}{completed.stderr}"
-        )
-    resolved = subprocess.run(
-        ("git", "-C", str(tree), "rev-parse", "HEAD"), capture_output=True, text=True, check=True
-    )
+        assert completed.returncode == 0, f"preparing the consumer tree at {tree} failed: {completed.stdout}{completed.stderr}"
+    resolved = subprocess.run(("git", "-C", str(tree), "rev-parse", "HEAD"), capture_output=True, text=True, check=True)
     return resolved.stdout.strip()
 
 
@@ -806,12 +814,7 @@ def _records_under(root: Path, pid: int) -> tuple[Path, ...]:
     is how a run that wrote outside the directory it was supposed to use is
     reported rather than passed over.
     """
-    return tuple(
-        path
-        for path in sorted(root.rglob("*"))
-        if RECORD_NAME.fullmatch(path.name) is not None
-        and _stamp_of(path.name)[1] == str(pid)
-    )
+    return tuple(path for path in sorted(root.rglob("*")) if RECORD_NAME.fullmatch(path.name) is not None and _stamp_of(path.name)[1] == str(pid))
 
 
 @dataclass(frozen=True)
@@ -859,11 +862,7 @@ def installed_wheel_record() -> InstalledWheelRecord:
     try:
         home = root / "home"
         directory = home / ".local" / "state" / "sage-extensions" / "timings"
-        environment = {
-            key: value
-            for key, value in os.environ.items()
-            if key not in ("PYTHONPATH", "PYTHONHOME", "XDG_STATE_HOME")
-        }
+        environment = {key: value for key, value in os.environ.items() if key not in ("PYTHONPATH", "PYTHONHOME", "XDG_STATE_HOME")}
         environment["HOME"] = str(home)
         environment["PYTHONPATH"] = str(installed)
         process = subprocess.Popen(
@@ -875,9 +874,7 @@ def installed_wheel_record() -> InstalledWheelRecord:
             text=True,
         )
         output, _ = process.communicate()
-        assert process.returncode == 0, (
-            f"the timed orbit call from the installed wheel at {installed} failed: {output}"
-        )
+        assert process.returncode == 0, f"the timed orbit call from the installed wheel at {installed} failed: {output}"
         answer = json.loads(output.strip().splitlines()[-1])
         assert Path(answer["package"]).parent.parent == installed, (
             f"the run imported the library from {answer['package']}, which is not the installed "
@@ -889,10 +886,7 @@ def installed_wheel_record() -> InstalledWheelRecord:
             f"{_records_under(tree, process.pid)}: {output}"
         )
         written = _records_under(directory, process.pid)
-        assert len(written) == 1, (
-            f"the call left {len(written)} record files in {directory}, whose process was "
-            f"{process.pid}: {output}"
-        )
+        assert len(written) == 1, f"the call left {len(written)} record files in {directory}, whose process was {process.pid}: {output}"
         records = sage_timing.read_stage_records(written[0])
         return InstalledWheelRecord(
             revision=_head_commit(),
@@ -908,12 +902,6 @@ def installed_wheel_record() -> InstalledWheelRecord:
     finally:
         shutil.rmtree(root)
 
-
-# The Coble acceptance drivers ------------------------------------------------
-#
-# A driver is a script, not part of the installed package: it imports the
-# vocabulary of row statuses from the file beside it, so each is loaded by path
-# with that name registered first.
 
 DRIVER_SOURCE = SOURCE_TREE / "tests"
 
@@ -1021,9 +1009,7 @@ def incidence_page_comparison(label, statement, computed, recorded, source) -> b
     how "recorded, never asserted" is a property of the driver rather than of a
     run's green.
     """
-    return _incidence_row_driver().record_comparison(
-        label, statement, computed, recorded, source
-    )
+    return _incidence_row_driver().record_comparison(label, statement, computed, recorded, source)
 
 
 def incidence_row_contract(lattice, subgroup, lines, planes, incidences, route="certificate"):
@@ -1042,9 +1028,7 @@ def incidence_row_contract(lattice, subgroup, lines, planes, incidences, route="
     clause is the stronger of the two and the one a relation with actual line
     and plane terms is read by.
     """
-    return _incidence_row_driver().row_contract(
-        lattice, subgroup, "row", lines, planes, incidences, route
-    )
+    return _incidence_row_driver().row_contract(lattice, subgroup, "row", lines, planes, incidences, route)
 
 
 def runs_the_module(*arguments):
@@ -1117,9 +1101,7 @@ def ledger_holding(directory, attempts):
     from pathlib import Path
 
     path = Path(directory) / "ledger.jsonl"
-    path.write_text(
-        "".join(json.dumps(attempt) + "\n" for attempt in attempts), encoding="utf-8"
-    )
+    path.write_text("".join(json.dumps(attempt) + "\n" for attempt in attempts), encoding="utf-8")
     return path.as_posix()
 
 
