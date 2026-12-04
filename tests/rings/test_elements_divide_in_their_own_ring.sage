@@ -90,6 +90,28 @@ def test_a_field_states_its_reciprocal_as_its_division_of_one() -> None:
     assert CC(4).inverse_of_unit() == CC(1) / CC(4)
 
 
+def test_finite_field_inverse_retains_the_selected_field() -> None:
+    field = PrimeFields()(5)
+    two = field(2)
+    inverse = two.inverse()
+    assert inverse == field(3)
+    assert inverse.parent() is field
+    assert two * inverse == field.one()
+    assert inverse * two == field.one()
+    with pytest.raises(ZeroDivisionError):
+        field.zero().inverse()
+
+    extension = GF(4)
+    for value in extension:
+        if value != extension.zero():
+            inverse = value.inverse()
+            assert inverse.parent() is extension
+            assert value * inverse == extension.one()
+            assert inverse * value == extension.one()
+    with pytest.raises(ZeroDivisionError):
+        extension.zero().inverse()
+
+
 def test_the_exact_complex_field_preserves_the_embedded_algebraic_arithmetic() -> None:
     r"""For z=1+2i and w=3-i, zw=5+5i and z/w=(1+7i)/10.
 
