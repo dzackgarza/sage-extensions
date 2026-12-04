@@ -4,3 +4,4 @@ build/
 tests/.report/
 .timings/
 .tmp/
+.ai-review-ci/
