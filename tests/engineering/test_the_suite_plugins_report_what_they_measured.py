@@ -17,12 +17,14 @@ import pytest
 
 
 def test_a_collection_over_its_ceiling_still_runs_the_selected_tests():
-    tree = {"test_the_first_probe.py": "def test_the_first_probe():\n    assert 1 + 1 == 2\n"}
+    tree = {
+        "pytest.ini": "[pytest]\nlog_file = pytest.log\ntime_gate_collection_ceiling = 0\n",
+        "test_the_first_probe.py": "def test_the_first_probe():\n    assert 1 + 1 == 2\n",
+    }
 
     run = probe_run(
         tree,
         "-p", "sage_extensions.testing.suite_budget",
-        "-o", "time_gate_collection_ceiling=0",
     )
 
     assert run.outcomes == {"test_the_first_probe.py::test_the_first_probe": "passed"}

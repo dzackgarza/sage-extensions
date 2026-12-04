@@ -19,8 +19,9 @@ The independent 60-second pytest-timeout limit remains the hang bound.
 
 Each ceiling is an ini setting -- ``time_gate_star_import_ceiling``,
 ``time_gate_collection_ceiling``, ``time_gate_call_ceiling`` -- whose default is
-the measurement above, so a run states the ceilings it enforces and a host or a
-probe measures against its own without editing this module.
+the measurement above. An isolated probe can set its ceilings in its own ini
+file. The running suite cannot change its ceilings through command-line ini
+overrides; such overrides are usage errors.
 
 A measurement over its ceiling is recorded with the workload it measured,
 printed in the end-of-run summary, and makes the run red at session finish.
@@ -35,6 +36,7 @@ has no reason to finish in the time 26 took, so their ceilings are baselines of
 a whole tree, not allowances a selection cannot raise.
 """
 
+from importlib import import_module
 import time
 
 import pytest
@@ -92,10 +94,24 @@ def _measured(config: pytest.Config, workload: str, seconds: float, setting: str
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_load_initial_conftests(early_config: pytest.Config) -> None:
-    import sage.all  # noqa: F401  (Sage's own load is outside the measured workload)
+    """Reject run-local overrides, then measure the session import."""
+    ceiling_settings = {
+        "time_gate_star_import_ceiling",
+        "time_gate_collection_ceiling",
+        "time_gate_call_ceiling",
+    }
+    for override in early_config.known_args_namespace.override_ini or ():
+        setting = override.partition("=")[0].strip()
+        if setting in ceiling_settings:
+            raise pytest.UsageError(
+                f"Time-gate ceiling overrides are not permitted: {setting}. "
+                "Set the ceiling in the probe's own pytest.ini."
+            )
+
+    import_module("sage.all")
 
     start = time.perf_counter()
-    import sage_extensions.all  # noqa: F401
+    import_module("sage_extensions.all")
 
     early_config.stash[_STAR_IMPORT_SECONDS] = time.perf_counter() - start
 
