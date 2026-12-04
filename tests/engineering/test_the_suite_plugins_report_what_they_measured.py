@@ -13,6 +13,9 @@ collection slow: the illustration holds whatever the host's speed.
 """
 
 
+import pytest
+
+
 def test_a_collection_over_its_ceiling_still_runs_the_selected_tests():
     tree = {"test_the_first_probe.py": "def test_the_first_probe():\n    assert 1 + 1 == 2\n"}
 
@@ -26,6 +29,24 @@ def test_a_collection_over_its_ceiling_still_runs_the_selected_tests():
     assert run.exit_status == 1
     assert "collection took" in run.transcript
     assert "the measured ceiling is 0 s" in run.transcript
+
+
+@pytest.mark.parametrize(
+    "setting",
+    (
+        "time_gate_star_import_ceiling",
+        "time_gate_collection_ceiling",
+        "time_gate_call_ceiling",
+    ),
+)
+def test_the_repository_refuses_a_ceiling_override(setting):
+    run = repository_collection("-o", f"{setting}=100000")
+
+    assert run.returncode == 4
+    assert setting in run.stderr
+    assert "ceiling overrides" in run.stderr
+    assert "collected" not in run.stdout
+
 
 
 def test_a_lint_finding_fails_the_tests_of_the_file_that_holds_it():

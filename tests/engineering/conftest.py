@@ -135,6 +135,27 @@ def probe_run(tree: dict[str, str], *arguments: str) -> ProbeRun:
         shutil.rmtree(root)
 
 
+def repository_collection(*arguments: str) -> subprocess.CompletedProcess[str]:
+    r"""Collect a real repository test under the checkout's own pytest configuration.
+
+    Use separate report paths so the child cannot overwrite the outer run's
+    reports. An invalid option must fail before any tests are collected.
+    """
+    PROBE_ROOT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="repository-", dir=PROBE_ROOT) as directory:
+        return subprocess.run(
+            [
+                sys.executable, "-m", "pytest", "--collect-only",
+                f"--report-log={directory}/report.jsonl",
+                f"--junit-xml={directory}/junit.xml",
+                f"--log-file={directory}/pytest.log",
+                *arguments,
+                "tests/engineering/test_the_suite_plugins_report_what_they_measured.py",
+            ],
+            cwd=SOURCE_TREE, capture_output=True, text=True,
+        )
+
+
 def _probe_directory(tree: dict[str, str]) -> Path:
     r"""A probe tree on disk: its files, and the configuration the run is given.
 
@@ -456,6 +477,7 @@ def pytest_configure(config) -> None:
     builtins.declared_graph_breadth = declared_graph_breadth
     builtins.declared_graph_reading = declared_graph_reading
     builtins.probe_run = probe_run
+    builtins.repository_collection = repository_collection
     builtins.stage_records_of = stage_records_of
     builtins.kept_test_run = kept_test_run
     builtins.simultaneous_test_runs = simultaneous_test_runs
@@ -479,6 +501,7 @@ def pytest_unconfigure(config) -> None:
     del builtins.declared_graph_breadth
     del builtins.declared_graph_reading
     del builtins.probe_run
+    del builtins.repository_collection
     del builtins.stage_records_of
     del builtins.kept_test_run
     del builtins.simultaneous_test_runs
@@ -698,15 +721,11 @@ def simultaneous_test_runs(*trees: dict[str, str]) -> tuple[tuple[RecordFile, ..
             shutil.rmtree(root)
 
 
-# The installed package's timing record --------------------------------------
-#
-# A timing record is written by the library, from wherever it is installed:
-# this checkout, or a wheel a consumer installed.  A wheel has no source tree
-# and no git, so the two facts a record states about its origin -- which
-# revision produced it, and where it is written -- are asked of an installation
-# that is not a checkout, which is what `installed_wheel_record` builds.
-
 WHEEL_ROOT = SOURCE_TREE / ".tmp" / "installed-wheels"
+r"""A consumer installation used to ask the library where its timing record
+came from and where it was written. A wheel has neither a source tree nor Git.
+"""
+
 
 INSTALLED_CALL = """\
 import json
@@ -908,12 +927,6 @@ def installed_wheel_record() -> InstalledWheelRecord:
     finally:
         shutil.rmtree(root)
 
-
-# The Coble acceptance drivers ------------------------------------------------
-#
-# A driver is a script, not part of the installed package: it imports the
-# vocabulary of row statuses from the file beside it, so each is loaded by path
-# with that name registered first.
 
 DRIVER_SOURCE = SOURCE_TREE / "tests"
 
