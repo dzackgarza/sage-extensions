@@ -43,12 +43,19 @@ cusp's representative.
 | total | 3265.6 s | 4945.7 s |
 | launcher exit | 0 | 0 |
 
-The plane row's peak is 1949.82 MiB against the 12.29 GiB measured before the
-span cusps, inside the 2560 MiB bound of a 4 GiB runner. `Otilde`'s checkpoints
-are flat at 1949.82 MiB from position 10000 to 189720; `Otilde+`'s rise from
-1991.41 MiB to 2133.20 MiB is the audit's own set of 189720 distinct spans,
-which the driver must hold to state that they are distinct. The
-representatives themselves are built, checked and dropped, not retained.
+What this branch changes is the walk's own retention, and the same driver
+measures it before and after on the same row: with the release absent the row
+held 2699.59 MiB at position 40000 and was terminated (`# exit=143`,
+`results/issue588-full-Otilde-acceptance.log`) and 2661.79 MiB flat from position
+80000 to 100000 (`results/issue588-full-Otilde-red.log`); with it the row is flat
+at 1949.82 MiB from position 10000 to 189720 and exits 0. The issue's own
+starting point is 12.29 GiB, the coefficient of one constructed parent a plane,
+which the span cusps on `main` had already removed.
+
+`Otilde+`'s rise from 1991.41 MiB to 2133.20 MiB is the audit's own set of
+189720 distinct spans, which the driver must hold to state that they are
+distinct. The representatives themselves are built, checked and dropped, not
+retained. Both peaks are inside the 2560 MiB bound of a 4 GiB runner.
 
 The logs are `results/issue588-full-Otilde-final-acceptance-green.log` and
 `results/issue588-full-Otilde-plus-final-acceptance-green.log`; the accumulated
