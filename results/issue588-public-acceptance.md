@@ -1,0 +1,389 @@
+# The public positive-kernel plane row exceeds its memory bound
+
+Starting revision: `b2d369ff412cdbd53978f437200efd73f616fc32`.
+Public operation: `Otilde+(T_Co).cusps(2)` streamed through
+`divided_class_incidence_of_planes`, with every cusp representative rebuilt and
+checked and every cusp and incidence object retained for the identity assertions.
+The exact log is `issue588-public-Otilde-plus-3000-red.log`.
+
+## Retained counterexample
+
+| Quantity | Result |
+| --- | ---: |
+| revision | `b2d369ff412cdbd53978f437200efd73f616fc32` |
+| requested planes | 3000 |
+| planes fully checked | 3000 |
+| comparison universe | 9000 line-plane candidates |
+| primitive totally isotropic representatives | 3000 |
+| distinct integral Hermite spans | 3000 |
+| distinct endpoint keys | 9000 |
+| endpoint, containment, or divided-class failures | 0 |
+| line vertices present | 458 |
+| distinct plane degrees | {3} |
+| line-degree range | 8--1080 |
+| `retained_isotropic_lift_count()` at every checkpoint | 0 |
+| elapsed in the public operation and audits | 1087.1997 s |
+| own-process VmHWM | 2838.1484 MiB |
+| peak tree RSS | 2842 MiB |
+| peak single-process VmHWM | 2845 MiB |
+| launcher exit | 1 |
+
+The run completed all mathematical checks in its declared 3000-plane universe,
+then failed `high_water < 2560` as required. Its tree peak exceeds the issue's
+2.5 GiB limit by 282 MiB. It was not killed and did not time out. The earlier
+argument-selection timeout is not evidence. The failed `cProfile` attempt, which
+never reached its line row, is also not evidence.
+
+Zero registered lifts at every checkpoint rules out the split's own lift
+registry as the retained source. The remaining source is in the direct positive
+materialization and its downstream certificate representation; it has not yet
+been separated. No full 189720-plane or 569160-edge run is accepted or claimed.
+
+## Related slices
+
+The public `Otilde` slice at the same revision checks 1000 primitive planes and
+spans and 3000 distinct endpoint records at 68.0699 s and 959 MiB peak tree RSS,
+with zero retained lifts. The retained #585 certificate compares the old and new
+complete relations at 27, 297, and 2997 records with no disagreement. Its seed
+plane is excluded; these public slices include the seed and therefore have 30,
+300, and 3000 candidate edges at the same sizes.
+
+The 1000-plane positive slice checks all 3000 candidates in 454.0993 s at 1594
+MiB, so no smaller pilot substitutes for full acceptance.
+
+## Focused repair and green resource certificate
+
+The direct section now has one owner for its integral action, finite image, word,
+and spinor flip. It applies that action directly to the base-plane coordinates;
+the returned object is still a primitive isotropic sublattice constructed by the
+public owner, with rank two, primitivity and total isotropy checked. The real
+spinor sheet is the parity of the retained generator characters, not a fresh
+normalization at every vertex. The existing normalized lift still supplies
+on-demand integral transport, and its register accepts its explicit word rather
+than an eagerly materialized product.
+
+After the covering dictionary is complete, its per-plane filler returns before
+constructing a plane or reading its registered normalized lift. Previously every
+plane re-spelled that lift: the loop profile counted 22 such calls and 7.431 s for
+20 planes. After the repair only the actual reference/witness work remains; the
+same 20 planes return 60 edges as before.
+
+The direct comparison below uses a verbatim copy of the original normalization
+algorithm as its oracle, not the new data helper, so a shared metadata change
+cannot masquerade as compatibility. It checks both spinor sheets.
+
+| Check | Before | After |
+| --- | ---: | ---: |
+| 3000 primitive planes / distinct spans | 3000 | 3000 |
+| distinct line-plane candidates | 9000 | 9000 |
+| candidate comparison failures | 0 | 0 |
+| distinct plane degrees | {3} | {3} |
+| line-degree range | 8--1080 | 8--1080 |
+| retained split lifts | 0 | 0 |
+| elapsed | 1087.1997 s | 159.2555 s |
+| own-process VmHWM | 2838.1484 MiB | 946.0508 MiB |
+| peak tree RSS | 2842 MiB | 950 MiB |
+| launcher exit | 1 | 0 |
+
+Related retained checks:
+
+- Original normalization oracle versus direct coordinate construction: 16 of 16
+  exact agreements, 451 MiB, exit 0
+  (`issue588-direct-coordinate-green.log`, `issue588-direct-coordinate-contract.py`).
+- Unchanged public resume test: 1 passed in 10.55 s, 503 MiB, exit 0
+  (`issue588-positive-resume-behavior.log`). This is a behavior run with the
+  session-lint plugin loaded and its documented `--no-test-lint` switch.
+- Existing private-import session lint: 9 findings in that same unchanged file,
+  not introduced by this repair (`issue588-positive-resume-lint-baseline.log`).
+- Final slice: `issue588-public-Otilde-plus-3000-green.log`.
+- Complete 3000-plane plan: the retained red proof `0af63db`, this file, and the
+  unchanged probe in `issue588-public-slice.py`.
+
+The late 3000-plane bands are essentially flat, which supplies a measured reason
+for the 3600 s full-process bound. It is not used as full acceptance. The full
+189720/569160 rows still have to run normally and return their own counts and
+relations.
+# Repair and acceptance plan for the direct positive plane materialization
+
+Starting red proof: `0af63dbfa3d1319772ab769ef5c6216369b1a6b6`, with the
+3000-plane counterexample in `issue588-public-Otilde-plus-3000-red.log`.
+The original full 189720/569160 acceptance remains open.
+
+## Root cause
+
+The direct cusp constructor materializes a normalized integral isometry for
+every plane before computing the cusp span. Those isometries and the associated
+category objects remain strongly represented even after
+`release_isotropic_lift_of_span` removes the split registry entry; the counter at
+every checkpoint is therefore zero while RSS grows. The measured per-16-position
+costs are:
+
+| operation | cumulative seconds |
+| --- | ---: |
+| `_raw_direct_plane_transport_at` | 1.5867492 |
+| `_direct_plane_transport_at` | 2.2857010 |
+| transport after normalization | 0.0726615 |
+| cusp construction | 0.0140336 |
+| representative reconstruction | 0.0350182 |
+| process after the 16 positions | 454.3008 MiB |
+
+That probe retains 110 lattice-isometry morphisms and 117 integer matrices after
+collection, beside a large owned-ring/category object graph. It establishes the
+materialization cost without the failed `cProfile` run, whose overhead prevented
+collection of a line row.
+
+The normalized lift stabilizer fixes the base plane, so the raw and normalized
+direct transports have the same span. Their finite images also agree. The cusp
+already stores its lift as a word and constructs the normalized isometry only
+when an integral transport is requested. Constructing the normalized isometry on
+the initial span-forming path is consequently redundant and is the retention
+mechanism to repair.
+
+## Focused repair
+
+1. Give `coble.py` one owner for direct transport rows, finite image, signed word,
+   and spinor sheet. The real spinor character is a homomorphism, so the raw
+   sheet is the parity of the retained direct generator characters instead of a
+   fresh real-spinor computation per newly constructed plane. Check the existing
+   direct normalized operation against those exact data at representative
+   positions, including both sheets.
+2. Use those same integral rows to apply the section action directly to the base
+   plane's standard coordinates. The public `PrimitiveIsotropicSubobjects`
+   constructor still checks rank, primitivity, and total isotropy. No span-only
+   substitute is returned.
+3. In `_coble_direct_plane_cusps.element_at`, construct that genuine plane and
+   register its identical finite image and signed word, with its full 28-generator
+   stabilizer, without first constructing the redundant normalized isometry.
+   `_spelled_lift` still constructs the normalized integral transport on demand
+   through the existing normalized operation; registry release and readers'
+   semantics do not change.
+4. Preserve direct right-coset ordering, resume positions, exact class index,
+   genuine primitive spans, finite-image-separated vertices, and retained edge
+   objects. Do not change counts, grouping, public relations, or the other kernel
+   row to obtain this repair.
+
+## Acceptance
+
+1. Focused direct-section check: the coordinate construction agrees with the
+   normalized transport's span, finite image, word and spinor flip on both
+   sheets; normalized on-demand lifts preserve the actual Gram tensor and their
+   registered discriminant images.
+2. Unchanged red probe rerun at 3000 planes: all 9000 line-plane candidates,
+   primitive representatives, distinct spans, endpoint keys and plane degrees
+   pass; own-process VmHWM and tree RSS are below 2560 MiB; the run returns before
+   the existing 1800 s slice bound. Record actual time, peak and exit status.
+3. Existing positive public-prefix/resume and 200-distinct-plane regressions run
+   unchanged. The complete #585 27/297/2997 route-comparison evidence remains
+   valid and is restated only as sliced relation evidence.
+4. Only after (2), run each original full kernel row separately: 527 line cusps,
+   189720 primitive plane cusps with 189720 distinct spans and checked
+   representatives, 569160 unique incidence edges, exact `(1080,3)` degree
+   sequence, complete endpoint digest, below 2560 MiB peak tree RSS. The public
+   calls retain the existing 3400 s cap and the complete process retains the
+   existing 3600 s bound. A timeout is never acceptance.
+5. Commit the owner repair separately after the red proof, retain all red and
+   post-fix logs, request independent review of the complete contribution, and
+   push only the reviewed commits to ordinary `main` history. No result for
+   #636/#637 incidence or for the rest of #381 is claimed, and #594 is not started.
+
+## The complete generic relation exceeds the bound before representative validation
+
+At `4316404`, the ordinary full `Otilde` process returned the public incidence
+row in 2486.8 s: 527 line cusps, 189720 plane cusps, 569160 distinct edges, line
+degrees `{1080}` and plane degrees `{3}`. Its ordered endpoint digest is
+`0b9b01d754d33ff81d26926b7c2abeda1bba6c7a988947f163829f45f401c04f`.
+Those facts are retained, not discarded.
+
+They are not full acceptance. The later representative audit reached position
+100000 at 3522.9040 s, with 100000 distinct spans, and own-process VmHWM was already
+2661.7891 MiB. The outer 3600 s process bound then stopped it before the remaining
+89,720 representatives. The memory excess exists independently of a timeout, at
+more than 100 MiB above the 2.5 GiB threshold. `issue588-full-Otilde-red.log`
+preserves the actual calls, completed relation, digest, degree sequence and partial
+representative checkpoints.
+
+The retained relation is assembled with an eager inverse-position dictionary and
+materialized a second point tuple at the driver boundary. The certificate audit
+also holds dense endpoint-uniqueness and cusp-position tables. The repair must
+retain the relation, its exact ranking/membership when requested, and its complete
+uniqueness proof while removing redundant eager storage. The 3600 s process cap is
+not raised, and no `Otilde+` full row is attempted while that owner issue remains.
+
+## Retaining the relation with less indexing overhead
+
+The relation's inverse position map is now constructed only on the first
+ranking/membership query. `from_indexed` reads its points as before, so its own
+ranking behavior is unchanged. `run_row` no longer converts the whole relation
+into an extra tuple at the driver boundary.
+
+The driver's duplicate proof retains every endpoint position. It stores packed
+`(line, plane)` keys in an eight-byte unsigned array, sorts that buffer in place
+with NumPy, and rejects adjacent equal keys before the same coverage and degree
+checks. It does not deduplicate mathematical output; the public row is still
+returned in full with all 569160 genuine edge records and its original ordered
+endpoint digest.
+
+Retained semantic checks at this revision:
+
+- Both small kernel rows return four distinct edges over three line and two plane
+  cusps, with unchanged ordered SHA-256
+  `47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085`,
+  548 MiB peak tree RSS and launcher exit 0 (`issue588-small-kernel-driver-green.log`).
+- Lazy ranking on a real finite relation works, and duplicating its first real
+  edge produces `CONTRACT_VIOLATION`, status 2, instead of changing the counts
+  (`issue588-duplicate-endpoint-green.log`).
+
+An optional plane-class-index run also exposed the pre-existing
+`PreimageSubgroups.parent_class.domain` absence in the driver rather than a new
+regression. That optional output is not used by this issue's full acceptance.
+No time or memory bound was raised after the full red run.
+
+## Complete representatives, but the audit still exceeds the bound
+
+At `164c1b0`, the generic full row has all required mathematical outputs:
+the public incidence calls return in 1741.0 s with the same 527/189720/569160
+counts, `(1080,3)` degrees and `0b9b01d7...` digest. The subsequent all-representative
+validation completes all 189720 primitive rank-two planes and 189720 distinct spans.
+That total takes 2710.8139 s, safely inside the existing 3600 s process bound.
+
+Its memory is nevertheless too large:
+
+| measure | red `4329af0` | near-miss `164c1b0` |
+| --- | ---: | ---: |
+| public incidence calls | 2486.8 s | 1741.0 s |
+| representatives completed | 100000 | 189720 |
+| own-process VmHWM | 2661.7891 MiB | 2638.9688 MiB |
+| peak tree RSS (before red kill) | killed | 2584 MiB |
+| launcher | killed | exit 2 at memory assertion |
+
+`issue588-full-Otilde-indexing-red.log` retains the complete primitive/relation audit
+at this near-miss. The remaining work is storage in the audit itself, not cardinalities,
+primitive support, or relation fidelity. The cusp-ID lookup maps and integer-set
+coverage/degree tables are the next owner measured at the same public path.
+
+## Typed cusp lookup and coverage tables
+
+The driver now searches sorted 64-bit cusp identifiers rather than maintaining an
+inverse-ID dictionary. Off-row candidates still use the cusps' exact equality and
+witness fallback. Plane and line coverage flags are Boolean arrays, and their
+degree counters are unsigned integer arrays. A repeated packed endpoint still
+returns `CONTRACT_VIOLATION`, and missing vertices use the same first-position
+diagnostic.
+
+Both small kernel rows keep four edges and digest `47249bbc...` at 547 MiB. The
+duplicated real incidence is still rejected at 522 MiB. The complete full row,
+not these small specimens, decides whether the target holds.
+
+## Exact-coordinate subobjects and the per-plane duplicate filter
+
+The last complete ordinary-kernel run at clean `e07f504` retained every required
+mathematical output but was still red on memory: 527 line cusps, 189720 primitive
+planes with distinct spans, 569160 distinct edges, degrees `(1080,3)`, 2729.7368
+seconds and own-process VmHWM 2760.0234 MiB. The strict bound is 2560 MiB. No
+complete `Otilde+` row has run. The focused repair below does not change that
+acceptance state.
+
+The uncommitted integral-only cache key first failed the unchanged 3000-plane
+census before its first plane with `AssertionError: (3)/(2)`
+(`issue588-census-rational-red.log`). A focused public-constructor regression
+then recorded one passing integral case and the same rational failure
+(`issue588-subobject-cache-focused-red.log`). Its red proof is `6fa9676`.
+
+Both subobject constructors now use one key: the ambient module and the exact
+coordinate tuples of the spanning basis in that module's framing. There is no
+denominator assertion, integer conversion, truncated coordinate, address-only
+key, or second rational fallback representation. The weak values retain their
+previous lifetime, and the key no longer holds the basis elements.
+
+The duplicate experiment is retained only as a per-plane line-cusp set. It
+suppresses repeated lines from several covering positions at one plane. The
+undefined global-rescan branch is gone; there is no scan of previously yielded
+incidences and no global endpoint-pair set. Valid cusp rows still decide every
+line-plane pair through the same finite-image key.
+
+| focused check | result |
+| --- | --- |
+| unchanged exact-coordinate regression | 2 passed in 0.81 s; integral and rational identity/release, rational Gram entry `9/2` (`issue588-subobject-cache-focused-green.log`) |
+| established integral JSON probe | `live_identity: true`, `released_after_drop: true` (`issue588-integral-coordinate-cache-green.log`) |
+| unchanged 3000-plane census | 3000 primitive planes and distinct spans, 9000 distinct edges, plane degrees `{3}`, 527 distinct finite line keys, zero retained lifts; 97.2694 s, 983 MiB peak VmHWM, exit 0 (`issue588-census-exact-coordinate-green.log`) |
+| both small kernel rows | four distinct edges, degree two at each plane, unchanged endpoint digest, 548 MiB peak, exit 0 (`issue588-small-kernel-filter-green.log`) |
+| distinct registered finite images | two plane cusps have two pairwise-distinct registered finite images, before release (`issue588-finite-image-control-green.log`) |
+
+The census's measured 100-to-3000 band grows from 946.55078125 to 978.625 MiB,
+an increase of 32.07421875 MiB over 2900 planes; its elapsed band averages
+0.01495 seconds a plane. This is the whole retained census's measured growth,
+not an isolated saving assigned to the filter and not a full-row extrapolation.
+The green slice establishes relation fidelity and bounded memory behavior after
+the representation repair. Full 189720-plane/569160-edge certification remains
+the later delivery check, with the original 3600-second and 2560-MiB limits.
+
+## Independent focused acceptance
+
+The independent reviewer of `6b1a3e8a47273f3e7742aa9d2c4c99b666063803`
+returned PASS for the exact-coordinate and per-plane-filter claims after reading
+the final source diff and focused tests/logs. The adjudication checked the same
+source lines, the 2-test red/green JUnit reports, and the completed census. See
+`issue588-focused-independent-review.md`. An earlier reviewer exhausted its call
+budget without a report and supplied no acceptance.
+
+The reviewer correctly qualifies that the runtime logs name the red-proof parent
+plus the uncommitted repair, not the final commit label; final-code acceptance
+comes from direct inspection of that exact diff, whose bytes are what the commit
+records. This is independent acceptance of the focused change only. Full-row
+certification remains outstanding under the unchanged 3600-second/2560-MiB
+contract.
+
+## Post-relation carried-transport release
+
+The complete ordinary row at `9a8429c` finished every mathematical check but
+remained memory-red at 2563.34375 MiB. At the post-relation boundary its
+quotient still held 529 transport datums. `11beb28` reproduces that exact state
+on the real 10000-plane row: all 529 `TransportedIsotropicObject` records and
+all 529 references of each role remain alive, with zero RSS reclamation
+(`issue588-carried-transport-red.log`). The retained registry owner is not a
+hypothesis.
+
+`release_all_isotropic_transports()` now releases the whole registry at the
+quotient. The full acceptance driver invokes it only after the complete
+relation and expected counts have passed, then runs `gc.collect()` before the
+unchanged representative audit. Cusp, span, incidence, representative and
+finite-image assertions remain in force.
+
+The corrected green experiment repeats the identical 10000-plane input and
+acceptance helpers. It records 529 records becoming zero, 30000 distinct edges
+over 10000 planes and 525 incident lines, all plane degrees three, 527 distinct
+finite keys, 10000 primitive planes and distinct spans, the same endpoint
+digest on a second contract pass, and `CONTRACT_VIOLATION` for the duplicated
+real edge. Those values match the red run. The bounded digest
+`8c0b52a4dce0c832264f111f8234cc1947d5920cff7ea9934908b790b2bc83ed` is
+unchanged, and the driver-report digest
+`286c10cecd68d401ea6b7ff65dacf37756ec177888ea924ced370b0e1138d864` is also
+unchanged.
+
+Memory at the identical representative endpoint falls from 1061.16015625 to
+1046.93359375 MiB, a saving of 14.2265625 MiB, exceeding the required 4 MiB.
+The 527 transport references still resolve to only 11 distinct isometries,
+while three subobjects and one source remain externally referenced; the probe
+records their referrer families rather than pretending they are per-cusp
+objects. Immediate post-clear RSS is unchanged, so this evidence is explicitly
+the completed 10000-representative path, not an instant allocator claim or a
+full-row extrapolation (`issue588-carried-transport-green.log`, launcher exit
+0). No subsequent full `Otilde` or `Otilde+` attempt has run at this repair.
+
+## Independent carried-transport review
+
+The independent review of `4a9f7ae3fc64d32c65fb4ef1625216cc0426cad1`
+returned PASS for this focused resource repair and was checked against the
+current source and logs. See
+`issue588-carried-transport-independent-review.md`. It confirms the owning
+release and boundary, the valid red/green experiment, all unchanged
+mathematical controls and the 14.2265625 MiB completed-path saving.
+
+Its limits are retained: immediate RSS delta is zero; surviving references
+include three subobjects, one source and 11 distinct isometries; red and green
+ran once each on their recorded parent-plus-edit states; referrer details are
+sampled; and the supplied red baseline was checked against the red log rather
+than automatically authenticated by the green driver. This PASS authorizes
+only one actual full ordinary-row certification, not acceptance of either row.
+The existing launcher, not the Python driver alone, enforces the outer
+3600-second bound.

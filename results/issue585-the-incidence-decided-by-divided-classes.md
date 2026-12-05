@@ -70,15 +70,17 @@ does not separate the vertices and a lattice witness does.
 Three comparisons, because the two routes can be run together on different
 lattices.
 
-**On `T_Co`'s own slice, line by line.**  `probe-585-classes.py` walks ten
-planes of `Otilde(T_Co)`'s row and, at every one of the thirty lines, compares
-the class pair the finite image carried with the class pair of the line the
-certificate route actually carried there (`_isotropic_line_class_points` of the
-transported line), and the class route's key with the certificate route's own
-`_isotropic_line_image_key` of that line.  `classes-10.log`: 30 of 30 class
-pairs agree and 30 of 30 keys agree.  `probe-585-walk.py` with
-`PROBE_PHASE=check`, over the row's first hundred planes (`walk-row-1000.log`):
-**297 of 297**, and no disagreement at any line of any plane.
+**On `T_Co`'s own slice, line by line.**  `probe-585-classes.py` walks the nine
+nonreference planes of a ten-plane slice of `Otilde(T_Co)`'s row and, at every
+one of their 27 carried lines, compares the class pair the finite image carried
+with the class pair of the line the certificate route actually carried there
+(`_isotropic_line_class_points` of the transported line), and the class route's
+key with the certificate route's own `_isotropic_line_image_key` of that line.
+`classes-10.log`: 27 of 27 class pairs agree and 27 of 27 keys agree.
+`probe-585-walk.py` with `PROBE_PHASE=check`, over the row's first hundred planes
+(`walk-row-1000.log`): **297 of 297**, and no disagreement at any line of any
+plane.  The complete 10-, 100- and 1000-plane comparison in section 6 supersedes
+the old probe's early stopping rule without discarding these 297 agreements.
 
 The line cusp row of `T_Co` is what an edge-set comparison on `T_Co` itself
 would need, and it does not return here: `probe-585-linerow.py` builds
@@ -190,3 +192,111 @@ The time does not fall with it: 53-66 ms a plane is 10000-12500 s at 189720
 planes, against the driver's 10800 s cap.  The three terms that bound the row are
 therefore the plane row's memory, the dual-action inversion's 51-65 ms, and the
 cap; the first is #584's and the second is the repair named in section 4.
+
+## 6. The original acceptance: a proof and the complete sliced comparison
+
+The independent reconciliation was right about the old probe, not about a
+counterexample in the route: its `CHECK` branch stopped after position 99.  The
+repair here is to the acceptance certificate only.  The starting revision was
+`14cd651136cfe6c20a77898e38d15d2b7c282c22`; no library source is changed, and
+the preserved `f70c082246818972cc0aed87642f8d11386b173e` route and its 7.9 KB
+measurement above are untouched.
+
+### Why the carried class data decides the same edge at every representative
+
+For a primitive isotropic line `x = <v>`, let `d(v)` be the positive generator
+of `b(v,L)` and let `delta(x) = {[v/d(v)], -[v/d(v)]}` in `A_L`.  An integral
+isometry `g` preserves this bilinear-form image, so `d(gv) = d(v)` and
+
+```
+    delta(g x) = rho(g) delta(x).
+```
+
+Dutour Sikirić--Hulek, arXiv:2302.01679v2, §3.6 defines building incidence by
+inclusion after taking subgroup orbits, and Lemma 3.6 supplies the finite
+double-coset reduction used to cover a plane's stabilizer orbits of lines.  The
+original public operation transports a reference flag by
+`move = s_P s_P0^{-1}` and reads the resulting line.  The alternate operation
+applies `rho(move)` to that line's class pair.  Equivariance therefore gives,
+at every covering position and every plane,
+
+```
+    carried class pair = delta(original transported line),
+    carried orbit key  = original line's orbit key.
+```
+
+On a successful alternate call the orbit key names exactly one line cusp.  The
+original span shortcut returns that same cusp (its representative has the same
+key), and its keyed route returns it directly; both routes use the plane cusp
+being walked.  If a key names several cusps, the alternate route's named
+refusal applies instead of an unsupported choice.  Thus the complete per-plane
+incidence relations agree wherever the alternate route returns, independently
+of the numerical comparison and independently of #319's acceptance, which did
+not certify this route.
+
+### What the completed probe actually asserts
+
+The first phase runs the divided-class walk alone.  It records every candidate
+and the exact endpoint relation as (the sorted markers of the divided-class
+orbit key, the plane's Hermite span rows).  These are stable mathematical keys,
+not process-local cusp identities.  The second phase independently reconstructs
+every original flag with `transport_covering` and, at every candidate:
+
+* asks the actual lattice inclusions whether the transported line is contained
+  in the transported plane, retaining both `True` and `False` outcomes;
+* computes the line's divided-class pair directly from the lattice and compares
+  it with the finite-image carry;
+* computes both line-orbit keys and both exact plane spans; and
+* inserts the original endpoint into a separate result set only when it is
+  geometrically incident, then compares the complete old and new result sets,
+  not merely their previously returned edges or their common subset.
+
+The assertions at each prefix require every candidate comparison, every class,
+key, endpoint and containment-outcome agreement, zero old-only records and zero
+new-only records.  The plane-100 result set is also retained as a subset of the
+plane-1000 result set, preserving all 297 accepted agreements.  Digest equality
+is evidence of those exact set comparisons, never a substitute for them.
+
+The certificate phase runs only after the class phase's RSS samples.  Its
+marginal coefficient has its own baseline, so original flag construction cannot
+inflate the alternate walk's memory figure.  The script and both logs are
+`.tmp/issue585/run-complete-acceptance.sh`,
+`walk-complete-pre-1000.log` and `walk-complete-post-1000.log`.
+
+### Exact measurements
+
+Both invocations used `PROBE_PLANES=1000 PROBE_PHASE=check` in the pinned Sage
+11.0.beta5 image, a 580 s inner kill and a 600 s outer job bound.  The bound was
+chosen from the old first-lift cost of 180.42--273.21 s and old complete times
+of 273.8--359.1 s, not asserted as a universal budget.  The current first lift
+cost 7.66 s red and 8.83 s green.  No 189720-plane matrix was run.
+
+| invocation | wall | peak tree RSS | exit | comparison |
+| --- | ---: | ---: | ---: | --- |
+| pre-change | 72.5 s | 813 MiB | 1 | 297 of 2997 candidates; intended completeness assertion failed |
+| complete post-change | 117.5 s | 791 MiB | 0 | 2997 of 2997 candidates and all assertions passed |
+
+Each row below is cumulative from the first nonreference plane, so the three
+candidate universes are 27, 297 and 2997.  `class KB/plane` and `certificate
+KB/plane` are marginal residential-set differences divided by the number of
+nonreference planes; the two phases have different baselines.
+
+| planes | candidates = agreements | edges | nonedges | old/new results | old-only/new-only | class RSS (MiB) | class KB/plane | certificate RSS (MiB) | certificate KB/plane |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 27 = 27 | 27 | 0 | 27 = 27 | 0 / 0 | 785.676 | 18.667 | 673.738 | 56.000 |
+| 100 | 297 = 297 | 297 | 0 | 297 = 297 | 0 / 0 | 786.695 | 12.242 | 679.121 | 60.768 |
+| 1000 | 2997 = 2997 | 2997 | 0 | 2997 = 2997 | 0 / 0 | 673.246 | -115.075 | 713.047 | 40.797 |
+
+The old/new SHA-256 digests agree at each prefix, respectively
+`82709941b761b6df8120ba5a7eb14e1ca8086773a08486335f1bd791f2c58bde`,
+`5becf5987064132968c5a456f12b4a095be572473f3b368763855645dcebd6b9`, and
+`d99e23958a376bd2b0823f034f553c36fe9c8ea7375eb6b5dbb8879e44a24484`.
+From plane 100 to plane 1000 the class phase's measured RSS change is -129.080
+KB a plane.  That negative figure is the actual allocator-level record on this
+tree, not a fabricated positive retention estimate: after plane 300 the process
+returns memory to the system, while the certificate phase grows above its own
+baseline at every slice.  The small-slice class coefficients also include the
+probe's bounded first-call and acceptance-record costs.  The preserved
+`f70c082` 7.9 KB measurement is therefore left in section 4 rather than being
+replaced with an invented constant.  Nothing here claims an asymptotic runtime
+bound or performs the #586 optimization.

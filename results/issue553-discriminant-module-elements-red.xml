@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="18.167" timestamp="2026-12-02T20:57:24.891551+00:00" hostname="ubuntu"><testcase classname="tests.forms.test_discriminant_module_elements.sage" name="test_a_two_elementary_discriminant_module_enumerates_each_class_once" time="0.746" /><testcase classname="tests.forms.test_discriminant_module_elements.sage" name="test_a_cyclic_discriminant_module_of_order_4096_enumerates_each_class_once" time="0.795" /><testcase classname="tests.forms.test_discriminant_module_elements.sage" name="test_the_doubled_polar_form_is_integral_exactly_when_a_class_is_characteristic" time="0.515" /><testcase classname="tests.forms.test_discriminant_module_elements.sage" name="test_a_class_is_characteristic_exactly_when_the_definition_says_so" time="0.935" /><testcase classname="tests.forms.test_discriminant_module_elements.sage" name="test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums" time="14.599"><failure message="AssertionError: compared 46 of 512 classes&#10;assert 46 == 512&#10; +  where 512 = int(512)&#10; +    where 512 = cardinality()&#10; +      where cardinality = Finitely presented module on 9 module generators over Integer Ring with invariant factors Invariant-factor family: [0 \u21a6 2, 1 \u21a6 2, 2 \u21a6 2, 3 \u21a6 2, 4 \u21a6 2, 5 \u21a6 2, 6 \u21a6 2, 7 \u21a6 2, 8 \u21a6 2].cardinality">def test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums() -&gt; None:
+        r"""On ``A_{&lt;2&gt; + U(2)^4}`` every generator and every sum of two agrees.
+
+        The module has 512 classes and nine generating ones, of which exactly the
+        ``&lt;2&gt;`` class has norm ``1/2`` and is characteristic.  The definition is
+        read over the whole module -- ``q(a) - b(a, c)`` an integer for every class
+        ``a`` -- and the decision under test is read on the zero class, on the nine
+        generating classes and on their 36 pairwise sums, the classes outside the
+        generating family that a decision reading that family alone is not
+        automatically right about.
+        """
+        module = _discriminant_module(4)
+        definition = _characteristic_by_the_definition(module)
+        decided = _generating_classes_and_their_sums(module)
+        assert sum(1 for candidate in decided) == 46
+        assert sum(1 for candidate in definition) == 1
+        assert sum(1 for candidate in decided if candidate.is_characteristic()) == sum(
+            1 for candidate in decided if candidate in definition
+        )
+        comparison_count = 0
+        for candidate in decided:
+            assert candidate.is_characteristic() is (candidate in definition)
+            comparison_count += 1
+&gt;       assert comparison_count == int(module.cardinality()), (
+            f"compared {comparison_count} of {module.cardinality()} classes"
+        )
+E       AssertionError: compared 46 of 512 classes
+E       assert 46 == 512
+E        +  where 512 = int(512)
+E        +    where 512 = cardinality()
+E        +      where cardinality = Finitely presented module on 9 module generators over Integer Ring with invariant factors Invariant-factor family: [0 \u21a6 2, 1 \u21a6 2, 2 \u21a6 2, 3 \u21a6 2, 4 \u21a6 2, 5 \u21a6 2, 6 \u21a6 2, 7 \u21a6 2, 8 \u21a6 2].cardinality
+
+tests/forms/test_discriminant_module_elements.sage:190: AssertionError</failure></testcase><testcase classname="tests.forms.test_discriminant_module_elements.sage" name="test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued" time="0.126" /></testsuite></testsuites>

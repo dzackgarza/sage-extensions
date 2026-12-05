@@ -9,15 +9,15 @@ costs one class whatever the order of ``A``.
 
 A class ``c`` is characteristic when ``b(c, a) = q(a)`` modulo ``1`` for every
 class ``a``: H. Ito and H. Ohashi, *Classification of involutions on Enriques
-surfaces*, arXiv:1302.2316v3, Section 2, p. 4.  Reading that condition over a
+surfaces*, arXiv:1302.2316v3, Section 2.  Reading that condition over a
 generating family rather than over every class is a consequence of ``2b`` being
 integer-valued, which makes ``q`` modulo the integers a homomorphism.  The
 hypothesis is not free: it holds on ``A_{<2> + U(2)^rank}`` and fails on
 ``<4>``, ``[[2, 1], [1, 2]]`` and ``<2> + <6>``, and each of those is exhibited
 against the definition.  On a module where the hypothesis holds, the decision is
-compared with the definition on every class at rank two and on the generating
-classes and their sums at rank four: the classes that are not generators are the
-ones a decision reading the defining family instead of the module would miss.
+compared with the definition on every class at ranks two and four: the classes
+that are not generators are the ones a decision reading the defining family
+instead of the module would miss.
 """
 
 from sage_extensions.all import *
@@ -76,34 +76,56 @@ def _characteristic_by_the_definition(module):
     )
 
 
-def _generating_classes_and_their_sums(module):
-    r"""The zero class, the generating classes of ``module``, and their pairwise sums.
+def _compare_every_characteristic_decision_with_definition(module):
+    r"""Compare every public decision with the literal definition, and count both.
 
-    A decision that agrees with the definition on the generating family alone
-    has been shown only on the classes it read; a sum of two generators is a
-    class outside that family.
+    The expected answer is computed only from ``q`` and ``b`` on all classes.
+    Each actual call and its expected answer precede the next candidate, so a
+    returned comparison count records the decisions actually made rather than
+    the size of a sample chosen in advance.  The second count is the number of
+    characteristic classes certified by the independent definition.
     """
-    generating_classes = tuple(module.module_generators())
-    return (
-        (module.zero(),)
-        + generating_classes
-        + tuple(
-            left + right
-            for index, left in enumerate(generating_classes)
-            for right in generating_classes[index + 1:]
+    classes = tuple(module.elements())
+    norms = tuple(module.q(a).lift() for a in classes)
+    comparison_count = 0
+    characteristic_count = 0
+    for candidate in classes:
+        characteristic_by_definition = all(
+            norm - module.b(a, candidate).lift() in ZZ
+            for a, norm in zip(classes, norms, strict=True)
         )
-    )
+        assert candidate.is_characteristic() is characteristic_by_definition, (
+            f"{candidate} has the wrong characteristic decision"
+        )
+        comparison_count += 1
+        if characteristic_by_definition:
+            characteristic_count += 1
+    return comparison_count, characteristic_count
 
 
-def test_a_two_elementary_discriminant_module_enumerates_each_class_once() -> None:
+def test_a_two_elementary_discriminant_module_enumerates_each_class_once(record_property) -> None:
     r"""``A_{<2> + U(2)^rank}`` is enumerated once, for two ranks.
 
     ``|det(<2> + U(2)^rank)| = 2^(2 rank + 1)``, so the two enumerations are
-    over 32 and 512 classes.
+    over 32 and 512 classes.  The finite ordered set refuses duplicate points;
+    its cardinality and its complete iteration are both compared with the
+    determinant-derived module order.  The native test report records wall times
+    for first calls to ``elements()`` on these two specimens, with no timing assertion.
     """
     for rank in (2, 4):
-        assert _enumerates_each_class_once(
-            NamedLattices.Z_2 + NamedLattices.U_2**rank
+        lattice = NamedLattices.Z_2 + NamedLattices.U_2**rank
+        module = lattice.discriminant_group()
+        cardinality = abs(int(lattice.gram_matrix().determinant()))
+        started = walltime()
+        elements = module.elements()
+        elapsed = walltime(started)
+        assert int(module.cardinality()) == cardinality
+        assert elements.cardinality() == cardinality
+        assert sum(1 for _ in elements) == cardinality
+        record_property(f"enumeration_k_{rank}_cardinality", cardinality)
+        record_property(f"enumeration_k_{rank}_wall_seconds", elapsed)
+        record_property(
+            f"enumeration_k_{rank}_seconds_per_element", elapsed / cardinality
         )
 
 
@@ -164,27 +186,32 @@ def test_a_class_is_characteristic_exactly_when_the_definition_says_so() -> None
         )
 
 
-def test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums() -> None:
-    r"""On ``A_{<2> + U(2)^4}`` every generator and every sum of two agrees.
+def test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums(record_property) -> None:
+    r"""At ranks two and four every class, generators and sums included, agrees.
 
-    The module has 512 classes and nine generating ones, of which exactly the
-    ``<2>`` class has norm ``1/2`` and is characteristic.  The definition is
-    read over the whole module -- ``q(a) - b(a, c)`` an integer for every class
-    ``a`` -- and the decision under test is read on the zero class, on the nine
-    generating classes and on their 36 pairwise sums, the classes outside the
-    generating family that a decision reading that family alone is not
-    automatically right about.
+    Each module has one characteristic class, the ``<2>`` class of norm
+    ``1/2``.  The definition is read independently through the actual formula
+    ``q(a) - b(a, c) in ZZ`` for every pair of classes.  The comparison count
+    must equal the determinant-derived module order at both ranks, so the
+    rank-four check makes all 512 decisions rather than only the 46 decisions
+    on zero, nine generators and their pairwise sums.
     """
-    module = _discriminant_module(4)
-    definition = _characteristic_by_the_definition(module)
-    decided = _generating_classes_and_their_sums(module)
-    assert sum(1 for candidate in decided) == 46
-    assert sum(1 for candidate in definition) == 1
-    assert sum(1 for candidate in decided if candidate.is_characteristic()) == sum(
-        1 for candidate in decided if candidate in definition
-    )
-    for candidate in decided:
-        assert candidate.is_characteristic() is (candidate in definition)
+    for rank in (2, 4):
+        lattice = NamedLattices.Z_2 + NamedLattices.U_2**rank
+        module = lattice.discriminant_group()
+        cardinality = abs(int(lattice.gram_matrix().determinant()))
+        comparison_count, characteristic_count = (
+            _compare_every_characteristic_decision_with_definition(module)
+        )
+        assert comparison_count == cardinality, (
+            f"k={rank}: compared {comparison_count} of {cardinality} classes"
+        )
+        assert characteristic_count == 1
+        record_property(f"comparison_k_{rank}_count", comparison_count)
+        record_property(f"comparison_k_{rank}_cardinality", cardinality)
+        record_property(
+            f"comparison_k_{rank}_characteristic_classes", characteristic_count
+        )
 
 
 def test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued() -> None:

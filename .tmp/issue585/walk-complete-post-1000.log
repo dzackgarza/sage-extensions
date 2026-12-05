@@ -1,0 +1,48 @@
+# tree: ca3fc9b9415a00ccbb59f6c4b6ca9b74c701b5b5
+# status:  M .tmp/issue585/probe-585-walk.py
+# load: 1.02 0.38 0.30
+# program: .tmp/issue585/probe-585-walk.py PROBE_PLANES=1000 PROBE_PHASE=check
+# inner process bound: 580 s; outer job bound: 600 s; reason: prior split 180.42--273.21 s and full invocations 273.8--359.1 s
+         1.46 s  T_Co, Otilde and its character quotient  rss    285.4 MiB
+         3.05 s  the plane's parabolic: 57 generators  rss    420.6 MiB
+         8.83 s  the split's first lift  rss    716.3 MiB
+         7.87 s  1000 planes of the row, one registered lift each  rss    782.0 MiB
+         6.92 s  the row's one covering (3 flags) and its class pairs  rss    785.5 MiB
+  [class walk plane      2/1000]     0.038 s   37.509 ms a plane  rss    785.6 MiB  keys 3  candidates 3 results 3  [product 1.03 span 0.93 morphism 34.44 carry 0.09 keys 1.02 ms]
+  [class walk plane      3/1000]     0.039 s   38.161 ms a plane  rss    785.6 MiB  keys 5  candidates 6 results 6  [product 0.87 span 0.91 morphism 35.27 carry 0.07 keys 1.04 ms]
+  [class walk plane      4/1000]     0.039 s   38.300 ms a plane  rss    785.6 MiB  keys 7  candidates 9 results 9  [product 0.90 span 0.91 morphism 35.36 carry 0.08 keys 1.05 ms]
+  [class walk plane      5/1000]     0.036 s   37.659 ms a plane  rss    785.6 MiB  keys 9  candidates 12 results 12  [product 0.91 span 0.92 morphism 34.75 carry 0.07 keys 1.02 ms]
+  [class walk plane      6/1000]     0.038 s   37.601 ms a plane  rss    785.6 MiB  keys 11  candidates 15 results 15  [product 0.86 span 0.92 morphism 34.76 carry 0.07 keys 1.00 ms]
+  [class walk plane      7/1000]     0.041 s   38.066 ms a plane  rss    785.6 MiB  keys 11  candidates 18 results 18  [product 0.82 span 0.92 morphism 35.27 carry 0.06 keys 0.99 ms]
+  [class walk plane      8/1000]     0.037 s   37.933 ms a plane  rss    785.7 MiB  keys 12  candidates 21 results 21  [product 0.80 span 0.91 morphism 35.18 carry 0.06 keys 0.98 ms]
+  [class walk plane      9/1000]     0.037 s   37.847 ms a plane  rss    785.7 MiB  keys 14  candidates 24 results 24  [product 0.79 span 0.91 morphism 35.11 carry 0.06 keys 0.97 ms]
+  [class walk plane     10/1000]     0.039 s   37.958 ms a plane  rss    785.7 MiB  keys 16  candidates 27 results 27  [product 0.77 span 0.90 morphism 35.25 carry 0.06 keys 0.97 ms]
+  [class walk plane    100/1000]     3.740 s   41.227 ms a plane  rss    786.7 MiB  keys 56  candidates 297 results 297  [product 0.73 span 0.87 morphism 38.63 carry 0.05 keys 0.95 ms]
+  [class walk plane    200/1000]     4.494 s   44.935 ms a plane  rss    787.1 MiB  keys 80  candidates 597 results 597  [product 0.74 span 0.86 morphism 42.34 carry 0.06 keys 0.94 ms]
+  [class walk plane    300/1000]     4.659 s   46.585 ms a plane  rss    787.6 MiB  keys 104  candidates 897 results 897  [product 0.70 span 0.85 morphism 44.07 carry 0.05 keys 0.92 ms]
+  [class walk plane    400/1000]     4.785 s   47.849 ms a plane  rss    742.5 MiB  keys 127  candidates 1197 results 1197  [product 0.74 span 0.86 morphism 45.24 carry 0.06 keys 0.95 ms]
+  [class walk plane    500/1000]     5.014 s   50.130 ms a plane  rss    720.9 MiB  keys 134  candidates 1497 results 1497  [product 0.74 span 0.87 morphism 47.51 carry 0.06 keys 0.95 ms]
+  [class walk plane    600/1000]     5.116 s   51.154 ms a plane  rss    678.0 MiB  keys 160  candidates 1797 results 1797  [product 0.77 span 0.87 morphism 48.49 carry 0.06 keys 0.97 ms]
+  [class walk plane    700/1000]     5.214 s   52.139 ms a plane  rss    671.5 MiB  keys 167  candidates 2097 results 2097  [product 0.79 span 0.88 morphism 49.44 carry 0.06 keys 0.97 ms]
+  [class walk plane    800/1000]     5.174 s   51.731 ms a plane  rss    671.8 MiB  keys 178  candidates 2397 results 2397  [product 0.79 span 0.84 morphism 49.12 carry 0.06 keys 0.93 ms]
+  [class walk plane    900/1000]     4.942 s   49.411 ms a plane  rss    672.6 MiB  keys 197  candidates 2697 results 2697  [product 0.70 span 0.85 morphism 46.90 carry 0.06 keys 0.91 ms]
+  [class walk plane   1000/1000]     5.455 s   54.543 ms a plane  rss    673.2 MiB  keys 204  candidates 2997 results 2997  [product 0.94 span 0.88 morphism 51.61 carry 0.08 keys 1.03 ms]
+        48.94 s  the divided-class walk over 999 planes  rss    673.2 MiB
+  [acceptance slice] {'candidates': 27, 'agreements': 27, 'class_agreements': 27, 'key_agreements': 27, 'endpoint_agreements': 27, 'outcome_agreements': 27, 'edges': 27, 'nonedges': 0, 'old_results': 27, 'new_results': 27, 'old_only': 0, 'new_only': 0, 'old_digest': '82709941b761b6df8120ba5a7eb14e1ca8086773a08486335f1bd791f2c58bde', 'new_digest': '82709941b761b6df8120ba5a7eb14e1ca8086773a08486335f1bd791f2c58bde', 'class_rss_mib': 785.676, 'class_kb_per_plane': 18.667, 'certificate_rss_mib': 673.738, 'certificate_kb_per_plane': 56.0}
+  [acceptance slice] {'candidates': 297, 'agreements': 297, 'class_agreements': 297, 'key_agreements': 297, 'endpoint_agreements': 297, 'outcome_agreements': 297, 'edges': 297, 'nonedges': 0, 'old_results': 297, 'new_results': 297, 'old_only': 0, 'new_only': 0, 'old_digest': '5becf5987064132968c5a456f12b4a095be572473f3b368763855645dcebd6b9', 'new_digest': '5becf5987064132968c5a456f12b4a095be572473f3b368763855645dcebd6b9', 'class_rss_mib': 786.695, 'class_kb_per_plane': 12.242, 'certificate_rss_mib': 679.121, 'certificate_kb_per_plane': 60.768}
+  [acceptance slice] {'candidates': 2997, 'agreements': 2997, 'class_agreements': 2997, 'key_agreements': 2997, 'endpoint_agreements': 2997, 'outcome_agreements': 2997, 'edges': 2997, 'nonedges': 0, 'old_results': 2997, 'new_results': 2997, 'old_only': 0, 'new_only': 0, 'old_digest': 'd99e23958a376bd2b0823f034f553c36fe9c8ea7375eb6b5dbb8879e44a24484', 'new_digest': 'd99e23958a376bd2b0823f034f553c36fe9c8ea7375eb6b5dbb8879e44a24484', 'class_rss_mib': 673.246, 'class_kb_per_plane': -115.075, 'certificate_rss_mib': 713.047, 'certificate_kb_per_plane': 40.797}
+[probe] RESULT phase=check planes=1000 walk_ms=48.9782 keys=204 edges=2997 comparisons=2997 agreements=2997 comparison_universe=2997 old_ms=40.465 slices={10: {'candidates': 27, 'agreements': 27, 'class_agreements': 27, 'key_agreements': 27, 'endpoint_agreements': 27, 'outcome_agreements': 27, 'edges': 27, 'nonedges': 0, 'old_results': 27, 'new_results': 27, 'old_only': 0, 'new_only': 0, 'old_digest': '82709941b761b6df8120ba5a7eb14e1ca8086773a08486335f1bd791f2c58bde', 'new_digest': '82709941b761b6df8120ba5a7eb14e1ca8086773a08486335f1bd791f2c58bde', 'class_rss_mib': 785.676, 'class_kb_per_plane': 18.667, 'certificate_rss_mib': 673.738, 'certificate_kb_per_plane': 56.0}, 100: {'candidates': 297, 'agreements': 297, 'class_agreements': 297, 'key_agreements': 297, 'endpoint_agreements': 297, 'outcome_agreements': 297, 'edges': 297, 'nonedges': 0, 'old_results': 297, 'new_results': 297, 'old_only': 0, 'new_only': 0, 'old_digest': '5becf5987064132968c5a456f12b4a095be572473f3b368763855645dcebd6b9', 'new_digest': '5becf5987064132968c5a456f12b4a095be572473f3b368763855645dcebd6b9', 'class_rss_mib': 786.695, 'class_kb_per_plane': 12.242, 'certificate_rss_mib': 679.121, 'certificate_kb_per_plane': 60.768}, 1000: {'candidates': 2997, 'agreements': 2997, 'class_agreements': 2997, 'key_agreements': 2997, 'endpoint_agreements': 2997, 'outcome_agreements': 2997, 'edges': 2997, 'nonedges': 0, 'old_results': 2997, 'new_results': 2997, 'old_only': 0, 'new_only': 0, 'old_digest': 'd99e23958a376bd2b0823f034f553c36fe9c8ea7375eb6b5dbb8879e44a24484', 'new_digest': 'd99e23958a376bd2b0823f034f553c36fe9c8ea7375eb6b5dbb8879e44a24484', 'class_rss_mib': 673.246, 'class_kb_per_plane': -115.075, 'certificate_rss_mib': 713.047, 'certificate_kb_per_plane': 40.797}} class_kb_per_plane_from_100_to_1000=-129.08 preserved_100=True bands=[(2, 785.6), (3, 785.6), (4, 785.6), (5, 785.6), (6, 785.6), (7, 785.6), (8, 785.7), (9, 785.7), (10, 785.7), (100, 786.7), (200, 787.1), (300, 787.6), (400, 742.5), (500, 720.9), (600, 678.0), (700, 671.5), (800, 671.8), (900, 672.6), (1000, 673.2)] wall=117.5 s rss=713.6 MiB
+[peakrss] walk-complete-post-1000: child waited=0 shell_code=0 samples=61
+[peakrss] peak tree RSS      : 791 MiB
+[peakrss] low-water MemAvail : 8832 MiB
+[peakrss] peak single VmHWM  : 791 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      787 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        1 MiB peak
+[peakrss]   t=    44.0s procs=  2 rss=   791 MiB hwm=   791 MiB avail=  9600 MiB
+[peakrss]   t=    34.0s procs=  2 rss=   790 MiB hwm=   790 MiB avail=  9869 MiB
+[peakrss]   t=    36.0s procs=  2 rss=   790 MiB hwm=   790 MiB avail=  9678 MiB
+[peakrss]   t=    38.0s procs=  2 rss=   790 MiB hwm=   790 MiB avail=  9657 MiB
+[peakrss]   t=    40.0s procs=  2 rss=   790 MiB hwm=   790 MiB avail=  9656 MiB
+# launcher exit: 0

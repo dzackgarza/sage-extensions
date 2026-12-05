@@ -1100,6 +1100,11 @@ class _PlacedPolytopeCategory(OwnedParameterizedCategory):
             higher-dimensional ambient -- determines no ambient map of its own, so
             there is no map for the space to decide about: the candidates stand,
             and nothing is chosen on a complement the face does not meet.
+
+            A hyperbolic placement has no affine frame: its points are
+            rays, and an isometry of them is solved for from the vertex
+            permutation rather than read back from one.  The candidates
+            are the permutations of the placed vertices themselves.
             """
             underlying = self.underlying_polytope()
             position_of = underlying.vertices().ranking_map()
@@ -1113,10 +1118,6 @@ class _PlacedPolytopeCategory(OwnedParameterizedCategory):
             space = self.ambient_space()
             match isinstance(space, HyperbolicSpaces.ParentMethods):
                 case True:
-                    # A hyperbolic placement has no affine frame: its points are
-                    # rays, and an isometry of them is solved for from the vertex
-                    # permutation rather than read back from one.  The candidates
-                    # are the permutations of the placed vertices themselves.
                     return tuple(
                         permutation
                         for permutation in permutations(
@@ -1167,13 +1168,14 @@ class _PlacedPolytopeCategory(OwnedParameterizedCategory):
             isometry of the space the sphere lies in, each an affine map of the
             underlying affine space together with the ambient owner's decision
             whether it preserves the metric.
+
+            A hyperbolic point is a ray, so this arrow is the lattice
+            isometry the vertex permutation determines: no affine frame
+            takes part in it, and `O(I_{1,n})` is never enumerated.
             """
             ambient_space = self.ambient_space()
             match isinstance(ambient_space, HyperbolicSpaces.ParentMethods):
                 case True:
-                    # A hyperbolic point is a ray, so this arrow is the lattice
-                    # isometry the vertex permutation determines: no affine frame
-                    # takes part in it, and `O(I_{1,n})` is never enumerated.
                     column = self._hyperbolic_isometry_of_positions(positions)
                     assert column is not None, (
                         f"{positions} is no permutation of the placed rays of {self} by an isometry "
@@ -1915,6 +1917,13 @@ class ConvexPolytopes(OwnedParameterizedCategory):
         is bounded, and an unbounded intersection is refused rather than
         truncated.  Passing from this description to the vertices is the
         private polyhedral computation.
+
+        The halfspaces are written in the coordinates of the ambient lattice,
+        so the region is a subset of ``L tensor QQ``, of dimension
+        ``len(labels)``.  The engine otherwise reads its dimension off the rows
+        and answers for ``QQ^0`` when the family is empty (TRAPS.md, "Sage's
+        ``Polyhedron`` reads its ambient dimension off the H-representation
+        rows").
         """
         if lattice is not None and lattice is not self.ambient_lattice():
             raise ValueError(
@@ -1939,12 +1948,6 @@ class ConvexPolytopes(OwnedParameterizedCategory):
             ]
             for constant, linear_part in defining_halfspaces
         ]
-        # The halfspaces are written in the coordinates of the ambient lattice,
-        # so the region is a subset of ``L tensor QQ``, of dimension
-        # ``len(labels)``.  The engine otherwise reads its dimension off the rows
-        # and answers for ``QQ^0`` when the family is empty (TRAPS.md, "Sage's
-        # ``Polyhedron`` reads its ambient dimension off the H-representation
-        # rows").
         polyhedron = Polyhedron(
             ieqs=engine_rows, ambient_dim=len(labels), base_ring=SageQQ
         )
@@ -2083,9 +2086,10 @@ class ConvexPolytopes(OwnedParameterizedCategory):
                 indices = tuple(index_set)
 
                 def index_of(point):
-                    # The selected integral enumeration has a canonical image
-                    # in M_QQ. Its inverse must recognize that image too, so
-                    # membership and the ordered-set ranking agree.
+                    r"""The selected integral enumeration has a canonical image
+                    in M_QQ. Its inverse must recognize that image too, so
+                    membership and the ordered-set ranking agree.
+                    """
                     try:
                         rational_point = self.rational_point(point)
                     except (TypeError, ValueError, AttributeError):
@@ -2992,13 +2996,14 @@ class ConvexPolytopes(OwnedParameterizedCategory):
             point_labels = tuple(point.parent().module_generating_set().index_set())
 
             def source_label(dual_label):
+                r"""The character lattice is Hom(M, ZZ), whose matrix
+                generator labels are (row, column). Evaluation on M
+                uses the column label: the row is the basis label of
+                the rank-one codomain ZZ, not a coordinate of M.
+                """
                 if any((dual_label == label) is True for label in point_labels):
                     return dual_label
                 try:
-                    # The character lattice is Hom(M, ZZ), whose matrix
-                    # generator labels are (row, column). Evaluation on M
-                    # uses the column label: the row is the basis label of
-                    # the rank-one codomain ZZ, not a coordinate of M.
                     candidate = dual_label[1]
                 except (TypeError, IndexError, KeyError):
                     candidate = None
@@ -3188,8 +3193,15 @@ class ConvexPolytopes(OwnedParameterizedCategory):
             return _polytope_in(self, vertices, lattice)
 
         class ParentMethods:
-            def toric_variety(self, base_ring):
-                r"""Return ``X_P`` with ``P`` retained as its polarizing lattice polytope."""
+            def toric_variety(self, base_ring=None):
+                r"""Return ``X_P`` with ``P`` retained as its polarizing lattice polytope.
+
+                The default base is the coefficient ring of the ambient lattice
+                (the owned integer ring); an explicit base ring selects the
+                toric scheme over that ring.
+                """
+                if base_ring is None:
+                    base_ring = self.ambient_lattice().base_ring()
                 return self.normal_fan().toric_variety(
                     base_ring,
                     polarizing_polytope=self,

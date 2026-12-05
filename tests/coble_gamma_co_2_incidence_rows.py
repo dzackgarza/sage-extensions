@@ -161,7 +161,12 @@ kernel-plane-rows driver.
 """
 
 import argparse
+from array import array
+
 import hashlib
+from numpy import array as numeric_array
+from numpy import frombuffer
+from numpy import zeros
 import signal
 import sys
 import time
@@ -501,15 +506,18 @@ def cusp_positions(cusps):
     identity answers; a cusp that is not one of them is compared by the cusp's
     own equivalence, which is a witness question and stays the slow path.
     """
-    ordering = {id(cusp): position for position, cusp in enumerate(cusps)}
+    identifiers = numeric_array(tuple(id(cusp) for cusp in cusps), dtype="u8")
+    ranking = identifiers.argsort()
+    ordered_identifiers = identifiers[ranking]
     retained = tuple(cusps)
 
     def position(cusp) -> int | None:
-        by_identity = ordering.get(id(cusp))
-        if by_identity is not None:
-            return by_identity
-        for candidate_position, candidate in enumerate(retained):
-            if candidate == cusp:
+        target = id(cusp)
+        candidate = ordered_identifiers.searchsorted(target)
+        if candidate < len(ordered_identifiers) and ordered_identifiers[candidate] == target:
+            return int(ranking[candidate])
+        for candidate_position, candidate_cusp in enumerate(retained):
+            if candidate_cusp == cusp:
                 return candidate_position
         return None
 
@@ -607,11 +615,11 @@ def row_contract(
     if route == "divided-class":
         quotient = subgroup.finite_character_quotient()
         keys = {id(cusp): line_datum_key(quotient, cusp) for cusp in lines}
-    line_vertices = set()
-    plane_vertices = set()
-    line_degrees = [0] * len(lines)
-    plane_degrees = [0] * len(planes)
-    retained_pairs = set()
+    line_vertices = zeros(len(lines), dtype=bool)
+    plane_vertices = zeros(len(planes), dtype=bool)
+    line_degrees = zeros(len(lines), dtype="u8")
+    plane_degrees = zeros(len(planes), dtype="u8")
+    retained_pairs = array("Q")
     edge_digest = hashlib.sha256()
     line_position = cusp_positions(lines)
     plane_position = cusp_positions(planes)
@@ -625,7 +633,6 @@ def row_contract(
                 RowStatus.CONTRACT_VIOLATION,
                 f"edge {position} of {len(incidences)}: its {which} cusp is not a cusp of the row",
             )
-        pair = (line_id, plane_id)
         if route == "divided-class":
             violation = divided_class_violation(incidence, keys)
         else:
@@ -635,18 +642,16 @@ def row_contract(
                 incidence,
                 include_coordinates=(position < 3 or position >= len(incidences) - 3),
             )
-        if violation is None and pair in retained_pairs:
-            violation = f"two edges share the line and plane cusp endpoints L{line_id} and P{plane_id}"
         if violation is not None:
             return RowOutcome(
                 label,
                 RowStatus.CONTRACT_VIOLATION,
                 f"edge {position} of {len(incidences)}: {violation}",
             )
-        retained_pairs.add(pair)
+        retained_pairs.append(line_id * len(planes) + plane_id)
         edge_digest.update(f"{line_id}:{plane_id}\n".encode("ascii"))
-        line_vertices.add(line_id)
-        plane_vertices.add(plane_id)
+        line_vertices[line_id] = True
+        plane_vertices[plane_id] = True
         line_degrees[line_id] += 1
         plane_degrees[plane_id] += 1
         if position < 3 or position >= len(incidences) - 3:
@@ -657,21 +662,32 @@ def row_contract(
                     f"[{label}] edge {position}: L{line_id} < P{plane_id}; "
                     f"line={line_coordinates}; plane={plane_coordinates}"
                 )
-    for position in range(len(planes)):
-        if position not in plane_vertices:
+    frombuffer(retained_pairs, dtype="u8").sort()
+    for left, right in zip(retained_pairs, retained_pairs[1:]):
+        if left == right:
+            repeated_line, repeated_plane = divmod(left, len(planes))
             return RowOutcome(
                 label,
                 RowStatus.CONTRACT_VIOLATION,
-                f"plane cusp {position} carries no edge",
+                f"two edges share the line and plane cusp endpoints L{repeated_line} and P{repeated_plane}",
             )
+    missing_planes = (~plane_vertices).nonzero()[0]
+    if len(missing_planes):
+        position = int(missing_planes[0])
+        return RowOutcome(
+            label,
+            RowStatus.CONTRACT_VIOLATION,
+            f"plane cusp {position} carries no edge",
+        )
     if planes:
-        for position in range(len(lines)):
-            if position not in line_vertices:
-                return RowOutcome(
-                    label,
-                    RowStatus.CONTRACT_VIOLATION,
-                    f"line cusp {position} carries no edge",
-                )
+        missing_lines = (~line_vertices).nonzero()[0]
+        if len(missing_lines):
+            position = int(missing_lines[0])
+            return RowOutcome(
+                label,
+                RowStatus.CONTRACT_VIOLATION,
+                f"line cusp {position} carries no edge",
+            )
     log(
         f"[{label}] the degree sequence of the relation: line cusps "
         f"{sorted(set(line_degrees))} over {len(line_degrees)}, plane cusps "
@@ -743,7 +759,7 @@ def run_row(lattice, subgroup, label, cap, route="auto") -> RowOutcome:
         )
         signal.setitimer(signal.ITIMER_REAL, cap)
         try:
-            incidences = tuple(row_relation(subgroup, taken))
+            incidences = row_relation(subgroup, taken)
             lines = tuple(subgroup.cusps(1))
 
 

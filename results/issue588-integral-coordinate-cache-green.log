@@ -1,0 +1,12 @@
+# tree: 6fa96768b8440a28d91fcc8eb14ea7316609e89e
+# program: verify-coordinate-cache.py, 16 direct positions
+# bound: 580 s, matching the public slice
+{"live_identity": true, "released_after_drop": true}
+[peakrss] verify-coordinate-cache: child waited=0 shell_code=0 samples=1
+[peakrss] peak tree RSS      : 1 MiB
+[peakrss] low-water MemAvail : 10730 MiB
+[peakrss] peak single VmHWM  : 2 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=     0.0s procs=  1 rss=     1 MiB hwm=     2 MiB avail= 10730 MiB
+# launcher exit: 0

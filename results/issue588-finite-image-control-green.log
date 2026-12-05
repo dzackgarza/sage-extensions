@@ -1,0 +1,17 @@
+# tree: 6fa96768b8440a28d91fcc8eb14ea7316609e89e + exact-coordinate and per-plane-filter repair
+# selector: results/issue588-finite-image-control.py
+# bound: 60 s; pairwise finite-image comparison before release
+{"plane_cusps": 2, "distinct_registered_finite_images": 2}
+[peakrss] finite-image-control-green: child waited=0 shell_code=0 samples=4
+[peakrss] peak tree RSS      : 481 MiB
+[peakrss] low-water MemAvail : 10189 MiB
+[peakrss] peak single VmHWM  : 481 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      478 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=     6.0s procs=  2 rss=   481 MiB hwm=   481 MiB avail= 10189 MiB
+[peakrss]   t=     4.0s procs=  2 rss=   469 MiB hwm=   469 MiB avail= 10209 MiB
+[peakrss]   t=     2.0s procs=  2 rss=   364 MiB hwm=   364 MiB avail= 10305 MiB
+[peakrss]   t=     0.0s procs=  1 rss=     1 MiB hwm=     2 MiB avail= 10545 MiB
+# launcher exit: 0

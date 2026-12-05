@@ -1,0 +1,64 @@
+# tree: 164c1b0bcbc1115496e290345c00766f4f77c556
+# status:
+# program: results/issue588-kernel-incidence-acceptance.py --group Otilde --cap 3400
+# public-call budget: 3400 s; whole-process bound: 3600 s
+# rationale: issue baseline 1179 s for the plane row; cusp-only 2171 s at 3476.4 MiB; current 1000-plane public slices before dispatch
+[Otilde] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde] the row's calls returned in 1741.0 s
+[Otilde] the quotient retains 529 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde] line cusp 0: ((0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde] line cusp 1: ((0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde] line cusp 2: ((0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde] line cusp 524: ((0, 4, 2, 1, -1, 0, -1, -4, -3, -2, -1),)
+[Otilde] line cusp 525: ((0, 1, 2, -1, -2, -2, -3, -2, -1, 0, -1),)
+[Otilde] line cusp 526: ((0, 4, 2, 1, 0, 0, -1, -4, -3, -2, -1),)
+[Otilde] plane cusp 0: ((2, 0, 0, -3, -4, -6, -8, -6, -4, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[Otilde] plane cusp 1: ((2, 0, 0, -3, -4, -5, -8, -6, -4, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[Otilde] plane cusp 2: ((2, 0, 0, -3, -4, -6, -8, -6, -5, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[Otilde] plane cusp 189717: ((2, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0), (0, 2, 2, 1, 0, 0, -1, -2, 0, 0, 0))
+[Otilde] plane cusp 189718: ((2, 0, 0, -1, -1, -2, -1, -1, 0, 0, 0), (0, 2, 2, 1, 2, 0, 1, 0, 0, 0, 0))
+[Otilde] plane cusp 189719: ((2, 0, 0, -1, -2, -2, -2, -2, -1, 0, 0), (0, 2, 2, 1, 0, 0, -1, -2, 0, 0, 0))
+[Otilde] edge 0: L0 < P0
+[Otilde] edge 1: L165 < P0
+[Otilde] edge 2: L348 < P0
+[Otilde] edge 569157: L238 < P189719
+[Otilde] edge 569158: L261 < P189719
+[Otilde] edge 569159: L263 < P189719
+[Otilde] the degree sequence of the relation: line cusps [1080] over 527, plane cusps [3] over 189720
+[Otilde] the Coble kernel line cusps' degrees: computed (1080,); the 569160-edge integral archive of #286's table (research Actions 44170494099) states (1080,) — agrees
+[Otilde] the Coble kernel plane cusps' degrees: computed (3,); the 569160-edge integral archive of #286's table (research Actions 44170494099) states (3,) — agrees
+[Otilde] audited 569160 distinct edges; ordered endpoint SHA-256: 0b9b01d754d33ff81d26926b7c2abeda1bba6c7a988947f163829f45f401c04f
+[Otilde] decided: 569160 edges over 527 line cusps and 189720 plane cusps
+{"event": "representatives", "position": 10000, "distinct_spans": 10000, "high_water_mib": 2638.96875, "seconds": 1806.1993458339712}
+{"event": "representatives", "position": 20000, "distinct_spans": 20000, "high_water_mib": 2638.96875, "seconds": 1855.2602116659982}
+{"event": "representatives", "position": 30000, "distinct_spans": 30000, "high_water_mib": 2638.96875, "seconds": 1902.9890662389807}
+{"event": "representatives", "position": 40000, "distinct_spans": 40000, "high_water_mib": 2638.96875, "seconds": 1951.9037575509865}
+{"event": "representatives", "position": 50000, "distinct_spans": 50000, "high_water_mib": 2638.96875, "seconds": 2004.2706615990028}
+{"event": "representatives", "position": 60000, "distinct_spans": 60000, "high_water_mib": 2638.96875, "seconds": 2051.8565343469963}
+{"event": "representatives", "position": 70000, "distinct_spans": 70000, "high_water_mib": 2638.96875, "seconds": 2100.653145057964}
+{"event": "representatives", "position": 80000, "distinct_spans": 80000, "high_water_mib": 2638.96875, "seconds": 2154.005543712992}
+{"event": "representatives", "position": 90000, "distinct_spans": 90000, "high_water_mib": 2638.96875, "seconds": 2201.861578743963}
+{"event": "representatives", "position": 100000, "distinct_spans": 100000, "high_water_mib": 2638.96875, "seconds": 2249.515833450947}
+{"event": "representatives", "position": 110000, "distinct_spans": 110000, "high_water_mib": 2638.96875, "seconds": 2302.453344176989}
+{"event": "representatives", "position": 120000, "distinct_spans": 120000, "high_water_mib": 2638.96875, "seconds": 2351.6587430450018}
+{"event": "representatives", "position": 130000, "distinct_spans": 130000, "high_water_mib": 2638.96875, "seconds": 2400.816707461956}
+{"event": "representatives", "position": 140000, "distinct_spans": 140000, "high_water_mib": 2638.96875, "seconds": 2448.8666037409566}
+{"event": "representatives", "position": 150000, "distinct_spans": 150000, "high_water_mib": 2638.96875, "seconds": 2500.8211176489713}
+{"event": "representatives", "position": 160000, "distinct_spans": 160000, "high_water_mib": 2638.96875, "seconds": 2553.4694703429705}
+{"event": "representatives", "position": 170000, "distinct_spans": 170000, "high_water_mib": 2638.96875, "seconds": 2606.3953177239746}
+{"event": "representatives", "position": 180000, "distinct_spans": 180000, "high_water_mib": 2638.96875, "seconds": 2661.1651274979813}
+{"acceptance": "memory_limit_exceeded", "distinct_plane_spans": 189720, "edges_lines_planes": [569160, 527, 189720], "group": "Otilde", "high_water_mib": 2638.96875, "primitive_totally_isotropic_planes": 189720, "seconds": 2710.8139283699566}
+[peakrss] full-Otilde-compact: child waited=2 shell_code=2 samples=1362
+[peakrss] peak tree RSS      : 2584 MiB
+[peakrss] low-water MemAvail : 7731 MiB
+[peakrss] peak single VmHWM  : 2642 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                     2638 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        1 MiB peak
+[peakrss]   t=  2713.1s procs=  2 rss=  2584 MiB hwm=  2642 MiB avail=  8572 MiB
+[peakrss]   t=  2715.1s procs=  2 rss=  2584 MiB hwm=  2642 MiB avail=  8558 MiB
+[peakrss]   t=  2717.1s procs=  2 rss=  2584 MiB hwm=  2642 MiB avail=  8539 MiB
+[peakrss]   t=  1746.7s procs=  2 rss=  2583 MiB hwm=  2642 MiB avail=  8481 MiB
+[peakrss]   t=  1748.7s procs=  2 rss=  2583 MiB hwm=  2642 MiB avail=  8441 MiB
+# launcher exit: 2

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="1.074" timestamp="2026-12-03T05:59:13.970288+00:00" hostname="ubuntu"><testcase classname="tests.lattices.test_exact_subobject_coordinate_keys.sage" name="test_integral_coordinates_share_and_release_a_primitive_isotropic_plane" time="0.160" /><testcase classname="tests.lattices.test_exact_subobject_coordinate_keys.sage" name="test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector" time="0.013"><failure message="AssertionError: (3)/(2)">def test_rational_coordinates_are_exact_and_do_not_retain_the_spanning_vector() -&gt; None:
+        r"""A span of ``(3/2)e`` has Gram entry ``9/2``, canonical reuse, and weak storage."""
+        lattice = Lattices(QQ)([[2]])
+        coordinate = QQ(3) / QQ(2)
+        first = lattice.scalar_multiple(coordinate, lattice.module_generator(0))
+        rebuilt = lattice.scalar_multiple(coordinate, lattice.module_generator(0))
+        first_reference = weakref.ref(first)
+        rebuilt_reference = weakref.ref(rebuilt)
+
+&gt;       span = lattice.subobject_on((first,))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/lattices/test_exact_subobject_coordinate_keys.sage:41:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/sage_extensions/categories/lattices.py:4615: in subobject_on
+    return _lattice_subobject_spanning(self, basis)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sage/misc/cachefunc.pyx:1020: in sage.misc.cachefunc.CachedFunction.__call__
+    ???
+sage/misc/cachefunc.pyx:807: in sage.misc.cachefunc.CachedFunction.get_key_args_kwds
+    ???
+sage/misc/cachefunc.pyx:840: in sage.misc.cachefunc.CachedFunction.fix_args_kwds
+    ???
+src/sage_extensions/categories/lattices.py:438: in _integral_basis_key
+    coordinates = tuple(
+                  ^^^^^
+src/sage_extensions/categories/lattices.py:439: in &lt;genexpr&gt;
+    tuple(_integral_coordinate(value) for value in element.to_vector())
+    ^^^^^
+src/sage_extensions/categories/lattices.py:439: in &lt;genexpr&gt;
+    tuple(_integral_coordinate(value) for value in element.to_vector())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = (3)/(2)
+
+    def _integral_coordinate(value):
+        if hasattr(value, "numerator"):
+&gt;           assert value.denominator() == 1, value
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: (3)/(2)
+
+src/sage_extensions/categories/lattices.py:432: AssertionError</failure></testcase></testsuite></testsuites>

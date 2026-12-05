@@ -1,0 +1,50 @@
+# tree: 14cd651136cfe6c20a77898e38d15d2b7c282c22
+# status:  M .tmp/issue585/probe-585-walk.py
+# load: 0.11 0.19 0.26
+# program: .tmp/issue585/probe-585-walk.py PROBE_PLANES=1000 PROBE_PHASE=check
+# inner process bound: 580 s; outer job bound: 600 s; reason: prior split 180.42--273.21 s and full invocations 273.8--359.1 s
+         0.95 s  T_Co, Otilde and its character quotient  rss    285.0 MiB
+         3.97 s  the plane's parabolic: 57 generators  rss    426.5 MiB
+         7.66 s  the split's first lift  rss    733.2 MiB
+         6.42 s  1000 planes of the row, one registered lift each  rss    798.9 MiB
+         6.10 s  the row's one covering (3 flags) and its class pairs  rss    802.4 MiB
+  [walk plane      2/1000]     0.060 s   34.283 ms a plane  rss    802.4 MiB  keys 3  edges 3  [product 0.87 span 0.87 morphism 32.40 carry 0.08 keys 0.07 ms]  old  25.467 ms
+  [walk plane      3/1000]     0.063 s   35.866 ms a plane  rss    802.6 MiB  keys 5  edges 6  [product 0.74 span 0.87 morphism 34.14 carry 0.07 keys 0.05 ms]  old  25.476 ms
+  [walk plane      4/1000]     0.059 s   35.216 ms a plane  rss    802.8 MiB  keys 7  edges 9  [product 0.71 span 0.87 morphism 33.54 carry 0.06 keys 0.04 ms]  old  25.462 ms
+  [walk plane      5/1000]     0.058 s   34.724 ms a plane  rss    802.9 MiB  keys 9  edges 12  [product 0.68 span 0.86 morphism 33.09 carry 0.06 keys 0.04 ms]  old  25.307 ms
+  [walk plane      6/1000]     0.058 s   34.741 ms a plane  rss    803.1 MiB  keys 11  edges 15  [product 0.67 span 0.86 morphism 33.12 carry 0.06 keys 0.03 ms]  old  24.893 ms
+  [walk plane      7/1000]     0.061 s   34.856 ms a plane  rss    803.2 MiB  keys 11  edges 18  [product 0.67 span 0.86 morphism 33.24 carry 0.05 keys 0.03 ms]  old  25.012 ms
+  [walk plane      8/1000]     0.057 s   34.871 ms a plane  rss    803.4 MiB  keys 12  edges 21  [product 0.66 span 0.86 morphism 33.26 carry 0.05 keys 0.03 ms]  old  24.553 ms
+  [walk plane      9/1000]     0.063 s   35.253 ms a plane  rss    803.5 MiB  keys 14  edges 24  [product 0.66 span 0.87 morphism 33.65 carry 0.05 keys 0.03 ms]  old  24.547 ms
+  [walk plane     10/1000]     0.063 s   35.425 ms a plane  rss    803.7 MiB  keys 16  edges 27  [product 0.65 span 0.87 morphism 33.83 carry 0.05 keys 0.03 ms]  old  24.724 ms
+  [walk plane    100/1000]     5.948 s   38.904 ms a plane  rss    807.2 MiB  keys 56  edges 297  [product 0.64 span 0.84 morphism 37.35 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane    200/1000]     4.199 s   41.990 ms a plane  rss    807.3 MiB  keys 80  edges 597  [product 0.65 span 0.89 morphism 40.38 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane    300/1000]     4.362 s   43.614 ms a plane  rss    807.6 MiB  keys 104  edges 897  [product 0.65 span 0.88 morphism 42.02 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane    400/1000]     4.415 s   44.144 ms a plane  rss    808.1 MiB  keys 127  edges 1197  [product 0.65 span 0.87 morphism 42.56 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane    500/1000]     4.496 s   44.952 ms a plane  rss    808.6 MiB  keys 134  edges 1497  [product 0.64 span 0.86 morphism 43.38 carry 0.05 keys 0.01 ms]  old  26.643 ms
+  [walk plane    600/1000]     4.560 s   45.594 ms a plane  rss    808.9 MiB  keys 160  edges 1797  [product 0.64 span 0.86 morphism 44.03 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane    700/1000]     4.659 s   46.590 ms a plane  rss    809.3 MiB  keys 167  edges 2097  [product 0.66 span 0.87 morphism 45.00 carry 0.05 keys 0.01 ms]  old  26.643 ms
+  [walk plane    800/1000]     4.635 s   46.343 ms a plane  rss    809.7 MiB  keys 178  edges 2397  [product 0.66 span 0.83 morphism 44.78 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane    900/1000]     4.664 s   46.640 ms a plane  rss    810.1 MiB  keys 197  edges 2697  [product 0.67 span 0.87 morphism 45.04 carry 0.05 keys 0.02 ms]  old  26.643 ms
+  [walk plane   1000/1000]     4.898 s   48.974 ms a plane  rss    810.6 MiB  keys 204  edges 2997  [product 0.67 span 0.88 morphism 47.35 carry 0.05 keys 0.02 ms]  old  26.643 ms
+        47.38 s  the walk over 999 planes  rss    810.6 MiB
+[probe] RESULT phase=check planes=1000 walk_ms=44.7801 keys=204 edges=2997 comparisons=297 agreements=297 comparison_universe=2997 old_ms=26.643 bands=[(2, 802.4), (3, 802.6), (4, 802.8), (5, 802.9), (6, 803.1), (7, 803.2), (8, 803.4), (9, 803.5), (10, 803.7), (100, 807.2), (200, 807.3), (300, 807.6), (400, 808.1), (500, 808.6), (600, 808.9), (700, 809.3), (800, 809.7), (900, 810.1), (1000, 810.6)] wall=72.5 s rss=810.6 MiB
+Traceback (most recent call last):
+  File "/repo/.tmp/issue585/probe-585-walk.py", line 233, in <module>
+    assert comparisons == comparison_universe, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: the checking walk compared 297 of 2997 line-plane candidates
+[peakrss] walk-complete-pre-1000: child waited=1 shell_code=1 samples=38
+[peakrss] peak tree RSS      : 813 MiB
+[peakrss] low-water MemAvail : 10972 MiB
+[peakrss] peak single VmHWM  : 814 MiB
+[peakrss] peak VmHWM by executable (this is the per-process attribution):
+[peakrss]   python                      811 MiB peak
+[peakrss]   proot-x86_64                  3 MiB peak
+[peakrss]   run.sh                        2 MiB peak
+[peakrss]   t=    64.0s procs=  2 rss=   813 MiB hwm=   813 MiB avail= 11090 MiB
+[peakrss]   t=    66.0s procs=  2 rss=   813 MiB hwm=   813 MiB avail= 11090 MiB
+[peakrss]   t=    68.0s procs=  2 rss=   813 MiB hwm=   813 MiB avail= 11090 MiB
+[peakrss]   t=    70.0s procs=  2 rss=   813 MiB hwm=   813 MiB avail= 11090 MiB
+[peakrss]   t=    72.0s procs=  2 rss=   813 MiB hwm=   813 MiB avail= 11090 MiB
+# launcher exit: 1

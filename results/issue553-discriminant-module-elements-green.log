@@ -1,0 +1,43 @@
+bwrap: Only the last --chdir option will take effect
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.0.2, pluggy-1.6.0 -- /sage/.venv/bin/python
+cachedir: .pytest_cache
+time gates on: star import 0.31 s (ceiling 3 s), collection ceiling 6 s, each test call ceiling 20 s
+rootdir: /repo
+configfile: pyproject.toml
+plugins: reportlog-1.0.0, timeout-2.4.0, anyio-4.14.2
+timeout: 60.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 6 items
+
+tests/forms/test_discriminant_module_elements.sage::test_a_two_elementary_discriminant_module_enumerates_each_class_once PASSED
+tests/forms/test_discriminant_module_elements.sage::test_a_cyclic_discriminant_module_of_order_4096_enumerates_each_class_once PASSED
+tests/forms/test_discriminant_module_elements.sage::test_the_doubled_polar_form_is_integral_exactly_when_a_class_is_characteristic PASSED
+tests/forms/test_discriminant_module_elements.sage::test_a_class_is_characteristic_exactly_when_the_definition_says_so PASSED
+tests/forms/test_discriminant_module_elements.sage::test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums PASSED
+tests/forms/test_discriminant_module_elements.sage::test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued PASSED
+
+--------------------- generated xml file: /probe/green.xml ---------------------
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================== slowest durations ===============================
+16.73s call     tests/forms/test_discriminant_module_elements.sage::test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums
+0.91s call     tests/forms/test_discriminant_module_elements.sage::test_a_class_is_characteristic_exactly_when_the_definition_says_so
+0.79s call     tests/forms/test_discriminant_module_elements.sage::test_a_cyclic_discriminant_module_of_order_4096_enumerates_each_class_once
+0.70s call     tests/forms/test_discriminant_module_elements.sage::test_a_two_elementary_discriminant_module_enumerates_each_class_once
+0.50s call     tests/forms/test_discriminant_module_elements.sage::test_the_doubled_polar_form_is_integral_exactly_when_a_class_is_characteristic
+0.12s call     tests/forms/test_discriminant_module_elements.sage::test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued
+0.00s setup    tests/forms/test_discriminant_module_elements.sage::test_a_two_elementary_discriminant_module_enumerates_each_class_once
+0.00s setup    tests/forms/test_discriminant_module_elements.sage::test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums
+0.00s teardown tests/forms/test_discriminant_module_elements.sage::test_a_two_elementary_discriminant_module_enumerates_each_class_once
+0.00s setup    tests/forms/test_discriminant_module_elements.sage::test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued
+0.00s teardown tests/forms/test_discriminant_module_elements.sage::test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums
+0.00s setup    tests/forms/test_discriminant_module_elements.sage::test_a_cyclic_discriminant_module_of_order_4096_enumerates_each_class_once
+0.00s setup    tests/forms/test_discriminant_module_elements.sage::test_a_class_is_characteristic_exactly_when_the_definition_says_so
+0.00s teardown tests/forms/test_discriminant_module_elements.sage::test_a_class_is_characteristic_exactly_when_the_definition_says_so
+0.00s setup    tests/forms/test_discriminant_module_elements.sage::test_the_doubled_polar_form_is_integral_exactly_when_a_class_is_characteristic
+0.00s teardown tests/forms/test_discriminant_module_elements.sage::test_a_cyclic_discriminant_module_of_order_4096_enumerates_each_class_once
+0.00s teardown tests/forms/test_discriminant_module_elements.sage::test_the_doubled_polar_form_is_integral_exactly_when_a_class_is_characteristic
+0.00s teardown tests/forms/test_discriminant_module_elements.sage::test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued
+============================== 6 passed in 20.05s ==============================
+FOCUSED_EXIT=0 FOCUSED_WALL_SECONDS=21.929773

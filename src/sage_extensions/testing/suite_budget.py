@@ -19,8 +19,11 @@ The independent 60-second pytest-timeout limit remains the hang bound.
 
 Each ceiling is an ini setting -- ``time_gate_star_import_ceiling``,
 ``time_gate_collection_ceiling``, ``time_gate_call_ceiling`` -- whose default is
-the measurement above, so a run states the ceilings it enforces and a host or a
-probe measures against its own without editing this module.
+the measurement above. An isolated probe can set its ceilings in its own ini
+file. The running suite cannot change its ceilings through command-line ini
+overrides; such overrides are usage errors. A ceiling from an alternate ini
+file is permitted only for an isolated probe selecting its own tree, never
+for repository tests.
 
 A measurement over its ceiling is recorded with the workload it measured,
 printed in the end-of-run summary, and makes the run red at session finish.
@@ -36,6 +39,7 @@ a whole tree, not allowances a selection cannot raise.
 """
 
 import time
+from pathlib import Path
 
 import pytest
 
@@ -85,19 +89,47 @@ def _measured(config: pytest.Config, workload: str, seconds: float, setting: str
     r"""Record a workload over the ceiling this run enforces for it."""
     ceiling = _ceiling(config, setting)
     if seconds > ceiling:
-        config.stash[_OVER_CEILING].append(
-            f"{workload} took {seconds:.2f} s; the measured ceiling is {ceiling:.0f} s"
-        )
+        config.stash[_OVER_CEILING].append(f"{workload} took {seconds:.2f} s; the measured ceiling is {ceiling:.0f} s")
+
+
+def _owns_ceiling_configuration(config: pytest.Config) -> bool:
+    """The checkout's configuration or a probe collecting only its own tree."""
+    repository = Path(__file__).resolve().parents[3]
+    ini = config.inipath
+    if ini is None:
+        return False
+    ini = ini.resolve()
+    if ini == repository / "pyproject.toml":
+        return True
+    if ini.name != "pytest.ini" or ini.parent.parent != repository / ".tmp" / "plugin-probes":
+        return False
+    targets = config.known_args_namespace.file_or_dir
+    return bool(targets) and all((config.invocation_params.dir / target.split("::", 1)[0]).resolve().is_relative_to(ini.parent) for target in targets)
 
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_load_initial_conftests(early_config: pytest.Config) -> None:
-    import sage.all  # noqa: F401  (Sage's own load is outside the measured workload)
+    """Reject run-local overrides, then measure the session import."""
+    ceiling_settings = {
+        "time_gate_star_import_ceiling": STAR_IMPORT_CEILING,
+        "time_gate_collection_ceiling": COLLECTION_CEILING,
+        "time_gate_call_ceiling": TEST_CALL_CEILING,
+    }
+    for override in early_config.known_args_namespace.override_ini or ():
+        setting = override.partition("=")[0].strip()
+        if setting in ceiling_settings:
+            raise pytest.UsageError(f"Time-gate ceiling overrides are not permitted: {setting}. Set the ceiling in the probe's own pytest.ini.")
+
+    if not _owns_ceiling_configuration(early_config) and any(_ceiling(early_config, setting) != default for setting, default in ceiling_settings.items()):
+        raise pytest.UsageError("Time-gate ceilings may only be set in the repository configuration or in an isolated probe's own pytest.ini.")
+
+    import sage.all as sage_session
 
     start = time.perf_counter()
-    import sage_extensions.all  # noqa: F401
+    import sage_extensions.all as extension_session
 
     early_config.stash[_STAR_IMPORT_SECONDS] = time.perf_counter() - start
+    del sage_session, extension_session
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
@@ -132,7 +164,7 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
         return
     if call.excinfo is not None and call.excinfo.errisinstance(pytest.fail.Exception):
         message = str(call.excinfo.value)
-        if message.startswith('Timeout (>') and message.endswith("from pytest-timeout."):
+        if message.startswith("Timeout (>") and message.endswith("from pytest-timeout."):
             pytest.exit(f"{item.nodeid}: {message}", returncode=pytest.ExitCode.TESTS_FAILED)
 
 

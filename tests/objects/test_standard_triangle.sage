@@ -57,4 +57,16 @@ def test_the_triangle_is_smooth_and_not_reflexive() -> None:
 
 
 def test_the_toric_variety_of_the_triangle_is_the_projective_plane() -> None:
-    assert triangle().toric_variety().is_isomorphic_to(ProjectiveSpaces(QQ)(2))
+    polytope = triangle()
+    variety = polytope.toric_variety()
+    assert variety.scheme_base_ring() is ZZ
+    assert variety.is_isomorphic_to(ProjectiveSpaces(ZZ)(2))
+    assert variety.polarizing_polytope() is polytope
+
+
+def test_the_toric_variety_of_the_triangle_over_rationals() -> None:
+    polytope = triangle()
+    variety = polytope.toric_variety(QQ)
+    assert variety.scheme_base_ring() is QQ
+    assert variety.is_isomorphic_to(ProjectiveSpaces(QQ)(2))
+    assert variety.polarizing_polytope() is polytope
