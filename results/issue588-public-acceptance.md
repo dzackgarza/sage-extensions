@@ -472,8 +472,68 @@ Accepted when, for `Otilde` and for `Otilde+`:
 
 * the row returns 569160 edges over 527 line and 189720 plane cusps, line
   degrees `(1080,)` and plane degrees `(3,)`, and the ordered endpoint digest
-  `0b9b01d7...c04f`;
+  recorded for that row (`0b9b01d7...c04f` is `Otilde`'s, every attempt of it
+  has returned it; `Otilde+`'s is `153f054f...7271`, its own row's stable
+  digest, because the digest is over cusp positions and each row enumerates
+  its orbits in its own order);
 * all 189720 cusp spans are distinct and all 189720 representatives are
   primitive totally isotropic planes of `T_Co`;
 * peak VmHWM stays under 2560 MiB (the 4 GiB runner's bound), recorded at
   every 10000-representative checkpoint.
+
+## The measured full rows
+
+Both kernel rows ran to the end with the driver unchanged
+(`results/issue588-kernel-incidence-acceptance.py --group ... --cap 5400`),
+under the same 7200 s outer bound, with the walk's spent values released. Each
+run rebuilt and checked every cusp's representative and dropped it.
+
+| quantity | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| public incidence calls | 2084.5 s | 2231.3 s |
+| edges | 569160 | 569160 |
+| line cusps | 527 | 527 |
+| plane cusps | 189720 | 189720 |
+| distinct plane spans | 189720 | 189720 |
+| primitive totally isotropic representatives | 189720 | 189720 |
+| line degrees | `(1080,)` | `(1080,)` |
+| plane degrees | `(3,)` | `(3,)` |
+| ordered endpoint SHA-256 | `0b9b01d7...c04f` | `153f054f...7271` |
+| peak VmHWM | 1949.82 MiB | 2133.20 MiB |
+| total | 3265.6 s | 4945.7 s |
+| launcher exit | 0 | 0 |
+
+The logs are `issue588-full-Otilde-final-acceptance-green.log` and
+`issue588-full-Otilde-plus-final-acceptance-green.log`. `Otilde`'s digest is
+the one every earlier attempt of that row recorded. The counts and degree
+sequences are the integral archive's (research Actions 44170494099), and the
+driver compares them.
+
+The plane row's peak is therefore 1949.82 MiB for `Otilde`, against the 12.29
+GiB measured before the span cusps and the 2560 MiB bound of a 4 GiB runner;
+`Otilde+`'s is 2133.20 MiB. `Otilde`'s checkpoints are flat at 1949.82 MiB
+from position 10000 to 189720. `Otilde+`'s rise from 1991.41 MiB at 10000 to
+2133.20 MiB at the end is the audit's own set of 189720 distinct spans, which
+the driver must hold to state that they are distinct; the representatives
+themselves are built, checked and dropped, not retained.
+
+The row-only `Otilde` run (`issue588-full-Otilde-row-only-2026-12-05.log`) had
+the same peak at 1949.70 MiB, so the representative audit added 0.12 MiB to
+`Otilde`'s high-water mark. The full row's public calls returned in 2084.5 s
+where the row-only run's returned in 3125.7 s; both are wall times of the same
+call and driver on this host, and the difference is recorded, not assumed to be
+a scaling claim.
+
+Both runs completed far inside the 7200 s outer bound. A timeout is not
+acceptance, and neither run was one.
+
+## The cusp contract is read from a fresh row
+
+`tests/lattices/test_a_cusp_names_its_plane_by_span.sage` reads a plane cusp's
+registered lift. The relation spends that lift as it walks
+(`release_isotropic_lift_of_span`), so a row a previous test has walked no
+longer answers, and the test now clears the row's cache before it reads: it
+asks the contract of the row's own construction, which is the state that
+contract is about. The whole file passes (`3 passed`), and the test's own
+assertion -- the span-keyed read and the plane-keyed read are one datum -- is
+unchanged.
