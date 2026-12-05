@@ -1,0 +1,65 @@
+## What this changes
+
+The kernel plane row of `Otilde(T_Co)` is 189720 cusps. The split walk that
+reaches them (`_iter_splitting_isometries_in_im_rho`) kept, for every point of
+its right-coset action, the group element that reaches the point, its
+discriminant image, and the word that spells it — one integral isometry of an
+eleven-dimensional lattice per plane for the walk's whole lifetime. The walk
+reads a point's three slots only while reaching one of its children, so the
+walk now releases a point's value, image and spelling once its last child has
+been yielded. A point that the yield skips (an orbit representative of a
+non-trivial left group) never decrements its parent's count, so the release
+stays conservative exactly where a later chain could still reach the point.
+
+The cusp representation this row reads was already on `main`: a cusp keeps the
+plane's span (two Hermite rows) and builds the plane only when a reader asks
+(`_ArithmeticCuspEngine.representative`). What remained was the walk's own
+per-point retention, and that is the source change here.
+
+The branch also records the complete acceptance and corrects the cusp test to
+read a fresh row: the incidence spends a plane's registered lift as it walks
+(`release_isotropic_lift_of_span`), so a row an earlier test has walked no
+longer answers. The test's assertion — the span-keyed read and the plane-keyed
+read are one datum — is unchanged.
+
+## Acceptance, measured on both rows
+
+Driver unchanged: `results/issue588-kernel-incidence-acceptance.py --group ...
+--cap 5400`, under a 7200 s outer bound. Each run rebuilt and checked every
+cusp's representative.
+
+| quantity | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| public incidence calls | 2084.5 s | 2231.3 s |
+| edges | 569160 | 569160 |
+| line cusps | 527 | 527 |
+| plane cusps | 189720 | 189720 |
+| distinct plane spans | 189720 | 189720 |
+| primitive totally isotropic representatives | 189720 | 189720 |
+| line degrees | `(1080,)` | `(1080,)` |
+| plane degrees | `(3,)` | `(3,)` |
+| ordered endpoint SHA-256 | `0b9b01d7...c04f` | `153f054f...7271` |
+| **peak VmHWM** | **1949.82 MiB** | **2133.20 MiB** |
+| total | 3265.6 s | 4945.7 s |
+| launcher exit | 0 | 0 |
+
+The plane row's peak is 1949.82 MiB against the 12.29 GiB measured before the
+span cusps, inside the 2560 MiB bound of a 4 GiB runner. `Otilde`'s checkpoints
+are flat at 1949.82 MiB from position 10000 to 189720; `Otilde+`'s rise from
+1991.41 MiB to 2133.20 MiB is the audit's own set of 189720 distinct spans,
+which the driver must hold to state that they are distinct. The
+representatives themselves are built, checked and dropped, not retained.
+
+The logs are `results/issue588-full-Otilde-final-acceptance-green.log` and
+`results/issue588-full-Otilde-plus-final-acceptance-green.log`; the accumulated
+record is `results/issue588-public-acceptance.md`. `Otilde`'s digest is the one
+every earlier attempt of that row recorded; `Otilde+`'s is its own row's stable
+digest, since the digest is over cusp positions and each row enumerates its
+orbits in its own order. Neither run was a timeout.
+
+## Tests
+
+- `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed.
+- `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 0 findings.
+
+Closes #588

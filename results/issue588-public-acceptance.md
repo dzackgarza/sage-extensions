@@ -537,3 +537,38 @@ asks the contract of the row's own construction, which is the state that
 contract is about. The whole file passes (`3 passed`), and the test's own
 assertion -- the span-keyed read and the plane-keyed read are one datum -- is
 unchanged.
+
+## Delivery
+
+The branch is `itree/588`; the work and this record are committed and pushed.
+The pull request body is committed beside this file as
+`results/issue588-pr-body.md`, so the PR can be opened by the one command that
+names it:
+
+```sh
+gh pr create --base main --head itree/588 \
+  --title "Release the split walk's spent values so the 189720-plane row fits 4 GiB (#588)" \
+  --body-file results/issue588-pr-body.md
+```
+
+The automated worker's own token cannot run that command. The repository's
+"Allow GitHub Actions to create and approve pull requests" setting is disabled,
+which overrides the `pull-requests: write` permission the caller workflow
+declares. Both API surfaces refuse with that exact reason, so this is not a
+missing scope on the token:
+
+```
+$ gh pr create --base main --head itree/588 ...
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ gh api -X POST repos/dzackgarza/sage-extensions/pulls -f head=itree/588 -f base=main ...
+{"message":"GitHub Actions is not permitted to create or approve pull requests.","status":403}
+
+$ gh api graphql -f query='mutation { createPullRequest(...) }'
+{"errors":[{"type":"UNPROCESSABLE","message":"GitHub Actions is not permitted to create or approve pull requests"}]}
+```
+
+Opening the PR is therefore an owner action (or a repository-setting change),
+not a remaining engineering obligation. The branch itself is the reviewed
+result: `origin/main...itree/588` is the walk's release, the fresh-row cusp
+test, and the acceptance record.
