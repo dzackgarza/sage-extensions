@@ -427,3 +427,53 @@ than automatically authenticated by the green driver. This PASS authorizes
 only one actual full ordinary-row certification, not acceptance of either row.
 The existing launcher, not the Python driver alone, enforces the outer
 3600-second bound.
+
+## The split walk holds one group element per point; release it when spent
+
+The cusp-by-span representation (`#592`, `#593`) removed the constructed plane
+from the row. The 2026-12-04 full `Otilde` run still measured 2699.58984375 MiB
+at the first 10000-representative checkpoint, above the 2560 MiB contract,
+while the same run had already released the carried transports and collected.
+`results/issue588-full-Otilde-acceptance.log` is that red proof: counts,
+degrees, digest and the first 10000 representatives all pass; memory fails.
+
+The remaining per-point retention is the split walk itself
+(`_iter_splitting_isometries_in_im_rho`): its breadth-first tree keeps, for
+every point of the right-coset action, the group element that reaches the
+point, its discriminant image, and the word that spells it. On `T_Co`'s kernel
+plane row the action has 189720 points and the element is an integral isometry
+of an eleven-dimensional lattice, so the three slots are one group element a
+plane for the walk's whole lifetime -- of the same order as the memory the row
+was measured to spend. The walk reads a point's slots only while reaching one
+of its children, so the repair releases a point's value, image and spelling
+once its last child has been yielded. A point that the yield skips (an orbit
+representative of a non-trivial left group) never decrements its parent's
+count, so the release is conservative exactly where a later chain could still
+reach the point.
+
+That is the owner change the issue's last paragraph asks for, applied to the
+part of the row that is not the cusp: the row now keeps a span a cusp (the
+`#593` representation) and keeps no walk element beyond the frontier it is
+still spelling.
+
+### Verification plan
+
+The public rows are re-run with the driver unchanged, at
+`results/issue588-kernel-incidence-acceptance.py`, which audits every returned
+cusp's span (distinct), rebuilds every representative and checks rank two,
+primitivity and total isotropy, and fails if VmHWM reaches 2560 MiB. The
+dispatched job (`coble-kernel-incidence-rows.yml`) caps a row at 10800 s and a
+run at 28800 s; this worker host is roughly twice as slow as the one the
+3600 s bound was calibrated on (the same full row took 1741 s there and about
+3100 s here), so the run is given the job's own larger cap and an outer bound
+that does not cut the audit off. A timeout is never acceptance.
+
+Accepted when, for `Otilde` and for `Otilde+`:
+
+* the row returns 569160 edges over 527 line and 189720 plane cusps, line
+  degrees `(1080,)` and plane degrees `(3,)`, and the ordered endpoint digest
+  `0b9b01d7...c04f`;
+* all 189720 cusp spans are distinct and all 189720 representatives are
+  primitive totally isotropic planes of `T_Co`;
+* peak VmHWM stays under 2560 MiB (the 4 GiB runner's bound), recorded at
+  every 10000-representative checkpoint.

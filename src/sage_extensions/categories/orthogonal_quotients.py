@@ -2569,15 +2569,16 @@ end
                     )
                 else:
                     yield flipped, images[point]
-            # The walk yields each of its points once, in the tree's own order,
-            # and a child's spelling is read off its parent only while that
-            # child is being reached.  So a point whose children have all been
-            # yielded is spent: nothing later in the walk reads its value, its
-            # image or its spelling, and the three slots are released here
-            # rather than keeping one group element per point of the orbit
-            # alive in this frame for the row's whole lifetime.  The row this
-            # matters for is `T_Co`'s kernel plane row, whose walk is 189720
-            # points.
+            # A point's value, image and spelling are read by the walk only
+            # while one of its children is being reached, and the children are
+            # counted here.  A point whose children have all been yielded is
+            # therefore spent: nothing later reads its three slots, so they are
+            # released instead of holding one group element per point of the
+            # orbit in this frame for the walk's whole lifetime -- the whole of
+            # `T_Co`'s kernel plane row is 189720 points.  A point the yield
+            # skips (an orbit representative of a non-trivial left group) never
+            # decrements its parent's count, so the release stays conservative
+            # exactly where a later chain could still reach the point.
             if not remaining_children[point]:
                 values[point] = None
                 images[point] = None
