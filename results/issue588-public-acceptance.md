@@ -443,13 +443,16 @@ every point of the right-coset action, the group element that reaches the
 point, its discriminant image, and the word that spells it. On `T_Co`'s kernel
 plane row the action has 189720 points and the element is an integral isometry
 of an eleven-dimensional lattice, so the three slots are one group element a
-plane for the walk's whole lifetime -- of the same order as the memory the row
-was measured to spend. The walk reads a point's slots only while reaching one
-of its children, so the repair releases a point's value, image and spelling
-once its last child has been yielded. A point that the yield skips (an orbit
-representative of a non-trivial left group) never decrements its parent's
-count, so the release is conservative exactly where a later chain could still
-reach the point.
+plane -- of the same order as the memory the row was measured to spend. The
+walk already released a point's slots when its last child was yielded
+(`488f06fc`, the single coset walk of `#390`), but a point with no children is
+never a parent and was never released, so on this tree the leaves held their
+group elements until the frame died. The repair releases each point's value,
+image and spelling when the point itself is yielded and its remaining-child
+count is zero, before its parent is decremented. A point that the yield skips
+(an orbit representative of a non-trivial left group) never decrements its
+parent's count, so the release is conservative exactly where a later chain
+could still reach the point.
 
 That is the owner change the issue's last paragraph asks for, applied to the
 part of the row that is not the cusp: the row now keeps a span a cusp (the

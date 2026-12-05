@@ -1,15 +1,19 @@
 ## What this changes
 
 The kernel plane row of `Otilde(T_Co)` is 189720 cusps. The split walk that
-reaches them (`_iter_splitting_isometries_in_im_rho`) kept, for every point of
-its right-coset action, the group element that reaches the point, its
-discriminant image, and the word that spells it — one integral isometry of an
-eleven-dimensional lattice per plane for the walk's whole lifetime. The walk
-reads a point's three slots only while reaching one of its children, so the
-walk now releases a point's value, image and spelling once its last child has
-been yielded. A point that the yield skips (an orbit representative of a
-non-trivial left group) never decrements its parent's count, so the release
-stays conservative exactly where a later chain could still reach the point.
+reaches them (`_iter_splitting_isometries_in_im_rho`) keeps, for a point of its
+right-coset action, the group element that reaches the point, its discriminant
+image, and the word that spells it — one integral isometry of an
+eleven-dimensional lattice per point. The walk already released a point's three
+slots when its last child was yielded, but a point with no children is never a
+parent, so every leaf of the walk's tree kept its element for the frame's whole
+lifetime, and on `T_Co`'s 189720-point tree the leaves are the bulk of the row.
+The walk now releases each point's value, image and spelling when the point
+itself is yielded and has no remaining children, before it decrements its
+parent, so leaves are released too. A point that the yield skips (an orbit
+representative of a non-trivial left group) never decrements its parent's
+count, so the release stays conservative exactly where a later chain could
+still reach the point.
 
 The cusp representation this row reads was already on `main`: a cusp keeps the
 plane's span (two Hermite rows) and builds the plane only when a reader asks
