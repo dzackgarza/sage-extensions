@@ -70,7 +70,20 @@ orbits in its own order. Neither run was a timeout.
 
 ## Tests
 
+Run at `5f1b1805`; the source is byte-identical to the two full green runs
+above, and the only later commits touch this body, the acceptance record and
+the fresh-row cusp test.
+
 - `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed.
+- `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` — 2 passed.
+- `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` — 5 passed.
+- `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` — 2 passed.
 - `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 0 findings.
+
+`tests/lattices/test_special_orthogonal_split_building.sage` fails with
+`ValueError: the plane row ... cannot be computed by the coset walk of the
+discriminant image` at `16f95a64` on `main` as well, so it is a pre-existing
+refusal (the kernel-sign witness limitation its own message states), not a
+regression of the walk's release.
 
 Closes #588
