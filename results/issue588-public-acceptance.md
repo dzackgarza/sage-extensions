@@ -572,6 +572,10 @@ $ gh api graphql -f query='mutation { createPullRequest(...) }'
 ```
 
 Opening the PR is therefore an owner action (or a repository-setting change),
-not a remaining engineering obligation. The branch itself is the reviewed
-result: `origin/main...itree/588` is the walk's release, the fresh-row cusp
-test, and the acceptance record.
+not a remaining engineering obligation. The setting is repository Settings ->
+Actions -> General -> Workflow permissions -> "Allow GitHub Actions to create
+and approve pull requests"; once it is checked, the command above runs from
+this branch unchanged. The branch itself is the reviewed result:
+`origin/main...itree/588` is the walk's release, the fresh-row cusp test, and
+the acceptance record, and `itree/588`'s head is the commit that carries this
+record.
