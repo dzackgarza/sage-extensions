@@ -557,6 +557,19 @@ fresh worker of the same 4 CPU / 16 GiB class:
 - `tests/lattices/test_a_cusp_row_admits_its_orbits.sage` -- `5 passed`.
 - `tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage`
   -- `2 passed`.
+
+Re-run at the current branch head `5f1b1805` (the source is byte-identical to
+the two full green runs; the later commits are this record, the PR body and the
+fresh-row cusp test). The same four files and the lint were run again in a
+fresh session:
+
+| command | result |
+| --- | --- |
+| `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 28.73s` |
+| `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 10.68s` |
+| `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 27.98s` |
+| `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 5.84s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
 - `tests/lattices/test_special_orthogonal_split_building.sage` fails with the
   same `ValueError` (`the plane row ... cannot be computed by the coset walk of
   the discriminant image`) at `16f95a64` (`main`), so it is a pre-existing
