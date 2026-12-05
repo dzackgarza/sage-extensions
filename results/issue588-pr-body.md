@@ -86,4 +86,15 @@ discriminant image` at `16f95a64` on `main` as well, so it is a pre-existing
 refusal (the kernel-sign witness limitation its own message states), not a
 regression of the walk's release.
 
+## CI
+
+No check has run on `itree/588`: `development.yml` triggers on `push` and
+`workflow_dispatch`, and a push made with the Actions token does not start a
+workflow run (`gh run list --branch itree/588` is empty). Dispatch it for this
+branch before merging:
+
+```sh
+gh workflow run development.yml --ref itree/588
+```
+
 Closes #588
