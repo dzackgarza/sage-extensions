@@ -1,5 +1,17 @@
 # The plane row's 12.29 GiB is one identity record, and both owner changes are migrations
 
+> **Superseded 2026-12-05.** The span-named cusp this note measures in §5 landed
+> as #592/#593, and the split walk's spent-value release landed on `itree/588`.
+> The measured full kernels rows are in
+> `results/issue588-public-acceptance.md`: 189 720 plane cusps per row, each
+> answering `representative()` with a checked primitive totally isotropic plane,
+> at 1 949.82 MiB (`Otilde`) and 2 133.20 MiB (`Otilde+`) peak VmHWM. In
+> particular §5's conclusion -- that a span-named cusp releases nothing while the
+> identity record is strong, so the row keeps its 12.29 GiB -- is contradicted by
+> those rows: the row's cusp names a span and constructs no plane, so there is no
+> constructed parent for the identity record to retain. This note's 200-plane
+> coefficient measured a row that still built a plane per cusp.
+
 `cusps(2)` of `Otilde(T_Co)` costs 12.29 GiB because the row holds one
 constructed parent a plane.  This note names every registry in the retention
 path of one plane, measures which of them is the retainer, and measures the two
