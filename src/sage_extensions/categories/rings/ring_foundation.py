@@ -3309,6 +3309,10 @@ class OwnedRings(CategoryPacketMethods, OwnedCategory):
                 r"""Unit status is the negation of the possibly undecided zero equality."""
                 return negation(self == self.parent().zero())
 
+            def inverse(self):
+                r"""Return the multiplicative inverse of a nonzero division-ring element."""
+                return self.inverse_of_unit()
+
         class Commutative(CategoryWithAxiom):
             r"""Fields: nontrivial commutative rings in which every nonzero element is a unit.
 
