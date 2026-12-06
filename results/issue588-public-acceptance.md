@@ -604,7 +604,8 @@ finite-image-separated cusp and the span has not become the identity.
 
 ## Verification at the delivery head (2026-12-06, this run)
 
-The delivery head is `63f18dd9`. `git diff --name-only 5f1b1805 HEAD -- src/ tests/`
+The delivery head was `63f18dd9` when these ran (later commits are
+`results/`-only). `git diff --name-only 5f1b1805 HEAD -- src/ tests/`
 is empty, so the source and the tests are byte-identical to the two full green
 rows above; every later commit touches only `results/`. Re-run here in a fresh
 session on the delivered head:
@@ -620,6 +621,33 @@ session on the delivered head:
 
 The two plane cusps keep their own spans and both survive in the small row, so a
 vertex's identity is still the finite-image-separated cusp rather than its span.
+
+### Bounded public slice at the head `e5357451`
+
+`results/issue588-public-slice.py` walks the public incidence row itself, keeps
+every cusp and incidence record to the end, and asserts each sliced
+representative is a primitive totally isotropic plane, each plane span is
+distinct, every incidence names the plane's own cusp object, the divided-class
+label matches the line's finite key, and no lift is retained
+(`retained_isotropic_lift_count() == 0`). Run at the delivery head, both groups
+over 3000 planes, log `results/issue588-public-slice-head-2026-12-06.log`:
+
+| quantity | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| planes / primitive representatives / distinct plane spans | 3000 / 3000 / 3000 | 3000 / 3000 / 3000 |
+| edges / distinct endpoint keys | 9000 / 9000 | 9000 / 9000 |
+| line vertices reached | 513 | 458 |
+| plane degree values | `[3]` | `[3]` |
+| retained lifts | 0 | 0 |
+| peak VmHWM | 984.07 MiB | 952.81 MiB |
+| exit | 0 | 0 |
+
+The slice proves the per-plane cost is flat rather than cumulative: 3000 planes
+cost 984 MiB while the whole 189720-plane row costs 1949.82 MiB, so the row's
+residual growth is the retained line row (527 vertices) and the cusp records
+themselves, not one constructed subobject per plane. `line_degree_max` here is
+251 (`Otilde`) and 1080 (`Otilde+`) because a 3000-plane slice sees only part of
+each line vertex's incidence; the full rows' degrees are the ones quoted above.
 
 ## The issue's acceptance, bullet by bullet
 
