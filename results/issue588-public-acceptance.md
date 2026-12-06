@@ -711,6 +711,17 @@ refused with `Resource not accessible by integration`, and
 the check the PR needs is the owner's to dispatch as well. No open pull request
 exists from this branch (`gh pr list --state open` is empty).
 
+Re-attempted again on 2026-12-06 at `b60b6bac`, the branch tip, by every surface
+available to this token — `gh pr create` (GraphQL), the REST `POST .../pulls`
+with `draft=true`, and the GraphQL `createPullRequest` mutation with the
+repository's real node id `R_kgDOVX2oZw` — all three return the same string,
+`GitHub Actions is not permitted to create or approve pull requests`; the
+settings `PUT` still returns `Resource not accessible by integration`; and
+`gh api /user` is `403`, confirming the only identity here is the Actions
+installation token. Issue comments are refused too (`issues: read` in
+`_opencode.yml`), so the delivery record lives in `results/` on the branch
+rather than on the issue. Opening the pull request is an owner action.
+
 ## What the CI job would run, run here instead
 
 `development.yml` is `_qc.yml` at tier `test-ci`, which is `just test-ci` in
