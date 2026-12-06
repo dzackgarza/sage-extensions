@@ -61,6 +61,12 @@ which the span cusps on `main` had already removed.
 distinct. The representatives themselves are built, checked and dropped, not
 retained. Both peaks are inside the 2560 MiB bound of a 4 GiB runner.
 
+The `Otilde` row was also re-run whole at the tip of this branch
+(`results/issue588-full-Otilde-rerun-2026-12-06.log`): 569160 edges over 527
+line and 189720 plane cusps, all 189720 spans distinct and every
+representative primitive and totally isotropic, ordered endpoint SHA-256
+`0b9b01d7...c04f`, peak 1936.10 MiB, exit 0.
+
 The logs are `results/issue588-full-Otilde-final-acceptance-green.log` and
 `results/issue588-full-Otilde-plus-final-acceptance-green.log`; the accumulated
 record is `results/issue588-public-acceptance.md`. `Otilde`'s digest is the one

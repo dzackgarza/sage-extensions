@@ -790,3 +790,27 @@ Re-attempted at `ea64c959`, the branch tip after the re-verification above:
 same message as HTTP 403, and `gh pr list --head itree/588 --state all` is
 still empty. The branch and the body are ready; the pull request is the
 owner's step.
+
+## The full `Otilde` row re-run at `e606a55a`
+
+The source and tests at this tip are the bytes `5f1b1805` measured
+(`git diff --name-only 5f1b1805 HEAD -- src/ tests/` is empty), and the whole
+row was re-run anyway at the tip, in
+`issue588-full-Otilde-rerun-2026-12-06.log`:
+
+```
+[Otilde] the Coble kernel line cusps' degrees: computed (1080,) ... states (1080,) -- agrees
+[Otilde] the Coble kernel plane cusps' degrees: computed (3,) ... states (3,) -- agrees
+[Otilde] audited 569160 distinct edges; ordered endpoint SHA-256: 0b9b01d7...f401c04f
+[Otilde] decided: 569160 edges over 527 line cusps and 189720 plane cusps
+{"acceptance": "complete", "distinct_plane_spans": 189720, "edges_lines_planes": [569160, 527, 189720], "group": "Otilde", "high_water_mib": 1936.09765625, "primitive_totally_isotropic_planes": 189720, "seconds": 3716.83}
+exit=0
+```
+
+The digest is the one every earlier attempt of this row recorded, and the peak
+is 1936.10 MiB against the 2560 MiB bound. The incidence calls returned in
+2294.8 s this time against 2084.5 s in `5f1b1805`'s run; the difference is
+contention from the 3000-plane slices running beside it, not a change in the
+row. Every one of the 189720 cusps answered `span()` and `representative()`,
+the reps were checked primitive and totally isotropic, and all 189720 spans
+were distinct.
