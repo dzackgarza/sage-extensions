@@ -88,11 +88,12 @@ by the driver, at the same full-size input.
 ## Tests
 
 Run at the branch tip. The two full rows above were measured at `5f1b1805`;
-`itree/588` later merged `origin/main` at `11f49cb2`, and that merge brings only
-`AGENTS.md`, `src/sage_extensions/categories/modules/pure/modules.py` (#646)
-and `tests/rings/test_a_matrix_ring_divides_only_by_its_units.sage`, none of
-which is on this change's path. The two files this branch changes are still the
-measured bytes:
+`itree/588` later merged `origin/main` twice. `11f49cb2` brings only `AGENTS.md`,
+`src/sage_extensions/categories/modules/pure/modules.py` (#646) and
+`tests/rings/test_a_matrix_ring_divides_only_by_its_units.sage`; `6bf0e922`
+merges `a3e283bc`, which changes only `specs/588-compact-cusp-rows/`. Neither is
+on this change's path. The two files this branch changes are still the measured
+bytes:
 
 ```sh
 git diff --name-only 5f1b1805 HEAD -- \
@@ -101,9 +102,11 @@ git diff --name-only 5f1b1805 HEAD -- \
 ```
 
 Every commit after `5f1b1805` touches `results/`, the cusp test's fresh-row
-read, or that merge. At the merged tip `11f49cb2` the focused contracts, the
-small kernel rows and both 3000-plane slices were run again (below), and the
-whole `Otilde` row was re-run at the merged tip as well.
+read, or one of those merges. At the merged tip `11f49cb2` the focused
+contracts, the small kernel rows and both 3000-plane slices were run again
+(below), and the whole `Otilde` row was re-run at the merged tip as well; the
+cusp contract was run again at `6bf0e922` over `main` `a3e283bc`
+(`3 passed in 28.68s`).
 
 - `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed in 15.79 s.
 - `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` — 2 passed in 6.02 s.
