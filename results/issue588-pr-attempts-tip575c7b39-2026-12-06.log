@@ -1,0 +1,22 @@
+# Pull-request creation attempts at the delivered tip 575c7b39
+# branch itree/588, 63 commits ahead of origin/main, 0 behind, clean tree
+# 2026-12-06T21:13:47Z
+
+$ gh pr create --base main --head itree/588 --title ... --body-file results/issue588-pr-body.md
+Warning: 2 uncommitted changes
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer \$GH_TOKEN" https://api.github.com/repos/dzackgarza/sage-extensions/pulls -d ...
+{
+  "message": "GitHub Actions is not permitted to create or approve pull requests.",
+  "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+  "status": "403"
+}
+
+# The token is the Actions installation token (ghs_), which the repository setting
+# "Allow GitHub Actions to create and approve pull requests" refuses for every
+# surface (gh, REST, GraphQL); the same token has contents:write, so the branch
+# push succeeds. Enabling that setting and re-dispatching, or running the command
+# with a user credential, opens the pull request from the committed body.
+
+# Compare link: https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1
