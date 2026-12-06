@@ -782,3 +782,11 @@ At `fd428824` the delivered contracts were re-run, in
 - `just tensor-boundary` reports 0 findings in
   `src/sage_extensions/categories/orthogonal_quotients.py` and the same 259
   pre-existing tree-wide findings.
+
+Re-attempted at `ea64c959`, the branch tip after the re-verification above:
+`gh pr create --body-file results/issue588-pr-body.md` still returns
+`GraphQL: GitHub Actions is not permitted to create or approve pull requests
+(createPullRequest)`, the REST `POST .../pulls` with `draft=true` returns the
+same message as HTTP 403, and `gh pr list --head itree/588 --state all` is
+still empty. The branch and the body are ready; the pull request is the
+owner's step.
