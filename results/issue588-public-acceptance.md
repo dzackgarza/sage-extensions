@@ -602,6 +602,25 @@ earlier repair recorded (11.9 s and 5.5 s, launcher exit 0). The two plane cusps
 keep their own spans and both survive, so a vertex's identity is still the
 finite-image-separated cusp and the span has not become the identity.
 
+## Verification at the delivery head (2026-12-06, this run)
+
+The delivery head is `63f18dd9`. `git diff --name-only 5f1b1805 HEAD -- src/ tests/`
+is empty, so the source and the tests are byte-identical to the two full green
+rows above; every later commit touches only `results/`. Re-run here in a fresh
+session on the delivered head:
+
+| command | result |
+| --- | --- |
+| `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 15.79s` |
+| `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 6.02s` |
+| `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 14.99s` |
+| `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 3.24s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+| `tests/coble_gamma_co_2_incidence_rows.py --lattice U+U(2)+<-2> --rows Otilde,Otilde+ --route divided-class --plane-class-index 0` | both rows `decided: 4 edges over 3 line cusps and 2 plane cusps`, endpoint SHA-256 `47249bbc…9085`, `exit=0` |
+
+The two plane cusps keep their own spans and both survive in the small row, so a
+vertex's identity is still the finite-image-separated cusp rather than its span.
+
 ## The issue's acceptance, bullet by bullet
 
 The issue states three acceptance clauses. Each is answered by a line of the
