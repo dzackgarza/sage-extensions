@@ -1042,4 +1042,9 @@ The 3000-plane public slices were re-run at this tip
   full row is measured with every representative checked and none retained.
   `distinct_plane_spans: 189720` beside
   `primitive_totally_isotropic_planes: 189720` is the count that proves no cusp
-  was skipped and no span repeated.
+  was skipped and no span repeated, and the peak is flat at 1949.82 MiB from
+  position 10000 through 189720 on `Otilde`: materialising and dropping a
+  representative accumulates nothing across the other 179720 planes, so the
+  release at that boundary is measured, not assumed. The whole incidence row —
+  569160 edges over 527 line and 189720 plane cusps — is the run being measured,
+  not the cusp row alone.
