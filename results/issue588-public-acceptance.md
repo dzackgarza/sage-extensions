@@ -600,6 +600,17 @@ earlier repair recorded (11.9 s and 5.5 s, launcher exit 0). The two plane cusps
 keep their own spans and both survive, so a vertex's identity is still the
 finite-image-separated cusp and the span has not become the identity.
 
+## The issue's acceptance, bullet by bullet
+
+The issue states three acceptance clauses. Each is answered by a line of the
+green logs, not by a proxy:
+
+| the issue's clause | where it is decided |
+| --- | --- |
+| `cusps(2)` of `Otilde(T_Co)` and of `Otilde+(T_Co)` still returns 189720 cusps, each answering `representative()` with a primitive totally isotropic plane | both logs' final record states `"primitive_totally_isotropic_planes": 189720` beside `"distinct_plane_spans": 189720`; the driver builds every cusp's representative and runs `_plane_contract_violation` on it, whose three clauses are rank two, primitive, and induced Gram tensor the zero tensor of its own framing |
+| the incidence rows' relations are unchanged, and a vertex's identity must not become the span in a way that merges two cusps the finite image separates | 569160 edges over 527 line and 189720 plane cusps, line degrees `(1080,)`, plane degrees `(3,)`, and `Otilde`'s digest `0b9b01d7...c04f`; the small row recomputed at the delivered head returns the same 4 edges over 3 line and 2 plane cusps with digest `47249bbc...9085`, and its two plane cusps keep two distinct spans and both survive |
+| the plane row's peak falls from 12.29 GiB to the span row's, so the whole incidence row stands under 2.5 GiB and fits a 4 GiB runner | `high_water_mib` 1949.8203125 and 2133.1953125 against the driver's `MEMORY_LIMIT_MIB = 2560`, both rows `exit=0` |
+
 ## Delivery
 
 The branch is `itree/588`; the work and this record are committed and pushed.
