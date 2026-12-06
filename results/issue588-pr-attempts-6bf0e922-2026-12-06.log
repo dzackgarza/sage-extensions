@@ -1,0 +1,9 @@
+# tree: 6bf0e922b44ff666be1cce3d98864aec848053d4 (itree/588, merged origin/main a3e283bc)
+# pull-request attempt, 2026-12-06T19:19:31Z
+
+$ gh pr create --base main --head itree/588 --body-file results/issue588-pr-body.md
+Warning: 2 uncommitted changes
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ gh api "repos/dzackgarza/sage-extensions/pulls?head=dzackgarza:itree/588&state=all"
+[]
