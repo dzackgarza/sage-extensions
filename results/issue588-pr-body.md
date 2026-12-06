@@ -153,6 +153,18 @@ carried over from an earlier commit:
   2681.9 s against 2084.5 s isolated; the memory bound it measures is the
   process's own high-water mark.
 
+The delivered tip `74930bd9` merges `origin/main`'s planning artifacts for this
+work unit (`specs/588-compact-cusp-rows/`); `git diff --name-only 11f49cb2 HEAD
+-- src/ tests/` is empty, so its source and test are the ones measured above.
+At that tip the four tests and the lint above were run again (3 passed / 2
+passed / 5 passed / 2 passed, `1 files, 0 findings`), and both 3000-plane
+public slices were re-run: 3000 primitive representatives, 3000 distinct plane
+spans, 9000 edges, 9000 distinct endpoint keys, plane degrees `[3]`, 0 retained
+lifts, peaks 987.86 MiB (`Otilde`) and 966.40 MiB (`Otilde+`), exit 0
+(`results/issue588-public-slice-spec-tip-2026-12-06.log`). The two task boxes
+`specs/588-compact-cusp-rows/tasks.md` T001 and T002 are closed against that
+evidence.
+
 `tests/lattices/test_special_orthogonal_split_building.sage` fails with
 `ValueError: the plane row ... cannot be computed by the coset walk of the
 discriminant image` at `16f95a64` on `main` as well, so it is a pre-existing
