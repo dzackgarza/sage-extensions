@@ -1,0 +1,8 @@
+### Otilde
+{"event": "start", "group": "Otilde", "planes": 3000, "rss_mib": 302.1953125}
+{"event": "result", "group": "Otilde", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 513, "plane_degree_values": [3], "line_degree_min": 1, "line_degree_max": 251, "retained_lifts": 0, "seconds": 112.69994456100005, "rss_mib": 987.859375, "high_water_mib": 987.859375}
+exit=0
+### Otilde+
+{"event": "start", "group": "Otilde+", "planes": 3000, "rss_mib": 304.0546875}
+{"event": "result", "group": "Otilde+", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 458, "plane_degree_values": [3], "line_degree_min": 8, "line_degree_max": 1080, "retained_lifts": 0, "seconds": 199.03228989500008, "rss_mib": 966.3984375, "high_water_mib": 966.3984375}
+exit=0

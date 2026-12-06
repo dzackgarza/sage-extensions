@@ -987,3 +987,55 @@ test calls pass; four exit non-zero for checks this branch does not touch:
 
 No assertion in the family fails, so nothing in it is attributable to this
 change.
+
+## Verification at the merged tip `264ae513` (2026-12-06, this session)
+
+`itree/588` merged `origin/main` at `264ae513` to pick up the owner's planning
+artifacts `specs/588-compact-cusp-rows/`. `git diff --name-only 5f1b1805 HEAD --
+src/ tests/` is empty at this tip too, so the source and the test are still
+byte-identical to the two full green rows above and to the driver run at
+`11f49cb2` (`results/issue588-full-Otilde-merged-tip-2026-12-06.log`, 1962.06
+MiB, `exit=0`). Everything committed after `5f1b1805` touches `results/` and the
+owner's `specs/` only.
+
+Re-run in a fresh session at `264ae513`:
+
+| command | result |
+| --- | --- |
+| `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 21.35s` |
+| `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 7.00s` |
+| `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 17.54s` |
+| `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 4.10s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+
+The 3000-plane public slices were re-run at this tip
+(`results/issue588-public-slice-spec-tip-2026-12-06.log`):
+
+| quantity | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| planes / primitive representatives / distinct plane spans | 3000 / 3000 / 3000 | 3000 / 3000 / 3000 |
+| edges / distinct endpoint keys | 9000 / 9000 | 9000 / 9000 |
+| line vertices reached | 513 | 458 |
+| plane degree values | `[3]` | `[3]` |
+| retained lifts | 0 | 0 |
+| peak VmHWM | 987.86 MiB | 966.40 MiB |
+| exit | 0 | 0 |
+
+### The specification audit's two findings at this tip
+
+- **SE-588-PERF-01 (whole-row peak measurement, not extrapolation).** The
+  driver reads `VmHWM` from `/proc/{os.getpid()}/status` at its own process and
+  fails the row at `MEMORY_LIMIT_MIB = 2560`. The values quoted above
+  (1949.82 / 2133.20 MiB) are that counter at the end of a complete 189720-cusp
+  walk of each row, not a per-plane coefficient multiplied out. The earlier
+  counterexample, `results/issue588-public-Otilde-plus-3000-red.log`, is the
+  same driver's bounded slice at 2838.15 MiB, above the bound; the full rows now
+  sit below it.
+- **SE-588-REP-02 (streaming full-row representative check).** The same walk
+  materialises each cusp's `representative()`, validates it with
+  `_plane_contract_violation` (rank two, primitive, induced Gram tensor the zero
+  tensor of its own framing) and deletes it before reading the next cusp, so the
+  full row is measured with every representative checked and none retained.
+  `distinct_plane_spans: 189720` beside
+  `primitive_totally_isotropic_planes: 189720` is the count that proves no cusp
+  was skipped and no span repeated.
