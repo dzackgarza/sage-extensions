@@ -44,3 +44,10 @@ repository's "Allow GitHub Actions to create and approve pull requests"
 setting refuses for every pull-request surface: GraphQL `createPullRequest`,
 REST `POST /repos/{owner}/{repo}/pulls`, and the settings `PUT` that would
 change the gate itself (`403 Resource not accessible by integration`).
+
+## attempt at 94e736aef215cddfaf54418cbcfef78a2410e042, 2026-12-06T17:02:28Z
+$ gh pr create --base main --head itree/588 --body-file results/issue588-pr-body.md
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+$ gh pr list --head itree/588 --state all
+(no rows above = no pull request of any state)
