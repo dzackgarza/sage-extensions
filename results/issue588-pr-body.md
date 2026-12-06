@@ -70,15 +70,22 @@ orbits in its own order. Neither run was a timeout.
 
 ## Tests
 
-Run at `5f1b1805`; the source is byte-identical to the two full green runs
-above, and the only later commits touch this body, the acceptance record and
-the fresh-row cusp test.
+Run at `5621bc65`; `git diff 5f1b1805 HEAD -- src/` is empty, so the source is
+the bytes the two full green rows above measured, and the only later commits
+touch this body, the acceptance record and the fresh-row cusp test.
 
-- `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed.
-- `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` — 2 passed.
-- `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` — 5 passed.
-- `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` — 2 passed.
+- `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed in 18.56 s.
+- `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` — 2 passed in 5.97 s.
+- `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` — 5 passed in 15.18 s.
+- `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` — 2 passed in 3.38 s.
 - `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 0 findings.
+
+The small kernel rows were recomputed at the same head
+(`results/issue588-small-kernel-head-2026-12-06.log`): on `U+U(2)+<-2>` both
+`Otilde` and `Otilde+` return four distinct edges over three line and two plane
+cusps with line degrees `[1, 2]`, plane degrees `[2]` and the unchanged ordered
+endpoint digest `47249bbc…9085`. A vertex is still the finite-image-separated
+cusp, not its span.
 
 `tests/lattices/test_special_orthogonal_split_building.sage` fails with
 `ValueError: the plane row ... cannot be computed by the coset walk of the
@@ -89,9 +96,10 @@ regression of the walk's release.
 ## CI
 
 No check has run on `itree/588`: `development.yml` triggers on `push` and
-`workflow_dispatch`, and a push made with the Actions token does not start a
-workflow run (`gh run list --branch itree/588` is empty). Dispatch it for this
-branch before merging:
+`workflow_dispatch`, a push made with the Actions token does not start a
+workflow run, and `gh workflow run development.yml --ref itree/588` is refused
+with `HTTP 403: Resource not accessible by integration` by the same token. The
+ready command for the owner is:
 
 ```sh
 gh workflow run development.yml --ref itree/588

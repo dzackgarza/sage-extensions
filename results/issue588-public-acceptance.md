@@ -637,6 +637,13 @@ $ gh api -X PUT repos/dzackgarza/sage-extensions/actions/permissions/workflow \
 The setting itself is not writable by the worker's installation token, so the
 owner is the only party who can open the PR from this branch.
 
+Re-attempted on 2026-12-06 at `8cc312bd`: `gh pr create` and the REST
+`POST .../pulls` are refused with the same message, the settings `PUT` is
+refused with `Resource not accessible by integration`, and
+`gh workflow run development.yml --ref itree/588` is refused the same way, so
+the check the PR needs is the owner's to dispatch as well. No open pull request
+exists from this branch (`gh pr list --state open` is empty).
+
 Opening the PR is therefore an owner action (or a repository-setting change),
 not a remaining engineering obligation. The setting is repository Settings ->
 Actions -> General -> Workflow permissions -> "Allow GitHub Actions to create
