@@ -1,0 +1,32 @@
+# Pull-request creation attempts at the delivered tip 8617989e
+# branch itree/588, 44 commits ahead of origin/main, 0 behind, clean tree
+# 2026-12-06
+
+$ gh pr create --base main --head itree/588 \
+    --title "Release the split walk's spent values so the 189720-plane row fits 4 GiB (#588)" \
+    --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ curl -X POST -H "Authorization: Bearer $GH_TOKEN" \
+    https://api.github.com/repos/dzackgarza/sage-extensions/pulls \
+    -d '{"title":"probe","head":"itree/588","base":"main","body":"Closes #588","draft":true}'
+{"message": "GitHub Actions is not permitted to create or approve pull requests.",
+ "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+ "status": "403"}
+
+# The token is an Actions installation token (prefix ghs_), so the refusal is
+# the repository setting and not a missing scope: the installation has
+# contents:write (git push to itree/588 succeeds) and the caller workflow
+# declares pull-requests: write, but "Allow GitHub Actions to create and approve
+# pull requests" is disabled. GITHUB_PAT and GITHUB_EVENT_PAT are empty in this
+# environment, and no workflow in .github/ opens pull requests with a PAT.
+
+# To open it, either enable that repository setting and re-dispatch the worker,
+# or run one command with a user credential:
+
+$ gh pr create --base main --head itree/588 \
+    --title "Release the split walk's spent values so the 189720-plane row fits 4 GiB (#588)" \
+    --body-file results/issue588-pr-body.md
+
+# The body is committed at results/issue588-pr-body.md and ends with
+# "Closes #588" (line 181).
