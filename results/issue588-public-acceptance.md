@@ -751,3 +751,34 @@ this branch unchanged. The branch itself is the reviewed result:
 `origin/main...itree/588` is the walk's release, the fresh-row cusp test, and
 the acceptance record, and `itree/588`'s head is the commit that carries this
 record.
+
+## Re-verified at the branch tip `fd428824`
+
+The two full green rows above were built at `5f1b1805`. Every commit after it
+touches `results/` only, so the source and the tests are the same bytes:
+
+```
+$ git diff --name-only 5f1b1805 fd428824 -- src/ tests/
+$                                      # empty
+```
+
+At `fd428824` the delivered contracts were re-run, in
+`issue588-head-verification-2026-12-06.log` and
+`issue588-slices-2026-12-06.log`:
+
+- the four focused contract files pass: `test_a_cusp_names_its_plane_by_span`
+  3, `test_the_lift_registry_carries_the_finite_element` 2,
+  `test_a_cusp_row_admits_its_orbits` 5,
+  `test_a_proper_stabilizer_image_splits_the_divided_class_fibre` 2;
+- `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` is
+  0 findings;
+- the small kernel rows on `U+U(2)+<-2>` decide the unchanged four edges over
+  three line and two plane cusps, ordered endpoint SHA-256
+  `47249bbc…9085`, for both `Otilde` and `Otilde+`;
+- the 3000-plane public slices are green on both rows: 3000 primitive
+  representatives, 3000 distinct plane spans, 9000 edges, 9000 distinct
+  endpoint keys, plane degrees `[3]`, 0 retained lifts, peak 989.22 MiB
+  (`Otilde`) and 974.14 MiB (`Otilde+`), exit 0;
+- `just tensor-boundary` reports 0 findings in
+  `src/sage_extensions/categories/orthogonal_quotients.py` and the same 259
+  pre-existing tree-wide findings.

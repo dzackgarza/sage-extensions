@@ -1,0 +1,8 @@
+# tree: fd4288243f325372fbc0d592520c2d1cf0cc4ad2 (itree/588)
+# program: results/issue588-public-slice.py --planes 3000
+## Otilde
+{"event": "result", "group": "Otilde", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 513, "plane_degree_values": [3], "line_degree_min": 1, "line_degree_max": 251, "retained_lifts": 0, "seconds": 115.53680015600003, "rss_mib": 989.21875, "high_water_mib": 989.21875}
+exit=0
+## Otilde+
+{"event": "result", "group": "Otilde+", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 458, "plane_degree_values": [3], "line_degree_min": 8, "line_degree_max": 1080, "retained_lifts": 0, "seconds": 224.96231801199974, "rss_mib": 974.140625, "high_water_mib": 974.140625}
+exit=0

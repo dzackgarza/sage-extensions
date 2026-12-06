@@ -1,0 +1,26 @@
+# tree: fd4288243f325372fbc0d592520c2d1cf0cc4ad2 (itree/588)
+# re-verification of the delivered contracts at the branch tip
+
+## focused contracts
+### tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 21.28s ==============================
+### tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+============================== 2 passed in 8.06s ===============================
+### tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 20.44s ==============================
+### tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 4.43s ===============================
+
+## lint
+1 files, 0 findings
+
+## small kernel rows
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+
+## tensor boundary
+259 suspected coordinate operations outside sage_extensions/tensors/: state the owned pullback, contraction, composition, inverse or application instead.
+findings in src/sage_extensions/categories/orthogonal_quotients.py: 0
