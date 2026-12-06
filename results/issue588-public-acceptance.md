@@ -991,12 +991,16 @@ change.
 ## Verification at the merged tip `264ae513` (2026-12-06, this session)
 
 `itree/588` merged `origin/main` at `264ae513` to pick up the owner's planning
-artifacts `specs/588-compact-cusp-rows/`. `git diff --name-only 5f1b1805 HEAD --
-src/ tests/` is empty at this tip too, so the source and the test are still
-byte-identical to the two full green rows above and to the driver run at
-`11f49cb2` (`results/issue588-full-Otilde-merged-tip-2026-12-06.log`, 1962.06
-MiB, `exit=0`). Everything committed after `5f1b1805` touches `results/` and the
-owner's `specs/` only.
+artifacts `specs/588-compact-cusp-rows/`. `git diff --name-only 11f49cb2 HEAD --
+src/ tests/` is empty, so the source and the test at this tip are byte-identical
+to the tree the whole `Otilde` row was re-run at
+(`results/issue588-full-Otilde-merged-tip-2026-12-06.log`, 1962.06 MiB,
+`exit=0`). That tree already carries `#646`'s matrix-division change
+(`src/sage_extensions/categories/modules/pure/modules.py`), which landed on
+`main` between the older `e5357451` and `11f49cb2`; the `Otilde+` row at
+2133.20 MiB was measured before it, so `Otilde+` is re-run at this source and
+the outcome is recorded below. Every commit after `5f1b1805` touches `results/`
+and the owner's `specs/` only.
 
 Re-run in a fresh session at `264ae513`:
 
