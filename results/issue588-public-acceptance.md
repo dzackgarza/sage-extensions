@@ -1064,3 +1064,23 @@ The 3000-plane public slices were re-run at this tip
   release at that boundary is measured, not assumed. The whole incidence row —
   569160 edges over 527 line and 189720 plane cusps — is the run being measured,
   not the cusp row alone.
+
+## Re-verified at the branch head `b3463fb6` (2026-12-06)
+
+Head `b3463fb6` merges `origin/main`'s `#646`; the two paths this change owns
+are the bytes the full rows measured (`git diff --name-only 5f1b1805 HEAD --
+src/sage_extensions/categories/orthogonal_quotients.py
+tests/lattices/test_a_cusp_names_its_plane_by_span.sage` empty), and the only
+`src/` difference from `5f1b1805` is `categories/modules/pure/modules.py` from
+that merge. Re-run here:
+
+| command | result |
+| --- | --- |
+| the four focused owner tests | 3 / 2 / 5 / 2 passed |
+| `just test-lint` on the cusp test | `1 files, 0 findings` |
+| the small kernel rows on `U+U(2)+<-2>` | both `4 edges over 3 line cusps and 2 plane cusps`, digest `47249bbc…9085`, exit 0 |
+| the 3000-plane public slices | `Otilde` 3000 / 3000 / 9000, peak 993.30 MiB; `Otilde+` 3000 / 3000 / 9000, peak 964.74 MiB; `0` retained lifts, exit 0 |
+
+Logs: `results/issue588-head-b3463fb6-2026-12-06.log`,
+`results/issue588-small-kernel-b3463fb6-2026-12-06.log`,
+`results/issue588-public-slice-b3463fb6-2026-12-06.log`.

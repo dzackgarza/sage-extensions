@@ -1,0 +1,17 @@
+# tree: b3463fb6b6e690f2182f845c5eb1a7cab90a26e2 (itree/588)
+# verification run 2026-12-06T20:05:18Z
+# this change's paths, diff vs the measured full-row source 5f1b1805:
+# (end of diff: empty -- the walk and the cusp test are the measured bytes)
+# every src/ path differing from 5f1b1805:
+# src/sage_extensions/categories/modules/pure/modules.py
+# (modules.py is origin/main's #646, merged in 6bf0e922, not on this change's path)
+### tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 28.34s ==============================
+### tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+============================== 2 passed in 10.43s ==============================
+### tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 26.84s ==============================
+### tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 5.73s ===============================
+### lint
+1 files, 0 findings
