@@ -1,0 +1,12 @@
+# tree: b3c38602fc23354a6141dcf6f3e154f32d8e47e4 (itree/588)
+# selector: coble_gamma_co_2_incidence_rows.py --lattice U+U(2)+<-2> --rows Otilde,Otilde+ --route divided-class --plane-class-index 0
+# verification run 2026-12-06T19:01:49Z
+[Otilde] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde+] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+exit=0

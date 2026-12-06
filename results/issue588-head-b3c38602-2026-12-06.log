@@ -1,0 +1,15 @@
+# tree: b3c38602fc23354a6141dcf6f3e154f32d8e47e4 (itree/588)
+# verification run 2026-12-06T18:59:58Z
+# relevant-path diff vs 5f1b1805:
+# (end of diff)
+### tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 27.35s ==============================
+### tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+============================== 2 passed in 10.25s ==============================
+### tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 26.89s ==============================
+### tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 5.81s ===============================
+### lint
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings

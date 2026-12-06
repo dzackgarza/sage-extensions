@@ -1,0 +1,12 @@
+# tree: b3c38602fc23354a6141dcf6f3e154f32d8e47e4 (itree/588)
+# verification run 2026-12-06T19:02:34Z
+### Otilde
+{"event": "checkpoint", "position": 2900, "primitive": 2900, "edges": 8700, "retained_lifts": 0, "seconds": 152.05749404699986, "rss_mib": 989.81640625}
+{"event": "checkpoint", "position": 3000, "primitive": 3000, "edges": 9000, "retained_lifts": 0, "seconds": 153.93971784799987, "rss_mib": 989.91015625}
+{"event": "result", "group": "Otilde", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 513, "plane_degree_values": [3], "line_degree_min": 1, "line_degree_max": 251, "retained_lifts": 0, "seconds": 153.9405816809999, "rss_mib": 989.9921875, "high_water_mib": 989.9921875}
+exit=0
+### Otilde+
+{"event": "checkpoint", "position": 2900, "primitive": 2900, "edges": 8700, "retained_lifts": 0, "seconds": 289.03361482699984, "rss_mib": 958.46484375}
+{"event": "checkpoint", "position": 3000, "primitive": 3000, "edges": 9000, "retained_lifts": 0, "seconds": 291.051497077, "rss_mib": 959.25390625}
+{"event": "result", "group": "Otilde+", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 458, "plane_degree_values": [3], "line_degree_min": 8, "line_degree_max": 1080, "retained_lifts": 0, "seconds": 291.05233621599996, "rss_mib": 959.41015625, "high_water_mib": 959.41015625}
+exit=0

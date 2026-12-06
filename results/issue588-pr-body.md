@@ -171,6 +171,28 @@ discriminant image` at `16f95a64` on `main` as well, so it is a pre-existing
 refusal (the kernel-sign witness limitation its own message states), not a
 regression of the walk's release.
 
+### Verification at `b3c38602` (this run, 2026-12-06)
+
+`git diff --name-only 5f1b1805 HEAD -- \
+    src/sage_extensions/categories/orthogonal_quotients.py \
+    tests/lattices/test_a_cusp_names_its_plane_by_span.sage` is empty, so the
+walk and the cusp test are the bytes the two full rows measured. Re-run at
+this head:
+
+| command | result |
+| --- | --- |
+| `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 27.35s` |
+| `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 10.25s` |
+| `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 26.89s` |
+| `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 5.81s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+| the small kernel rows on `U+U(2)+<-2>` | both rows `4 edges over 3 line cusps and 2 plane cusps`, digest `47249bbc…9085`, exit 0 |
+| the 3000-plane public slices | `Otilde` 3000 primitive representatives / 3000 distinct spans / 9000 edges, peak 989.99 MiB; `Otilde+` the same counts, peak 959.41 MiB; `0` retained lifts on both, exit 0 |
+
+Logs: `results/issue588-head-b3c38602-2026-12-06.log`,
+`results/issue588-small-kernel-b3c38602-2026-12-06.log` and
+`results/issue588-public-slice-b3c38602-2026-12-06.log`.
+
 ## CI
 
 No check has run on `itree/588`: `development.yml` triggers on `push` and
