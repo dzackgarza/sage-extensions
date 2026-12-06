@@ -660,6 +660,11 @@ $ git diff origin/main...HEAD -- src/ | grep -nE "@|transpose|einsum|matmul|\.T\
 5:@@ -2569,6 +2569,20 @@ end
 ```
 
+A one-click route that needs no token at all is the compare page for this
+branch, which prefills the same base and head:
+
+<https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1>
+
 Opening the PR is therefore an owner action (or a repository-setting change),
 not a remaining engineering obligation. The setting is repository Settings ->
 Actions -> General -> Workflow permissions -> "Allow GitHub Actions to create
