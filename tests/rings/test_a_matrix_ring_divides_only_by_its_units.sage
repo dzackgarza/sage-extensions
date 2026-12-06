@@ -1,9 +1,9 @@
 r"""Division in a matrix ring $M_2(R)$ over a commutative $R$: by its units, and refusal of everything else.
 
-A matrix divides in $M_n(R)$ exactly by a unit of that ring: the quotient
-$AB^{-1}$ is a matrix over $R$ again only when $B$ has one.  Over a commutative
-$R$ the units of $M_n(R)$ are the matrices of unit determinant, which is
-Mathlib's `Matrix.isUnit_iff_isUnit_det`.  So over
+Division in $M_n(R)$ is defined exactly when the divisor is a unit of that
+ring, independently of whether a quotient after extending scalars has entries
+in $R$.  Over a commutative $R$ the units of $M_n(R)$ are the matrices of unit
+determinant, which is Mathlib's `Matrix.isUnit_iff_isUnit_det`.  So over
 $\mathbf{Z}$ the unit is
 $\begin{pmatrix}2&1\\1&1\end{pmatrix}^{-1}=\begin{pmatrix}1&-1\\-1&2\end{pmatrix}$,
 whose determinant is $1$, while $2I$ has determinant $4$ and its inverse
@@ -20,7 +20,7 @@ integer on its way to one.
 
 import pytest
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
 
 
 def test_a_matrix_divides_by_the_unit_inverse_of_its_divisor() -> None:
@@ -35,7 +35,9 @@ def test_a_matrix_divides_by_the_unit_inverse_of_its_divisor() -> None:
 
     assert a.determinant() == 1
     assert a.is_unit() is True
-    assert matrices.one() / a == inverse
+    quotient = matrices.one() / a
+    assert quotient == inverse
+    assert quotient.parent() is matrices
     assert a / a == matrices.one()
     assert a.inverse_of_unit() == inverse
     assert a @ inverse == matrices.one()
@@ -70,14 +72,28 @@ def test_a_matrix_that_is_no_unit_of_the_ring_divides_nothing() -> None:
     $\frac{1}{2}I$, whose entries are not integers.  Both spellings of the
     inverse -- the multiplication by the inverse of the divisor that division
     is, and the unit inverse alone -- are refused by the ring.
+    Even though $(2I)(2I)^{-1}=I$ over $\mathbf{Q}$, division is undefined
+    over $\mathbf{Z}$. The diagnostic must identify the nonunit and its
+    coefficient ring; the second determinant distinguishes a fixed message.
     """
     matrices = ZZ.matrix_space(2)
     two = matrices(2)
 
     assert two.determinant() == 4
     assert two.is_unit() is False
-    with pytest.raises(ZeroDivisionError):
-        matrices.one() / two
+    for dividend, divisor, determinant_diagnostic in (
+        (matrices(1), 2, "determinant 4"),
+        (matrices.one(), two, "determinant 4"),
+        (two, two, "determinant 4"),
+        (matrices(1), 3, "determinant 9"),
+    ):
+        with pytest.raises(ZeroDivisionError) as error:
+            dividend / divisor
+        message = error.value.args[0]
+        assert "not a unit" in message
+        assert "2-by-2 matrix" in message
+        assert determinant_diagnostic in message
+        assert "Integer Ring" in message
     with pytest.raises(ZeroDivisionError):
         two.inverse_of_unit()
 
