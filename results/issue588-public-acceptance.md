@@ -576,11 +576,12 @@ fresh session:
   refusal, not a regression of the walk's release. The failure is the
   kernel-sign witness limitation stated in its own message.
 
-## Verification at the current head (2026-12-06)
+## Verification of the delivered source (2026-12-06)
 
-The head is `5621bc65`. `git diff 5f1b1805 HEAD -- src/` is empty, so the source
-is byte-identical to the two full green rows above; every commit after
-`5f1b1805` touches only this record, the PR body and the fresh-row cusp test.
+The contracts below were run at `5621bc65`. The invariant, re-derivable at any
+later head, is `git diff --name-only 5f1b1805 HEAD -- src/ tests/` — empty, so
+the source *and* the test are byte-identical to the two full green rows above;
+every commit after `5f1b1805` touches only `results/`.
 
 | command | result |
 | --- | --- |
@@ -590,8 +591,9 @@ is byte-identical to the two full green rows above; every commit after
 | `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 3.38s` |
 | `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
 
-The small kernel rows were recomputed at this head
-(`results/issue588-small-kernel-head-2026-12-06.log`): on `U+U(2)+<-2>` both
+The small kernel rows were recomputed on the delivered source
+(`results/issue588-small-kernel-head-2026-12-06.log`, same
+`git diff --name-only 5f1b1805 HEAD -- src/ tests/` invariant): on `U+U(2)+<-2>` both
 `Otilde` and `Otilde+` return four distinct edges over three line cusps and two
 plane cusps, line degrees `[1, 2]`, plane degrees `[2]`, and the ordered
 endpoint SHA-256

@@ -70,9 +70,17 @@ orbits in its own order. Neither run was a timeout.
 
 ## Tests
 
-Run at `5621bc65`; `git diff 5f1b1805 HEAD -- src/` is empty, so the source is
-the bytes the two full green rows above measured, and the only later commits
-touch this body, the acceptance record and the fresh-row cusp test.
+Run at `5621bc65`; the invariant a reviewer can re-derive is
+
+```sh
+git diff --name-only 5f1b1805 HEAD -- src/ tests/    # empty
+```
+
+so the source *and* tests are the bytes the two full green rows above measured,
+and every commit after `5f1b1805` touches only `results/` (`issue588-pr-body.md`,
+`issue588-public-acceptance.md`, `issue588-small-kernel-head-2026-12-06.log`).
+`5f1b1805` is the commit the two full rows were built from and the commit the
+four focused contracts were re-run at.
 
 - `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed in 18.56 s.
 - `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` — 2 passed in 5.97 s.
@@ -80,7 +88,7 @@ touch this body, the acceptance record and the fresh-row cusp test.
 - `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` — 2 passed in 3.38 s.
 - `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 0 findings.
 
-The small kernel rows were recomputed at the same head
+The small kernel rows were recomputed on the delivered source
 (`results/issue588-small-kernel-head-2026-12-06.log`): on `U+U(2)+<-2>` both
 `Otilde` and `Otilde+` return four distinct edges over three line and two plane
 cusps with line degrees `[1, 2]`, plane degrees `[2]` and the unchanged ordered
