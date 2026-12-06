@@ -814,3 +814,34 @@ contention from the 3000-plane slices running beside it, not a change in the
 row. Every one of the 189720 cusps answered `span()` and `representative()`,
 the reps were checked primitive and totally isotropic, and all 189720 spans
 were distinct.
+
+## The delivered contracts re-run at `8459912d`
+
+The tip is `results/`-only after `5f1b1805`, so the source and the tests are
+the bytes the full rows measured:
+
+```
+$ git diff --name-only 5f1b1805 HEAD -- src/ tests/
+$                                      # empty
+```
+
+At this tip on 2026-12-06 the focused contracts, the small kernel row and both
+3000-plane public slices were run again:
+
+- `test_a_cusp_names_its_plane_by_span` 3 passed (34.35 s),
+  `test_the_lift_registry_carries_the_finite_element` 2 passed (11.50 s),
+  `test_a_cusp_row_admits_its_orbits` 5 passed (29.28 s);
+- `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` is
+  1 file, 0 findings;
+- the small kernel rows on `U+U(2)+<-2>` decide the unchanged four edges over
+  three line and two plane cusps, ordered endpoint SHA-256
+  `47249bbc…9085`, for both `Otilde` and `Otilde+`;
+- `results/issue588-public-slice-tip-2026-12-06.log`: `Otilde` 3000 primitive
+  representatives, 3000 distinct plane spans, 9000 edges, 9000 distinct
+  endpoint keys, plane degrees `[3]`, 0 retained lifts, peak 987.95 MiB, exit
+  0; `Otilde+` the same counts, plane degrees `[3]`, 0 retained lifts, peak
+  954.13 MiB, exit 0.
+
+The full `Otilde` row was then run whole at this tip as well; its log is
+`issue588-full-Otilde-tip-2026-12-06.log` and its final record is below, added
+here when it completed.
