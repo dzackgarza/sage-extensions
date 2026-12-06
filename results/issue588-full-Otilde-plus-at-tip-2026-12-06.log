@@ -1,0 +1,4 @@
+# tree: 387a33ed24b4924c641ca27a0e5f6af58a310279 (itree/588)
+# full Otilde+ row at 2026-12-06T20:44:10Z
+# program: results/issue588-kernel-incidence-acceptance.py --group Otilde+ --cap 5400, 8400 s outer bound
+[Otilde+] the row's route: divided-class, as the run asked (decided in 0.0 s)
