@@ -94,7 +94,7 @@ full rows were built from.
 - `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` — 2 passed in 3.24 s.
 - `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 0 findings.
 - `tests/coble_gamma_co_2_incidence_rows.py --lattice U+U(2)+<-2> --rows Otilde,Otilde+ --route divided-class --plane-class-index 0` — both rows decided, 4 edges over 3 line and 2 plane cusps, digest `47249bbc…9085`, exit 0.
-- `results/issue588-public-slice.py --group {Otilde,Otilde+} --planes 3000` — both green: 3000 primitive representatives, 3000 distinct plane spans, 9000 edges, plane degrees `[3]`, 0 retained lifts, peak 984.07 MiB and 952.81 MiB, exit 0 (`results/issue588-public-slice-head-2026-12-06.log`).
+- `results/issue588-public-slice.py --group {Otilde,Otilde+} --planes 3000` — both green: 3000 primitive representatives, 3000 distinct plane spans, 9000 edges, plane degrees `[3]`, 0 retained lifts, peak 984.07 MiB and 952.81 MiB, exit 0 (`results/issue588-public-slice-head-2026-12-06.log`), and again at this tip at 987.95 MiB and 954.13 MiB (`results/issue588-public-slice-tip-2026-12-06.log`); the whole `Otilde` row was re-run at the tip too (`results/issue588-full-Otilde-tip-2026-12-06.log`).
 
 The small kernel rows were recomputed on the delivered source
 (`results/issue588-small-kernel-head-2026-12-06.log`): on `U+U(2)+<-2>` both
