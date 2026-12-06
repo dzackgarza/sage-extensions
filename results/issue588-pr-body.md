@@ -74,19 +74,36 @@ every earlier attempt of that row recorded; `Otilde+`'s is its own row's stable
 digest, since the digest is over cusp positions and each row enumerates its
 orbits in its own order. Neither run was a timeout.
 
+## The specification audit of 2026-12-06
+
+Two findings were filed against this issue after the full rows first ran. Both
+ask for evidence rather than a different representation, and both are answered
+by the driver, at the same full-size input.
+
+| finding | what answers it |
+| --- | --- |
+| SE-588-PERF-01 — the acceptance is the *whole* row's peak on 189720 planes, not an extrapolated slope, measured with the route and input pinned and a real bound | `results/issue588-kernel-incidence-acceptance.py` is that pinned measurement: it prints `VmHWM` (the process high-water mark, which covers the in-process GAP engine Sage loads as libgap — the run is one process tree) at every 10000 representatives and refuses the row when the final high-water mark is `>= MEMORY_LIMIT_MIB = 2560`. The green logs are the full 189720-plane runs on the `divided-class` route with the driver's `--cap 5400`: 1949.82 MiB and 2133.20 MiB, both `exit=0`. No slope is extrapolated, and neither run is a timeout. |
+| SE-588-REP-02 — the public acceptance must be tied to the actual span-to-subobject construction, not merely to a bounded log of a few positions | the same driver's second half walks *every* one of the 189720 returned cusps: it reads `cusp.span()`, refuses a repeated span, calls `cusp.representative()`, runs `_plane_contract_violation` on the built plane (rank two, primitive, induced Gram tensor the zero tensor of its own framing), counts it, and drops it (`del plane`) before the next. The final record is `"primitive_totally_isotropic_planes": 189720` beside `"distinct_plane_spans": 189720`, and the high-water mark is flat at 1949.82 MiB from position 10000 to 189720 on `Otilde`, so the rebuilt representatives are released, not accumulated. No plane is retained and no ordering of representatives is required by the check. |
+
 ## Tests
 
-Run at the branch tip; the invariant a reviewer can re-derive is
+Run at the branch tip. The two full rows above were measured at `5f1b1805`;
+`itree/588` later merged `origin/main` at `11f49cb2`, and that merge brings only
+`AGENTS.md`, `src/sage_extensions/categories/modules/pure/modules.py` (#646)
+and `tests/rings/test_a_matrix_ring_divides_only_by_its_units.sage`, none of
+which is on this change's path. The two files this branch changes are still the
+measured bytes:
 
 ```sh
-git diff --name-only 5f1b1805 HEAD -- src/ tests/    # empty
+git diff --name-only 5f1b1805 HEAD -- \
+    src/sage_extensions/categories/orthogonal_quotients.py \
+    tests/lattices/test_a_cusp_names_its_plane_by_span.sage    # empty
 ```
 
-so the source *and* tests are the bytes the two full green rows above measured,
-and every commit after `5f1b1805` touches only `results/` (`issue588-pr-body.md`,
-`issue588-public-acceptance.md`, `issue588-small-kernel-head-2026-12-06.log`,
-`issue588-public-slice-head-2026-12-06.log`). `5f1b1805` is the commit the two
-full rows were built from.
+Every commit after `5f1b1805` touches `results/`, the cusp test's fresh-row
+read, or that merge. At the merged tip `11f49cb2` the focused contracts, the
+small kernel rows and both 3000-plane slices were run again (below), and the
+whole `Otilde` row was re-run at the merged tip as well.
 
 - `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` — 3 passed in 15.79 s.
 - `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` — 2 passed in 6.02 s.
@@ -102,6 +119,31 @@ The small kernel rows were recomputed on the delivered source
 cusps with line degrees `[1, 2]`, plane degrees `[2]` and the unchanged ordered
 endpoint digest `47249bbc…9085`. A vertex is still the finite-image-separated
 cusp, not its span.
+
+At the merged tip `11f49cb2` these were run again, so the numbers above are not
+carried over from an earlier commit:
+
+- `test_a_cusp_names_its_plane_by_span` 3 passed (22.70 s),
+  `test_the_lift_registry_carries_the_finite_element` 2 passed (8.33 s),
+  `test_a_cusp_row_admits_its_orbits` 5 passed (22.29 s),
+  `test_a_proper_stabilizer_image_splits_the_divided_class_fibre` 2 passed
+  (4.49 s); `just test-lint` on the cusp test 1 file, 0 findings;
+- the small kernel rows on `U+U(2)+<-2>` again decide four edges over three
+  line and two plane cusps with digest `47249bbc…9085` for both groups
+  (`results/issue588-small-kernel-merged-tip-2026-12-06.log`);
+- the 3000-plane public slices are green for both groups: 3000 primitive
+  representatives, 3000 distinct plane spans, 9000 edges, 9000 distinct
+  endpoint keys, plane degrees `[3]`, 0 retained lifts, peaks 992.49 MiB
+  (`Otilde`, 142.36 s) and 956.88 MiB (`Otilde+`, 260.41 s), exit 0
+  (`results/issue588-public-slice-merged-tip-2026-12-06.log`);
+- the whole `Otilde` row at this tip
+  (`results/issue588-full-Otilde-merged-tip-2026-12-06.log`) returns 569160
+  edges over 527 line and 189720 plane cusps, 189720 distinct spans and 189720
+  primitive totally isotropic representatives, digest `0b9b01d7...c04f`,
+  **peak 1962.06 MiB flat from position 10000 to 189720**, exit 0. That run
+  shared the host with the two slices, which is why its public calls took
+  2681.9 s against 2084.5 s isolated; the memory bound it measures is the
+  process's own high-water mark.
 
 `tests/lattices/test_special_orthogonal_split_building.sage` fails with
 `ValueError: the plane row ... cannot be computed by the coset walk of the

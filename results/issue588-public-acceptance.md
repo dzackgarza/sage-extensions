@@ -845,3 +845,114 @@ At this tip on 2026-12-06 the focused contracts, the small kernel row and both
 The full `Otilde` row was then run whole at this tip as well; its log is
 `issue588-full-Otilde-tip-2026-12-06.log` and its final record is below, added
 here when it completed.
+
+## Re-verified at the merged tip `11f49cb2` (2026-12-06)
+
+`itree/588` merged `origin/main` at `11f49cb2`. The merge brings only
+`AGENTS.md`, `src/sage_extensions/categories/modules/pure/modules.py` (#646)
+and `tests/rings/test_a_matrix_ring_divides_only_by_its_units.sage`; the two
+files this branch changes are still the bytes the full rows above measured:
+
+```
+$ git diff --name-only 5f1b1805 HEAD -- \
+    src/sage_extensions/categories/orthogonal_quotients.py \
+    tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+$                       # empty
+```
+
+Everything below was run at the merged tip, so no number is carried over from
+an earlier commit.
+
+### Focused contracts
+
+- `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` --
+  3 passed in 22.70 s.
+- `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage`
+  -- 2 passed in 8.33 s.
+- `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` --
+  5 passed in 22.29 s.
+- `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage`
+  -- 2 passed in 4.49 s.
+- `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` --
+  1 file, 0 findings.
+
+### The small kernel rows
+
+`results/issue588-small-kernel-merged-tip-2026-12-06.log`: on `U+U(2)+<-2>`
+both `Otilde` and `Otilde+` decide four edges over three line and two plane
+cusps, line degrees `[1, 2]`, plane degrees `[2]`, ordered endpoint SHA-256
+`47249bbc0b3c...9085`, `exit=0`. A vertex is the finite-image-separated cusp,
+not its span, exactly as before.
+
+### The 3000-plane public slices
+
+`results/issue588-public-slice-merged-tip-2026-12-06.log`:
+
+| quantity | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| planes | 3000 | 3000 |
+| primitive representatives | 3000 | 3000 |
+| distinct plane spans | 3000 | 3000 |
+| edges | 9000 | 9000 |
+| distinct endpoint keys | 9000 | 9000 |
+| plane degrees | `[3]` | `[3]` |
+| retained lifts | 0 | 0 |
+| peak VmHWM | 992.49 MiB | 956.88 MiB |
+| wall clock | 142.36 s | 260.41 s |
+| exit | 0 | 0 |
+
+Each sliced representative is materialized, checked by
+`_plane_contract_violation` and dropped; the probes retain the cusps and the
+incidence records, never the planes.
+
+### The whole `Otilde` row
+
+`results/issue588-full-Otilde-merged-tip-2026-12-06.log`, driver
+`results/issue588-kernel-incidence-acceptance.py --group Otilde --cap 5400`:
+
+| quantity | value |
+| --- | ---: |
+| public incidence calls | 2681.9 s |
+| edges | 569160 |
+| line cusps | 527 |
+| plane cusps | 189720 |
+| distinct plane spans | 189720 |
+| primitive totally isotropic representatives | 189720 |
+| line degrees | `(1080,)` |
+| plane degrees | `(3,)` |
+| ordered endpoint SHA-256 | `0b9b01d7...c04f` |
+| peak VmHWM | 1962.06 MiB |
+| total | 4283.65 s |
+| exit | 0 |
+
+The high-water mark is flat at 1962.06 MiB from position 10000 through
+189720, so materializing, validating and dropping every one of the 189720
+representatives adds no growing footprint, and the whole row is inside the
+driver's 2560 MiB bound. The digest is the one every earlier run of this row
+recorded. This run shared the host with the two slice runs above, which is
+why its calls took 2681.9 s against 2084.5 s for the earlier isolated run;
+wall time under contention is not a scaling claim, and the memory bound it
+demonstrates is measured in the process's own high-water mark.
+
+### The specification audit's two findings
+
+Both findings ask for evidence at this full size, and the driver is that
+evidence:
+
+- **SE-588-PERF-01** (whole-row peak, pinned route and input, real bound): the
+  log's first line records the route (`divided-class`) and the run's tree; the
+  driver prints `VmHWM` -- the process high-water mark, which covers the
+  in-process GAP engine -- at every 10000 representatives and exits non-zero
+  if the final value is `>= MEMORY_LIMIT_MIB = 2560`. `1962.06 < 2560` is the
+  full-size measurement, not an extrapolation from a slice, and the run is not
+  a timeout.
+- **SE-588-REP-02** (public representative acceptance for *each* cusp): the
+  driver's second half reads `cusp.span()` for every returned cusp, refuses a
+  duplicate span, calls `cusp.representative()`, runs
+  `_plane_contract_violation` (rank two, primitive in its lattice, induced
+  Gram tensor the zero tensor of its own framing), counts the plane, and
+  `del`s it before the next position. The final record states
+  `"primitive_totally_isotropic_planes": 189720` beside
+  `"distinct_plane_spans": 189720`, with the flat high-water mark showing the
+  rebuilt planes are released. No plane is retained and no ordering across
+  runs is assumed.
