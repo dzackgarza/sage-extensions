@@ -711,6 +711,11 @@ refused with `Resource not accessible by integration`, and
 the check the PR needs is the owner's to dispatch as well. No open pull request
 exists from this branch (`gh pr list --state open` is empty).
 
+Re-attempted at the merged tip on 2026-12-06 (`453c9545`); the transcript is
+`results/issue588-pr-attempts-merged-tip-2026-12-06.log`: `gh pr create`, the
+REST `POST .../pulls`, and the settings `PUT` return exactly the same refusals,
+and the branch still has no pull request of any state.
+
 Re-attempted again on 2026-12-06 at `b60b6bac`, the branch tip, by every surface
 available to this token — `gh pr create` (GraphQL), the REST `POST .../pulls`
 with `draft=true`, and the GraphQL `createPullRequest` mutation with the
