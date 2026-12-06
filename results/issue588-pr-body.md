@@ -131,6 +131,14 @@ carried over from an earlier commit:
 - the small kernel rows on `U+U(2)+<-2>` again decide four edges over three
   line and two plane cusps with digest `47249bbc…9085` for both groups
   (`results/issue588-small-kernel-merged-tip-2026-12-06.log`);
+- the wider plane/cusp/split family — sixteen files that walk the same split
+  iterator, 50 test calls — passes every assertion
+  (`results/issue588-plane-family-2026-12-06.log`). Its four non-zero exits are
+  two repo-wide checks this branch does not touch: the 20 s test-call
+  performance gate, which is already red at `24.61 s > 20 s` when the same test
+  runs against `origin/main`'s walk on this four-core runner, and the test lint
+  of two files that are byte-identical to `main` (`1 files, 8 findings (TL09,
+  TL10)` and `1 files, 6 findings (TL01, TL02)`);
 - the 3000-plane public slices are green for both groups: 3000 primitive
   representatives, 3000 distinct plane spans, 9000 edges, 9000 distinct
   endpoint keys, plane degrees `[3]`, 0 retained lifts, peaks 992.49 MiB

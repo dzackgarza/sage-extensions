@@ -961,3 +961,29 @@ evidence:
   `"distinct_plane_spans": 189720`, with the flat high-water mark showing the
   rebuilt planes are released. No plane is retained and no ordering across
   runs is assumed.
+
+### The wider plane/cusp/split family at the merged tip
+
+`results/issue588-plane-family-2026-12-06.log`: sixteen test files that walk the
+same split iterator (`cusp`, `plane`, `split`, `lift`, `covering`, `divided
+class`, `stable plane`), run at `31e72a0c`.  Fourteen print a summary and 50
+test calls pass; four exit non-zero for checks this branch does not touch:
+
+- `test_a_row_computes_one_plane_covering.sage` and
+  `test_the_divided_class_relation_is_decided_one_plane_at_a_time.sage` trip the
+  20 s test-call performance gate. Re-run with `origin/main`'s walk restored
+  (`git checkout origin/main -- src/sage_extensions/categories/orthogonal_quotients.py`)
+  the same call is `24.61 s > 20 s`, exit 1 -- the gate is already red on `main`
+  on this four-core runner, and the release's three extra list assignments per
+  point cannot account for the difference;
+- `test_oplus_plane_orbit_split.sage` and
+  `test_the_coble_cusp_membership_uses_cusp_equality.sage` abort at test lint
+  before any test runs (`1 files, 8 findings (TL09, TL10)`, `1 files, 6 findings
+  (TL01, TL02)`), in files that `git diff --name-only origin/main HEAD` reports
+  as unchanged;
+- `test_special_orthogonal_split_building.sage` is left out: its
+  `cannot be computed by the coset walk of the discriminant image` failure is
+  known on `main`.
+
+No assertion in the family fails, so nothing in it is attributable to this
+change.

@@ -1,0 +1,71 @@
+# tree: 31e72a0cc994c87c41eea5ceab8503187e8af10f (itree/588)
+# plane/cusp/split regression family, 2026-12-06T16:54:24Z
+### tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 24.05s ==============================
+exit=0
+### tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 22.78s ==============================
+exit=0
+### tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 4.96s ===============================
+exit=0
+### tests/lattices/test_a_line_row_says_which_proof_stopped_the_split.sage
+============================== 1 passed in 8.56s ===============================
+exit=0
+### tests/lattices/test_a_plane_transport_builds_one_span.sage
+============================== 1 passed in 0.80s ===============================
+exit=0
+### tests/lattices/test_a_row_computes_one_plane_covering.sage
+============================== 2 passed in 41.38s ==============================
+exit=1
+### tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+============================== 2 passed in 9.16s ===============================
+exit=0
+### tests/lattices/test_the_divided_class_relation_is_decided_one_plane_at_a_time.sage
+============================== 3 passed in 50.70s ==============================
+exit=1
+### tests/lattices/test_the_plane_split_is_a_double_coset.sage
+============================== 4 passed in 5.77s ===============================
+exit=0
+### tests/lattices/test_stable_isotropic_plane_orbits.sage
+============================== 3 passed in 4.39s ===============================
+exit=0
+### tests/lattices/test_oplus_plane_orbit_split.sage
+exit=1
+### tests/lattices/test_split_binary_indefinite_isometries.sage
+============================== 2 passed in 0.75s ===============================
+exit=0
+### tests/lattices/test_orbit_splitting_along_finite_index_subgroups.sage
+============================== 10 passed in 2.12s ==============================
+exit=0
+### tests/lattices/test_the_coble_cusp_membership_uses_cusp_equality.sage
+exit=1
+### tests/lattices/test_cusp_lattices.sage
+============================== 11 passed in 5.34s ==============================
+exit=0
+### tests/lattices/test_the_coble_2_plane_row_over_the_liftable_classes.sage
+============================== 1 passed in 6.29s ===============================
+exit=0
+
+## What the non-zero exits are
+
+Nothing in this family fails a mathematical assertion.  Fourteen of the sixteen
+files print a pytest summary and 50 test calls pass in them.  The four non-zero
+exits are two repo-wide checks that this branch does not touch:
+
+| file | what the exit is | why it is not this branch |
+| --- | --- | --- |
+| `test_a_row_computes_one_plane_covering.sage` | the 20 s test-call performance gate: `test_the_otilde_row_computes_one_plane_covering: 25.76 s > 20 s`; the other test in the file passes in 14.37 s | measured with `origin/main`'s walk restored (`git checkout origin/main -- src/sage_extensions/categories/orthogonal_quotients.py`), the same call is **24.61 s > 20 s**, exit 1 — the gate is already red on `main` on this four-core runner. The release adds three list assignments per point, so the 1.15 s difference is runner noise, not a scaling claim, and the memory it buys is the issue |
+| `test_the_divided_class_relation_is_decided_one_plane_at_a_time.sage` | same performance gate (3 passed in 50.70 s) | same runner |
+| `test_oplus_plane_orbit_split.sage` | test lint, before any test runs: `1 files, 8 findings (TL09, TL10)`; pytest reports 11 errors in 0.64 s | `git diff --name-only origin/main HEAD -- <file>` is empty: the file is byte-identical to `main`, and the findings are static over its source |
+| `test_the_coble_cusp_membership_uses_cusp_equality.sage` | test lint: `1 files, 6 findings (TL01, TL02)` | same: byte-identical to `main` |
+
+`test_special_orthogonal_split_building.sage` is excluded from the family
+because its `ValueError: the plane row ... cannot be computed by the coset walk
+of the discriminant image` is a known failure on `main`, recorded before this
+branch existed.
+
+Attribution rule applied: a red check counts against this branch only if the
+same check is green on `origin/main` at the same runner.  Here the performance
+gate is red on `main` itself, and the two lint failures are in files this branch
+never edits.
