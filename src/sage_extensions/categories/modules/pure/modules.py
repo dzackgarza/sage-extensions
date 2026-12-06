@@ -406,7 +406,11 @@ def _canonical_scalar_structure_map(ring_map):
 
 
 class Modules(OwnedCategoryOverBaseRing):
-    r"""Modules over a ring, on the owned additive and scalar spines."""
+    r"""Modules over a ring, on the owned additive and scalar spines.
+
+    For a ring morphism ``f: R -> S``, extension of scalars, restriction of scalars and
+    coinduction form the adjoint triple; each is constructed on its domain category.
+    """
 
     @staticmethod
     def __classcall__(cls, base_ring, *args, **kwargs):
@@ -415,15 +419,13 @@ class Modules(OwnedCategoryOverBaseRing):
         The owned placement of a group module is the ring it is a module
         over, so the group algebra selects the category class that knows its
         group; every other ring reaches the generic construction.
+
+        During ZZ bootstrap the native ring host has not yet acquired its full category
+        placement; its generic construction does not require asking for that unfinished
+        placement.
         """
         match base_ring:
             case _OwnedRingParent():
-                # Native ring hosts are the regular rings adopted by the ring
-                # owner, never the structured objects produced by the group-
-                # algebra functor.  During the initial ZZ bootstrap their full
-                # category placement is still being assembled, so do not ask
-                # that unfinished placement merely to reject the group-algebra
-                # specialization.
                 pass
             case _ if cls is Modules and _is_group_algebra(base_ring):
                 from sage_extensions.categories.modules.group_modules.group_modules import (
@@ -485,6 +487,9 @@ class Modules(OwnedCategoryOverBaseRing):
 
         ``Modules(R)(rho)`` obtains ``X`` from the target Mor endpoints.
         ``Modules(R)(X, rho)`` states those same endpoints explicitly.
+
+        The integer-rank spelling ``Modules(R)(n)`` constructs the standard free module
+        of rank ``n`` over ``R``.
         """
         from sage_extensions.categories.modules.general_modules import GeneralModules
         from sage_extensions.categories.modules.native_modules import (
@@ -509,8 +514,6 @@ class Modules(OwnedCategoryOverBaseRing):
             )
         )
         if scalar_action is None and integer_like and int(datum) >= 0:
-            # ``Modules(R)(n)`` is the standard free module of rank ``n`` over
-            # ``R``, as ``Lattices(R)(n)`` is the standard lattice of that rank.
             return self.base_ring().free_module(int(datum))
         if scalar_action is None:
             scalar_action = datum
@@ -543,9 +546,6 @@ class Modules(OwnedCategoryOverBaseRing):
 
         return UnderlyingAdditiveGroupFunctor(self)
 
-    # Scalar change along a ring morphism ``f: R -> S``: the adjoint triple
-    # ``S tensor_R - -| Res_f -| Hom_R(S, -)``, each functor spelled on its
-    # domain category and each adjunction on its left adjoint's domain.
 
     @_instance_address_registry
     def scalar_extension(self, ring_map):
@@ -628,7 +628,13 @@ class Modules(OwnedCategoryOverBaseRing):
                 return _restriction_coextension_adjunction(ring_map)
 
     class SubcategoryMethods:
-        r"""Constructions this category owns, reachable from any subcategory."""
+        r"""Constructions this category owns, reachable from any subcategory.
+
+        Properties are axioms; functors out of the module category are named by their
+        constructions. The symmetric and tensor algebra functors are left adjoints and
+        their adjunctions are read here; the exterior algebra functor has no such
+        adjunction.
+        """
 
         def Subobjects(self, base_object):
             r"""Return represented module subobjects of ``base_object``.
@@ -644,7 +650,6 @@ class Modules(OwnedCategoryOverBaseRing):
 
             return SubobjectCategory(self, base_object)
 
-        # Properties of the objects, each an axiom on this category.
 
         def FinitelyGenerated(self):
             r"""Return this category with the axiom that its objects are finitely generated."""
@@ -700,8 +705,6 @@ class Modules(OwnedCategoryOverBaseRing):
             r"""Return this category with the axiom that its objects are torsion."""
             return self._with_axiom("Torsion")
 
-        # Functors out of ``Mod_R``, each spelled as a method of this, their
-        # domain category, and named by the construction it performs.
 
         def underlying_set(self):
             r"""``U : Mod_R -> Set``, the underlying-set functor.
@@ -774,9 +777,6 @@ class Modules(OwnedCategoryOverBaseRing):
 
             return _divided_power_algebra_functor(self.base_ring())
 
-        # An adjunction is a method of its left adjoint's domain category.
-        # ``Sym_R`` and ``T_R`` are left adjoints out of ``Mod_R``, so their
-        # adjunctions are asked for here.  ``Lambda_R`` has none.
 
         def symmetric_algebra_adjunction(self):
             r"""``Sym_R -| U``, between ``Mod_R`` and commutative ``R``-algebras."""
@@ -998,6 +998,9 @@ class Modules(OwnedCategoryOverBaseRing):
             functor: the underlying set is ``prod_i U(M_i)`` and the module
             operations are componentwise.  Both routes retain this same
             discrete diagram and universal cone.
+
+            For a nonconstant infinite family with an established module-valued diagram,
+            retain its actual object and arrow actions.
             """
             family = _admitted_module_factor_family(
                 self,
@@ -1022,10 +1025,6 @@ class Modules(OwnedCategoryOverBaseRing):
                     "a realization of the product in the ambient module category does not "
                     "establish closure in this subcategory"
                 )
-            # Reuse an established module-valued diagram rather than
-            # reclassifying its values through a new unchecked callback.
-            # This retains the original functor's actual object and arrow
-            # actions for a nonconstant infinite family.
             diagram = family.selected_diagram()
             if diagram is None or diagram.codomain() is not self:
                 constant = family.constant_value()
@@ -1238,7 +1237,13 @@ class Modules(OwnedCategoryOverBaseRing):
 
         @cached_method
         def _categorical_coequalizer_construction(self, left_morphism, right_morphism):
-            r"""Realize the selected coequalizer cocone through ``coker(left-right)``."""
+            r"""Realize the selected coequalizer cocone through ``coker(left-right)``.
+
+            A stricter module category can contain this particular coequalizer even if
+            cokernels need not stay there in general. Over a PID a torsion-free
+            presented quotient is finite free; use its selected free representative when
+            it belongs to the target category.
+            """
             if (
                 left_morphism.domain() not in self
                 or left_morphism.codomain() not in self
@@ -1270,13 +1275,6 @@ class Modules(OwnedCategoryOverBaseRing):
             raw_coequalizer = difference.cokernel()
             raw_projection = difference.cokernel_projection()
 
-            # A stricter module category may still contain this particular
-            # coequalizer even though cokernels do not stay in that category
-            # in general.  Over a PID a torsion-free presented quotient is
-            # finite free and supplies the actual trivialization.  Use that
-            # isomorphic free representative when it lies in ``self`` so the
-            # selected colimit is genuinely an object of its stated target
-            # category, rather than a merely isomorphic presented module.
             from sage_extensions.categories.modules.framed.finitely_generated.finitely_presented_modules import (
                 _SelectedFinitePresentationModules,
             )
@@ -1335,7 +1333,11 @@ class Modules(OwnedCategoryOverBaseRing):
             return SelectedColimitConstruction(diagram, universal_cocone, factorizer)
 
         def _categorical_equalizer_family(self, morphisms):
-            r"""Realize a finite wide equalizer through kernels/intersections."""
+            r"""Realize a finite wide equalizer through kernels/intersections.
+
+            A singleton parallel family imposes no relation: its equalizer is its source
+            itself.
+            """
             size = morphisms.cardinality()
             assert size.is_finite(), (
                 f"the wide equalizer of {morphisms} is computed only for a finite family of maps, "
@@ -1374,9 +1376,6 @@ class Modules(OwnedCategoryOverBaseRing):
                         f"the wide equalizer needs parallel {self.base_ring()}-linear arrows, but got {arrow}"
                     )
             if len(labels) == 1:
-                # A singleton parallel family imposes no equality relation.
-                # The limit is its literal source, not a newly computed
-                # kernel of the zero morphism.
                 return reference.domain()
             equalizer = self._categorical_equalizer(reference, reference)
             for label in labels[1:]:
@@ -1476,7 +1475,11 @@ class Modules(OwnedCategoryOverBaseRing):
             return quotient
 
         def _categorical_coequalizer_family_construction(self, morphisms):
-            r"""Retain the relation quotient and its universal wide cocone."""
+            r"""Retain the relation quotient and its universal wide cocone.
+
+            Retain the projection of the cokernel that constructed the quotient; do not
+            reconstruct an unrelated arrow on the generators.
+            """
             from sage_extensions.categories.abstract_categories.products import (
                 _parallel_family_diagram,
             )
@@ -1484,10 +1487,6 @@ class Modules(OwnedCategoryOverBaseRing):
             quotient = self._categorical_coequalizer_family(morphisms)
             reference = morphisms.value(next(iter(morphisms.index_set())))
             target = reference.codomain()
-            # This quotient was constructed as the cokernel of the inclusion
-            # of the generated relation submodule. Retain that cokernel's
-            # selected projection, rather than independently making another
-            # arrow from generator labels.
             projection = (
                 target.Mor(target).identity()
                 if quotient is target
@@ -1799,7 +1798,8 @@ class Modules(OwnedCategoryOverBaseRing):
             return self.parent().scalar_multiple(ring(scalar).inverse_of_unit(), self)
 
     class ParentMethods:
-        # The ring acting on this module: the datum this level introduces.
+        r"""The coefficient ring is the defining datum of the module.
+        """
         _preamble_base_ring = None
         _preamble_native_module_presentation = None
 
@@ -1813,12 +1813,11 @@ class Modules(OwnedCategoryOverBaseRing):
             original multiplication. It records the complete defining action,
             never a category claim or a deferred reconstruction. No engine
             handle crosses this contract.
+
+            During deferred algebra construction this datum can be read before the
+            category class default enters the parent MRO; absence has the meaning of
+            that default.
             """
-            # During deferred algebra construction this owner datum is queried
-            # before the module category has been added to the parent's Sage
-            # class. In that interval the category's class default is not in
-            # the MRO; absence means the same initial state as its declared
-            # default, not an unconstructed mathematical module.
             return getattr(self, "_preamble_native_module_presentation", None)
 
         def _retain_native_module_presentation(self, presentation):
@@ -2484,14 +2483,14 @@ class Modules(OwnedCategoryOverBaseRing):
             statement, so a placement there is checked against it.  A module
             whose data does not decide projectivity answers the proposition
             ``is_projective(M)``.
+
+            A retained free basis witnesses projectivity independently of whether the
+            projective category is already present in the parent class.
             """
             presentation = Modules.ParentMethods._native_module_presentation(self)
             if presentation is not None:
                 basis = presentation.module_basis()
                 if basis is not None and basis.is_basis():
-                    # A retained free basis is a construction witness for
-                    # projectivity, independently of whether the projective
-                    # category has already been added to this parent's class.
                     return True
             return AtomicProposition("is_projective", self)
 
@@ -2728,15 +2727,15 @@ class Modules(OwnedCategoryOverBaseRing):
             ``QQ[x]/(x)`` does, whose MRO puts ``Modules`` ahead of the
             framed-free facet; the protected contract then reports "relations
             unknown" for an object that stated them.
+
+            A selected resolution truncated in degree zero with no relation morphism
+            states generators but leaves the relations unknown.
             """
             if self not in ModulesWithChosenFinitePresentation(self.base_ring()):
                 return None
             try:
                 return self.presentation()
             except TypeError:
-                # A resolution truncated in degree zero states generators without
-                # a relation morphism; that is "not known explicitly", not a
-                # second representation of one.
                 return None
 
         def _selected_module_coefficients(self, element):
@@ -2773,6 +2772,9 @@ class Modules(OwnedCategoryOverBaseRing):
             evaluates morphisms while it is built.  On a basis the preimage is
             unique and it is the coordinate vector of ``element``; on a quotient
             it is the preimage the construction chose.
+
+            For an order, the engine reads coordinates in its selected integral basis,
+            one per framing label.
             """
             native = self._native_module_presentation()
             if native is not None and native.module_basis() is not None:
@@ -2780,8 +2782,6 @@ class Modules(OwnedCategoryOverBaseRing):
             else:
                 match self:
                     case _ if self in OwnedOrders():
-                        # The selected integral basis of an order: the engine
-                        # reads coordinates in that basis, one per framing label.
                         labels = self.module_generating_set()
                         engine = _engine_ring(self)
                         backend_element = _engine_element(self, element)
@@ -3067,34 +3067,21 @@ class Modules(OwnedCategoryOverBaseRing):
             )
 
         def scalar_action(self):
-            # A category construction hook can ask for the generic action
-            # before a native ring's deferred module presentation is
-            # installed.  Prefer the native datum once present, but normalize
-            # its endpoint against the *current* End(U(M)): category
-            # refinement may intern a different End parent after the action
-            # was first retained.  The action's pointwise map remains the
-            # defining datum; only its equivalent codomain parent is changed.
+            r"""Return the defining scalar action. A category construction hook can ask for
+            it before the native module presentation is installed. Once that
+            presentation is present, use its exact additive-group object and its
+            retained scalar operation, expressing the pointwise map in the current
+            End(U(M)). Category refinement can intern a different endomorphism parent
+            without changing the action. Reconstructing a native action through the
+            generic module operation can discard a selected coefficient embedding.
+            """
             native = self._native_module_presentation()
-            # During native module construction, the selected presentation is
-            # retained before Modules(R)'s category hooks are installed. In
-            # that interval the parent may not yet have
-            # underlying_additive_group(); the native datum already names the
-            # exact additive-group object on which its action is defined.
             additive_group = (
                 native.module()
                 if native is not None
                 else self.underlying_additive_group()
             )
             endomorphisms = AdditiveGroups().AdditiveCommutative().End(additive_group)
-            # Use the module owner's one construction for rho_M in both cases.
-            # During native construction U(M) is already specified by the
-            # retained module presentation, even if its category refinement has
-            # not yet installed underlying_additive_group() on the parent.
-            # Preserve the native constructor's actual scalar operation when
-            # supplied; reconstructing it through the generic module method
-            # can silently replace a selected coefficient embedding. The
-            # endpoint and ring-morphism construction remain common to both
-            # native and generic modules.
             return Modules.ParentMethods._ring_morphism_defining_module_action(
                 self,
                 endomorphisms,
@@ -3636,6 +3623,9 @@ class Modules(OwnedCategoryOverBaseRing):
                 construction; unit entries contribute zero summands, as they should.
                 A zero entry would contribute a free copy of ``R`` and hence would not
                 define an object of the torsion category.
+
+                The relation morphism is diagonal: the basis element indexed by ``i``
+                maps to ``a_i e_i``.
                 """
                 ring = self.base_ring()
                 assert ring in PrincipalIdealDomains(), (
@@ -3648,7 +3638,6 @@ class Modules(OwnedCategoryOverBaseRing):
                         f"the orders {orders} include 0, and R/(0) = {ring} is not a torsion module"
                     )
                 orders = tuple(order for order in orders if not order.is_unit())
-                # The relation morphism r: R^n -> R^n, e_i |-> a_i e_i.
                 free = ring.free_module(len(orders))
                 relations = free.module_category().Mor(free, free)(
                     {
@@ -3696,7 +3685,6 @@ class Modules(OwnedCategoryOverBaseRing):
 
                 generators = tuple(group.group_generators())
                 ring = self.base_ring()
-                # The relation morphism r: F(relations) -> F(group generators).
                 target = ring.free_module(finite_ordered_set(generators))
                 if not generators:
                     source = ring.free_module(0)
@@ -4595,8 +4583,9 @@ class ModulesWithChosenFinitePresentation(OwnedCategoryOverBaseRing):
         )
 
     def super_categories(self):
-        # FinitelyPresented is declared on Modules, not on the specialized
-        # ModulesOverGroupAlgebra subclass returned by Modules(R[G]).
+        r"""FinitelyPresented is declared on the ordinary Modules category, not on the
+        group-algebra specialization.
+        """
         ordinary = OwnedCategoryOverBaseRing.__classcall__(Modules, self.base_ring())
         return [ordinary.FinitelyPresented()]
 
@@ -4613,13 +4602,12 @@ class ModulesWithChosenFinitePresentation(OwnedCategoryOverBaseRing):
         return Modules(self.base_ring()).ArrowCategory()
 
     class ParentMethods:
-        # The once-only record of the backend beside this module's selected
-        # presentation (``_SelectedModulePresentationBackend``, or the lazy
-        # unwritten slot).  A chosen finite presentation is this category's
-        # datum, so it starts empty here, before any presentation is fixed, and
-        # every construction that fixes one -- a presented module, a Mor with an
-        # endpoint-determined model, a ring read over its cover -- writes it at
-        # this one level.
+        r"""A chosen finite presentation retains its selected backend or unwritten slot at
+        this owner; every construction fixing a presentation supplies that datum here. A
+        completion, by contrast, is an ordinary extension-of-scalars image and retains
+        no separate record of its source. The maps requiring both objects are read from
+        the source module, whose base-change functor answers the completion by identity.
+        """
         _selected_module_presentation = None
 
         @cached_method
@@ -4869,9 +4857,6 @@ class ModulesWithChosenFinitePresentation(OwnedCategoryOverBaseRing):
             )
             return adjunction.left_adjoint()(self)
 
-        # The completion M_hat is an ordinary scalar-extension image and holds
-        # no record of M; the maps that need both are stated on M, whose
-        # base-change functor answers M_hat by object identity.
 
         def completion_unit(self, completion):
             r"""Return the canonical ``R``-linear map ``M -> Res_R(M_hat)`` for one selected completion."""
@@ -5282,6 +5267,9 @@ def _fix_selected_module_resolution(
             pass
 
     def framing_source():
+        r"""Return the free source of the framing on the same registered generating set, not
+        an equal copy.
+        """
         match source_construction:
             case None:
                 return base_ring.free_module(labels)
@@ -5295,8 +5283,6 @@ def _fix_selected_module_resolution(
                 )
             case True:
                 pass
-        # The registration below states S before the source is built, so the
-        # built source must be free on that same set, not on an equal copy.
         assert source is module or source.module_generating_set() is labels, (
             f"the free module {source} cannot give the generators of {module}: it must be free on "
             f"the stated set {labels}, but it is free on {source.module_generating_set()}"
@@ -5304,6 +5290,11 @@ def _fix_selected_module_resolution(
         return source
 
     def selected_resolution():
+        r"""Return the selected resolution. A finitely generated module has the degree-zero
+        constant presentation on its own generators; a framing with unevaluated infinite
+        cardinality supplies no finite generating set and takes the general resolution
+        route.
+        """
         source = framing_source()
         ordinary_modules = OwnedCategoryOverBaseRing.__classcall__(Modules, base_ring)
         generator_morphism = Sets().Mor(labels, module)(
@@ -5311,10 +5302,6 @@ def _fix_selected_module_resolution(
         )
         augmentation = _framing_morphism(module, source, generator_morphism)
         size = labels.cardinality()
-        # The constant presentation is the degree-zero resolution of a module
-        # generated by its own finitely many generators; a framing whose
-        # cardinality is an unevaluated sum over an infinite index set states no
-        # finite generating set, so it takes the general degree-zero resolution.
         match (
             source is module,
             size.expression().is_normal_form() and size.is_finite(),
@@ -5532,14 +5519,14 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
             return self.module_over_extension().underlying_additive_group()
 
         def is_zero(self) -> bool:
-            r"""Return whether the unchanged underlying additive group is zero."""
+            r"""Return whether the unchanged underlying additive group is zero.
+
+            For a ring read as a module along a map into it, its additive group is zero
+            exactly when its unit equals its zero; an undecided equality does not decide
+            the zero predicate.
+            """
             extension = self.module_over_extension()
             if extension in OwnedRings() and self.ring_map().codomain() is extension:
-                # The reading is the ring along a map that ends at it: its
-                # additive group is the ring's, which is zero exactly when the
-                # ring is the zero ring, i.e. when its unit is its zero.  An
-                # undecided equality states no zero predicate rather than
-                # answering one.
                 match extension.one() == extension.zero():
                     case True:
                         return True
@@ -5643,12 +5630,13 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
                     return Unknown
 
         def _represented_vector_space_dimension(self):
-            r"""Read the dimension retained for this module and this scalar map."""
+            r"""Read the dimension retained for this module and this scalar map.
+
+            Restriction preserves the additive group, so a proved zero module has
+            dimension zero over every field without an additional presentation or frame.
+            """
             if self._restriction_data is not None:
                 return self._restriction_data[0]
-            # Restriction preserves the underlying additive group. A proved
-            # zero module therefore has dimension zero over any field,
-            # without a coefficient-presentation algorithm or a new framing.
             if self.module_over_extension().is_zero() is True:
                 return cardinal(0)
             return super()._represented_vector_space_dimension()
@@ -5692,6 +5680,12 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
             of ``self.underlying_additive_group()``.  Re-express each composite
             endomorphism in that parent instead of relying on parent identity
             across the restriction boundary.
+
+            For the regular reading of the extension ring, the scalar acts by
+            multiplication by its image in that ring, not by the extension ring’s own
+            coefficient action. If the extension action already has the same base ring
+            and underlying group, retain that action itself; otherwise compose at the
+            image of each scalar.
             """
             ring = self.base_ring()
             extension_action = self.module_over_extension().scalar_action()
@@ -5706,10 +5700,6 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
                 extension_module in OwnedRings()
                 and ring_map.codomain() is extension_module
             ):
-                # The regular reading: the module *is* the extension ring, so the
-                # coefficient ring acts by multiplication by the class the scalar
-                # maps to — not by the extension's own action, which is that
-                # ring's action by its base ring (a different ring here).
                 return ring.Mor(endomorphisms, category=OwnedRings())(
                     lambda scalar: endomorphisms.elementwise(
                         lambda element: extension_module(
@@ -5718,15 +5708,7 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
                     ),
                 )
             if extension_action.domain() is ring:
-                # The extension's own action already acts by this base ring, on
-                # this same underlying additive group: the restricted action *is*
-                # that action.  Nothing is rebuilt from coordinates, so the
-                # extension's arithmetic (a field's, here) is the arithmetic of
-                # the restricted module.
                 return extension_action
-            # Otherwise the extension is a module over a different ring and the
-            # action is its action at the image of the scalar, re-expressed in
-            # this module's exact endomorphism parent.
             return ring.Mor(endomorphisms, category=OwnedRings())(
                 lambda scalar: endomorphisms(extension_action(ring_map(scalar))),
             )
@@ -5753,9 +5735,9 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
             )
 
         def _coerce_map_from_(self, source):
-            # Restriction of scalars is a change of structure, not a coercion of
-            # mathematical objects.  ``wrap`` reads an element of ``M`` here
-            # explicitly when the same additive-group element is meant.
+            r"""Restriction of scalars changes structure, not coercion. Use ``wrap``
+            explicitly to read the same additive-group element in the restricted module.
+            """
             if source is self.module_over_extension():
                 return None
             return super()._coerce_map_from_(source)
@@ -5766,7 +5748,11 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
             return value in self.module_over_extension()
 
         def _restricted_scalar_generator(self, label):
-            r"""Return the retained basis image, or ``s_i m_j`` in the scalar tower."""
+            r"""Return the retained basis image, or ``s_i m_j`` in the scalar tower.
+
+            In the regular reading the action of the extension ring is multiplication in
+            that ring, rather than its action as a module over its coefficient ring.
+            """
             labels = self.module_generating_set()
             assert label in labels, (
                 f"{label!r} does not index a generator of {self}; its generators are indexed by {labels}"
@@ -5784,19 +5770,18 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
                 extension_module in OwnedRings()
                 and self._ring_map.codomain() is extension_module
             ):
-                # The regular reading: the module is the extension ring itself,
-                # so the action of ``S`` on it is the ring's multiplication.
-                # ``scalar_multiple`` would be the action of ``S``'s *coefficient*
-                # ring on the ring read as a module over it, which is a different
-                # one (``A.scalar_multiple`` over ``P`` here), and it hands a
-                # class to a polynomial constructor.
                 product = extension_module(scalar * module_generator)
             else:
                 product = extension_module.scalar_multiple(scalar, module_generator)
             return self.element_class(self, product)
 
         def _selected_module_coefficients(self, element):
-            r"""``m = sum_j t_j m_j`` and ``t_j = sum_i c_ij s_i`` give ``m = sum_ij c_ij s_i m_j``."""
+            r"""``m = sum_j t_j m_j`` and ``t_j = sum_i c_ij s_i`` give ``m = sum_ij c_ij s_i m_j``.
+
+            For the regular reading, the selected module frame is over the extension’s
+            base ring, whereas the scalar basis is over the extension ring itself.
+            Interpret the base coefficient in the extension ring.
+            """
             element = self(element)
             if (
                 self._restriction_data is not None
@@ -5818,10 +5803,6 @@ class RestrictedScalarsModules(OwnedCategoryOverBaseRing):
                 ._selected_module_coefficients(module_coordinates)
                 .items()
             ):
-                # The frame of the extension is stated over *its* base ring, while
-                # the scalar basis is stated over the extension ring itself; for
-                # the regular reading these differ, and the coefficient is the
-                # class the base coefficient defines.
                 coefficient = extension_ring(coefficient)
                 scalar_coordinates = self._scalar_basis.coordinates(coefficient)
                 for scalar_label, value in scalar_coordinates.items():
@@ -5991,8 +5972,6 @@ def _restricted_scalar_presentation(module, ring_map, labels, scalar_basis, rela
 def _restricted_scalars_view(
     module,
     ring_map,
-    # Sage's cached_function argument fixer cannot read keyword-only
-    # defaults, so these selected-subobject data are ordinary keywords.
     _subobject_ambient=None,
     _subobject_generator_images=None,
     _subobject_lift=None,
@@ -6017,19 +5996,20 @@ def _restricted_scalars_view(
     object on this exact data adds — an algebra structure, for instance — so
     that the reading keeps its own realization instead of being rebuilt from
     its presentation.  ``_module_with_structure`` is the caller.
+
+    Sage’s cached_function argument fixer needs the selected-subobject defaults as
+    ordinary keywords. A ring read along a map into itself is its own extension module;
+    use the basis selected along the actual coefficient composite, not the ring’s
+    presentation over its cover. The restricted module has abelian addition by
+    construction; record that facet at this owner before the native action is retained.
+    The regular module over the extension ring is cyclic on its unit with no relations,
+    irrespective of its coefficient-ring presentation.
     """
     extension_ring = _owned_ring(module.base_ring())
     selected_basis = (
         module._module_basis_along(ring_map) if module in OwnedRings() else None
     )
     if _owned_ring(ring_map.codomain()) is not extension_ring:
-        # A ring read as a module over ``R`` along its own structure map has
-        # that ring as its extension: ``Res_f(S)`` where ``f`` is the
-        # structure morphism of the ``R``-algebra ``S`` is ``S`` over ``R``.
-        # A ring that instead selects a finite basis of itself along ``f``
-        # (``_module_basis_along``) is read along exactly that basis too: the
-        # coefficient composite ``R -> P -> R[x]/I`` is such a map, and the
-        # basis it selects is the one the ring states, not one supplied here.
         assert (
             module in OwnedRings()
             and _owned_ring(ring_map.codomain()) is module
@@ -6052,11 +6032,6 @@ def _restricted_scalars_view(
     )
 
     base_ring = _owned_ring(ring_map.domain())
-    # The restricted module's addition is abelian by construction.  Owned
-    # category joins do not necessarily materialize inherited facets on the
-    # concrete parent, and the native scalar-action constructor checks this
-    # prerequisite before retaining the module presentation.  Record it at
-    # the shared restriction-of-scalars construction owner.
     placement = [
         RestrictedScalarsModules(base_ring),
         AdditiveGroups().AdditiveCommutative(),
@@ -6065,12 +6040,6 @@ def _restricted_scalars_view(
         placement.append(VectorSpaces(base_ring))
     data = {"module_over_extension": module, "ring_map": ring_map}
 
-    # The reading is the pair (module, ring_map), so a ring read as a module
-    # along a map that ends at it is framed whenever that reading supplies a
-    # basis — here the coefficient composite, whose basis is the retained power
-    # basis.  Asking the ring's own projectivity/placement question instead would
-    # ask it about a different reading: `Modules(self.base_ring())` is the
-    # ring's reading over its cover, not this one.
     ring_as_module_reading = (
         module in OwnedRings() and _owned_ring(ring_map.codomain()) is module
     )
@@ -6099,11 +6068,6 @@ def _restricted_scalars_view(
     framed_over_finite_free_scalars = finitely_framed and finite_scalar_basis
     regular_relations = None
     if ring_as_module_reading and framed_over_finite_free_scalars:
-        # The reading is the ring taken along a map into itself, so the module it
-        # reads is the ring over its own regular module: cyclic on the class of
-        # the unit, with no relations.  That is a fact of this reading, not an
-        # inference from the ring's codomain, and the scalar basis above is what
-        # states that the reading is finite over the coefficient ring.
         relation_source = module.free_module(0)
         relation_target = module.free_module(1)
         regular_relations = relation_source.module_category().Mor(
@@ -6172,10 +6136,6 @@ def _restricted_scalars_view(
             subobject_inclusion_factory=_subobject_inclusion_factory,
         )
 
-    # A stronger object on this reading's data (``_module_with_structure``)
-    # states its own categories and datum; the realization above stays the
-    # one this constructor selected, so the reading is never rebuilt from its
-    # presentation and loses the restriction that defines it.
     placement.extend(_extra_categories)
     if _extra_construction_data is not None:
         data.update(_extra_construction_data)
@@ -6364,11 +6324,13 @@ class TensorProductModules(OwnedCategoryOverBaseRing):
             return self.tensor_factor(0), self.tensor_factor(1)
 
         def pure_tensor(self, left_element, right_element):
-            r"""Return the universal pure tensor of two elements."""
+            r"""Return the universal pure tensor of two elements.
+
+            A zero factor makes every pure tensor zero, even if its selected finite
+            presentation has redundant generators.
+            """
             left, right = self._two_factors()
 
-            # A zero factor makes every pure tensor zero, even when the
-            # factor's selected finite presentation has redundant generators.
             if self.module_generating_set().cardinality() == 0:
                 return self.zero()
 
@@ -6494,13 +6456,13 @@ def _admitted_module_factor_family(modules, factors, *, name):
     requested value is therefore checked lazily against the exact module
     category, so a bad factor cannot enter the product diagram or its
     componentwise realization.
+
+    Retain a selected constant family and its proof that every factor is the same. If a
+    diagram lands in a stricter module category, transport along the actual category
+    inclusion, retaining the arrows.
     """
     family = _factor_family(factors, name=name)
 
-    # A selected constant family already supplies every factor without
-    # enumerating its index set. Preserve that datum: replacing it with an
-    # opaque callback would erase the proof that the infinite product has
-    # one fixed module as every factor.
     constant = family.constant_value()
     if constant is not None:
         if constant not in modules:
@@ -6511,9 +6473,6 @@ def _admitted_module_factor_family(modules, factors, *, name):
 
     diagram = family.selected_diagram()
     if diagram is not None and diagram.codomain().is_subcategory(modules):
-        # A diagram in a stricter module category also supplies a diagram
-        # in Mod_R. Transport along its actual category inclusion rather
-        # than discard its arrows by replacing it with an object callback.
         if diagram.codomain() is modules:
             return family
         inclusion = diagram.codomain().inclusion_into(modules)
@@ -6654,7 +6613,13 @@ def _module_product_projection(product, factors, index):
 
 
 def _module_product_factor(product, factors, source, legs):
-    r"""Factor a module cone through a product created on underlying sets."""
+    r"""Factor a module cone through a product created on underlying sets.
+
+    The transported cone is Set-valued even if its underlying product also lies in
+    CartesianProductsOfAdditiveMonoids. Factor at the Set-product owner, not as an
+    AddMon-valued transformation. Retain the exact pointwise legs whether or not there
+    is a selected Set-valued diagram.
+    """
     assert legs.index_set() == factors.index_set(), (
         f"a cone over the product {product} needs one map for each factor, but the maps are indexed by "
         f"{legs.index_set()} and the factors by {factors.index_set()}"
@@ -6685,12 +6650,6 @@ def _module_product_factor(product, factors, source, legs):
             target,
             lambda obj: forgetful(legs.value(obj.value())),
         )
-        # The underlying set product also lies in the more specific
-        # CartesianProductsOfAdditiveMonoids category, whose `from_maps`
-        # classifies additive arrows and therefore requires an AddMon-valued
-        # transformation. Here the actual transported cone is Set-valued;
-        # invoke the inherited Set-product universal construction at its
-        # declared owner rather than misclassifying its component arrows.
         from sage_extensions.categories.sets.set_categories import (
             CartesianProductsOfSets,
         )
@@ -6699,8 +6658,6 @@ def _module_product_factor(product, factors, source, legs):
             underlying_product, forgetful(source), components
         )
     else:
-        # A module cone supplies these legs independently of an optional
-        # set-valued diagram presentation; retain its exact pointwise map.
         underlying_factor = Sets().Mor(forgetful(source), underlying_product)(
             lambda point: underlying_product(
                 lambda index: forgetful(legs.value(index))(point)
@@ -6774,7 +6731,12 @@ def _module_tensor_product_with_data(
     extra_categories=(),
     extra_construction_data=None,
 ):
-    r"""Construct a represented tensor product with additional owned structure."""
+    r"""Construct a represented tensor product with additional owned structure.
+
+    Tensoring preserves the zero module, even when its selected presentation is
+    redundant. For presented factors the relations are generated by a relation in any
+    one factor tensored with chosen generators in every other factor.
+    """
     values = tuple(factors)
     assert values, (
         "the tensor product of an empty family of modules is not constructed here: give at least one factor"
@@ -6810,10 +6772,6 @@ def _module_tensor_product_with_data(
             _extra_construction_data=construction_data,
         )
 
-    # R-module tensoring preserves the zero object.  A presented zero module
-    # may have arbitrarily many chosen generators and relations; the tensor
-    # of its presentation with another one need not be constructed to obtain
-    # the zero tensor product with its universal maps.
     if represented_presented and any(factor.is_zero() is True for factor in values):
         construction_data = {"tensor_factors": factors}
         if extra_construction_data is not None:
@@ -6835,9 +6793,6 @@ def _module_tensor_product_with_data(
     generators = ring._fresh_free_module_on(tensor_labels)
     relations = []
 
-    # A relation of one factor, tensored with a generator chosen in each of
-    # the others, is a relation of the product; over a family of presented
-    # modules those exhaust the relations of the tensor product.
     for position, factor in enumerate(values):
         elsewhere_sets = tuple(
             labels for other, labels in enumerate(label_sets) if other != position
@@ -7131,7 +7086,11 @@ def _module_biproduct_with_data(
     extra_categories=(),
     extra_construction_data=None,
 ):
-    r"""Construct a represented biproduct with additional owned structure."""
+    r"""Construct a represented biproduct with additional owned structure.
+
+    The empty biproduct is the zero module, both initial and terminal, retaining the
+    empty family; its coefficient ring cannot be inferred from a first factor.
+    """
     values = tuple(factors)
     ring = _owned_ring(base_ring)
     assert all(_owned_ring(factor.base_ring()) == ring for factor in values), (
@@ -7140,9 +7099,6 @@ def _module_biproduct_with_data(
     )
 
     if not values:
-        # The zero module is both the initial and terminal object of R-Mod.
-        # Its free rank-zero presentation retains the empty family as actual
-        # biproduct data; no first factor exists from which to infer R.
         return ring._fresh_free_module_on(
             Sets.Δ[-1],
             _biproduct_factors=factors,
@@ -7175,6 +7131,9 @@ def _module_biproduct_with_data(
 
 
 def _biproduct_morphism(left_morphism, right_morphism, source=None, target=None):
+    r"""Return the biproduct map ``i_L f p_L + i_R g p_R`` through the selected projections
+    and injections, independently of the generator labels.
+    """
     if source is None:
         source = Modules(left_morphism.domain().base_ring()).biproduct(
             (left_morphism.domain(), right_morphism.domain())
@@ -7203,8 +7162,6 @@ def _biproduct_morphism(left_morphism, right_morphism, source=None, target=None)
             f"must be {left_morphism.codomain()} and {right_morphism.codomain()}"
         )
 
-    # f + g = i_L f p_L + i_R g p_R, read on the biproduct's own projections and
-    # injections, so it does not depend on how the source labels its generators.
     left_projection, right_projection = (
         source.projection(source_left),
         source.projection(source_right),
@@ -7259,6 +7216,9 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
         return f"matrix Mor objects over {self.base_ring()}"
 
     def super_categories(self):
+        r"""The space of maps is additive and linear over the centre; over a noncommutative
+        coefficient ring it is not in general a left module over that ring.
+        """
         from sage_extensions.categories.modules.framed.framed_free_modules import (
             FramedFreeModules,
         )
@@ -7271,8 +7231,6 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
                     FramedFreeModules(ring).FinitelyGenerated(),
                 ]
             case False:
-                # Hom_R(F,G) is canonically additive and central-linear,
-                # not a left R-module when R is noncommutative.
                 return [LinearMorModules(ring.ring_center())]
 
     class ParentMethods:
@@ -7350,6 +7308,9 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
 
             This is an explicit interpretation, not a second matrix object:
             the returned object is an element of this Mor object.
+
+            The contravariant index has the codomain rank and the covariant index has
+            the domain rank.
             """
             if coordinate_tensor.tensor_valence() != (NN**2)((1, 1)):
                 raise TypeError(
@@ -7361,9 +7322,6 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
                     f"{coordinate_tensor} cannot be read as a matrix in {self}: it is over "
                     f"{coordinate_tensor.base_ring()}, not over {self.base_ring()}"
                 )
-            # A type-(1,1) tensor represents a morphism here when its
-            # contravariant index has the codomain's rank and its covariant
-            # index the domain's rank.
             shape = coordinate_tensor.tensor_shape()
             if shape[0] != self.nrows() or shape[1] != self.ncols():
                 raise ValueError(
@@ -7568,7 +7526,11 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
             )
 
         def _kernel_spanning_family(self):
-            r"""Return a private owned finite family spanning ``ker(self)``."""
+            r"""Return a private owned finite family spanning ``ker(self)``.
+
+            The description renders the matrix only if the family is printed, not when
+            constructing each kernel.
+            """
 
             ring = self.parent().base_ring()
             if ring in LocalizationRings():
@@ -7682,8 +7644,6 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
                         for column, label in enumerate(labels)
                     }
                 ),
-                # The name is read only when the family is printed; printing the
-                # matrix (its endpoints' signatures) per kernel is not paid here.
                 description=lambda: f"Kernel spanning family of {self}",
             )
 
@@ -7831,6 +7791,9 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
             The comparison maps belong to this fixed morphism. Retain them
             across integral-preimage requests instead of normalizing the same
             presentation for every right-hand side.
+
+            For the arrow-category square, ``right * original = diagonal * left``, so in
+            matrix notation ``D = right * A * left^{-1}``.
             """
 
             ring = self.parent().base_ring()
@@ -7844,8 +7807,6 @@ class MatrixSpaces(OwnedCategoryOverBaseRing):
             )
             normalization = presented.invariant_factor_presentation()
             diagonal = normalization.codomain().arrow()
-            # For a square in Arr(Mod_R), right * original = diagonal * left.
-            # Thus D = right * A * left^{-1} in matrix notation.
             left_change = normalization.forward().right()
             right_change = normalization.inverse().forward().left()
             labels = finite_ordered_set(
@@ -7925,13 +7886,13 @@ class MatrixEndomorphismSpaces(OwnedCategoryOverBaseRing):
         return f"matrix endomorphism objects over {self.base_ring()}"
 
     def super_categories(self):
+        r"""MatrixSpaces supplies entrywise module data; composition gives the endomorphism
+        algebra over the centre also for noncommutative coefficients.
+        """
         from sage_extensions.categories.group.additive_mors import (
             AdditiveEndomorphismRings,
         )
 
-        # MatrixSpaces states the entrywise/module data. Composition gives
-        # the endomorphism algebra over the retained centre, including
-        # when the coefficient ring itself is noncommutative.
         ring = self.base_ring()
         return [MatrixSpaces(ring), AdditiveEndomorphismRings(ring.ring_center())]
 
@@ -8033,7 +7994,19 @@ class MatrixEndomorphismSpaces(OwnedCategoryOverBaseRing):
                 case True:
                     return self.inverse()
                 case False:
-                    raise ZeroDivisionError(f"{self} is not a unit of {self.parent()}")
+                    parent = self.parent()
+                    ring = parent.base_ring()
+                    if ring.is_commutative() is True and ring in CoordinateMatrixRings():
+                        rows = tuple(
+                            tuple(self.matrix_entry(row, column) for column in parent.column_index_set())
+                            for row in parent.row_index_set()
+                        )
+                        raise ZeroDivisionError(
+                            f"the {parent.nrows()}-by-{parent.ncols()} matrix with rows {rows} "
+                            f"over {ring} is not a unit: determinant {self.determinant()} "
+                            f"is not a unit of {ring}"
+                        )
+                    raise ZeroDivisionError(f"{self} is not a unit of {parent}")
                 case _:
                     return None
 
@@ -8156,7 +8129,6 @@ def _morphism_from_engine_matrix(mor, backend):
         raise ValueError(f"the matrix has shape {backend.dimensions()}, not {mor.matrix_shape()}")
     snapshot = copy(backend.change_ring(_linear_algebra_ring(ring)))
     snapshot.set_immutable()
-    # Construct from the framed matrix datum and check its module relations.
     morphism = _linear_arrow_from_engine_matrix(mor, snapshot)
     morphism.validate_linearity()
     return morphism
@@ -8228,12 +8200,12 @@ def _matrix_functional(mor, label):
 
 
 def _matrix_coefficients(mor, morphism):
+    r"""For ``Hom_R(M,R)`` the coefficients are indexed by domain labels, with the entry at
+    ``s`` the unit coordinate of ``f(e_s)``. Between general free modules they are
+    indexed by the matrix units ``T x S``.
+    """
     morphism = mor(morphism)
     labels = mor.module_generating_set()
-    # ``Hom_R(M,R)`` has one row, so its coefficients are indexed by the
-    # domain's labels: the entry at ``s`` is ``e_s^*(f) = f(e_s)``, read in the
-    # regular module's unit coordinate.  A map between free modules of any rank
-    # is indexed by the matrix units ``T x S`` instead.
     dual = mor.codomain() is mor.base_ring().regular_module()
     coefficients = {}
     for column_label in mor.column_index_set():
