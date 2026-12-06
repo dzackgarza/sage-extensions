@@ -105,4 +105,11 @@ ready command for the owner is:
 gh workflow run development.yml --ref itree/588
 ```
 
+The job it starts is `_qc.yml` at tier `test-ci`, i.e. `just test-ci` here, whose
+repository-owned half is the tensor-ownership detector. Run at this head,
+`just tensor-boundary` reports **0 findings in
+`src/sage_extensions/categories/orthogonal_quotients.py`** and the same 259
+pre-existing tree-wide findings the detector reports without this change: the
+diff adds no `@`, `transpose`, `einsum` or `matmul` line at all.
+
 Closes #588

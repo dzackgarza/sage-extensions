@@ -644,6 +644,22 @@ refused with `Resource not accessible by integration`, and
 the check the PR needs is the owner's to dispatch as well. No open pull request
 exists from this branch (`gh pr list --state open` is empty).
 
+## What the CI job would run, run here instead
+
+`development.yml` is `_qc.yml` at tier `test-ci`, which is `just test-ci` in
+this tree; its repository-owned half is the tensor-ownership detector. At
+`e4759271`, `just tensor-boundary` reports **0 findings in
+`src/sage_extensions/categories/orthogonal_quotients.py`** and the same 259
+pre-existing tree-wide findings the detector reports without this diff, which
+adds no `@`, `transpose`, `einsum` or `matmul` line:
+
+```
+$ just tensor-boundary 2>&1 | grep -c orthogonal_quotients.py
+0
+$ git diff origin/main...HEAD -- src/ | grep -nE "@|transpose|einsum|matmul|\.T\b"
+5:@@ -2569,6 +2569,20 @@ end
+```
+
 Opening the PR is therefore an owner action (or a repository-setting change),
 not a remaining engineering obligation. The setting is repository Settings ->
 Actions -> General -> Workflow permissions -> "Allow GitHub Actions to create
