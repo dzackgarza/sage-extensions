@@ -30,3 +30,7 @@ exists in the environment (checked: GH_TOKEN only; no PAT, app key or keyring
 entry). The owner must enable "Allow GitHub Actions to create and approve pull
 requests" in Settings -> Actions -> General, or open the PR manually from
 results/issue588-pr-body.md.
+
+## retry at the same tree, head c01cea3d, 2026-12-06T20:09Z
+$ gh pr create --base main --head itree/588 --title "Compact exact arithmetic cusp rows: the walk releases its leaves (#588)" --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
