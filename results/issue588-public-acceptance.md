@@ -484,6 +484,22 @@ Accepted when, for `Otilde` and for `Otilde+`:
 * peak VmHWM stays under 2560 MiB (the 4 GiB runner's bound), recorded at
   every 10000-representative checkpoint.
 
+## Why releasing a spent point cannot make a later read see `None`
+
+The generator reads a point's three slots only in two places, and both are
+before the release: the self-checks (the spelled image, the spelled word, the
+sign sheet's word) read `images[point]`/`spellings_of[point]` immediately after
+the chain is spelled, and both yields take `images[point]` and
+`spellings_of[point]` as arguments, which are evaluated when the `yield`
+executes. The release runs after the flipped yield has been resumed. A later
+representative point that passes through a released point spells its own chain
+by the `while values[walker] is None` climb: it recomputes `values`, `images`
+and `spellings_of` for every point on the chain from the nearest surviving
+ancestor down, so `None` is a "recompute from above" marker, not a lost datum.
+A point is released only when `remaining_children` is zero, so every descendant
+that could still need it has already been yielded. The two full rows above and
+the split-branch family are the measured confirmation.
+
 ## The measured full rows
 
 Both kernel rows ran to the end with the driver unchanged
