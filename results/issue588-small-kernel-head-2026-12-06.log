@@ -1,0 +1,37 @@
+# tree: 5621bc652ab1d7e2b260483d410bbd8662933545 (itree/588)
+# selector: coble_gamma_co_2_incidence_rows.py --lattice U+U(2)+<-2> --rows Otilde,Otilde+ --route divided-class --plane-class-index 0
+# bound: 900 s
+the lattice Integral lattice of rank 5 and signature (2, 3) of rank 5
+the rows ('Otilde', 'Otilde+')
+[Otilde] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde] the row's calls returned in 11.0 s
+[Otilde] the quotient retains 3 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde] line cusp 0: ((0, 1, 0, 0, 0),)
+[Otilde] line cusp 1: ((0, 0, 1, 0, 0),)
+[Otilde] line cusp 2: ((2, 0, 0, -1, 0),)
+[Otilde] plane cusp 0: ((0, 1, 0, 0, 0), (0, 0, 1, 2, -2))
+[Otilde] plane cusp 1: ((2, 0, 2, 1, -2), (0, 1, -1, -2, 2))
+[Otilde] edge 0: L0 < P0
+[Otilde] edge 1: L1 < P0
+[Otilde] edge 2: L0 < P1
+[Otilde] edge 3: L2 < P1
+[Otilde] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde+] the row's calls returned in 5.4 s
+[Otilde+] the quotient retains 4 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde+] line cusp 0: ((0, 1, 0, 0, 0),)
+[Otilde+] line cusp 1: ((0, 0, 1, 0, 0),)
+[Otilde+] line cusp 2: ((2, 0, 0, -1, 0),)
+[Otilde+] plane cusp 0: ((0, 1, 0, 0, 0), (0, 0, 1, 2, -2))
+[Otilde+] plane cusp 1: ((2, 0, 2, 1, -2), (0, 1, -1, -2, 2))
+[Otilde+] edge 0: L0 < P0
+[Otilde+] edge 1: L1 < P0
+[Otilde+] edge 2: L0 < P1
+[Otilde+] edge 3: L2 < P1
+[Otilde+] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+exit=0

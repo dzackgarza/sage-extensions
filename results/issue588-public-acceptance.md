@@ -576,6 +576,30 @@ fresh session:
   refusal, not a regression of the walk's release. The failure is the
   kernel-sign witness limitation stated in its own message.
 
+## Verification at the current head (2026-12-06)
+
+The head is `5621bc65`. `git diff 5f1b1805 HEAD -- src/` is empty, so the source
+is byte-identical to the two full green rows above; every commit after
+`5f1b1805` touches only this record, the PR body and the fresh-row cusp test.
+
+| command | result |
+| --- | --- |
+| `just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 18.56s` |
+| `just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 5.97s` |
+| `just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 15.18s` |
+| `just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 3.38s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+
+The small kernel rows were recomputed at this head
+(`results/issue588-small-kernel-head-2026-12-06.log`): on `U+U(2)+<-2>` both
+`Otilde` and `Otilde+` return four distinct edges over three line cusps and two
+plane cusps, line degrees `[1, 2]`, plane degrees `[2]`, and the ordered
+endpoint SHA-256
+`47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085` that every
+earlier repair recorded (11.9 s and 5.5 s, launcher exit 0). The two plane cusps
+keep their own spans and both survive, so a vertex's identity is still the
+finite-image-separated cusp and the span has not become the identity.
+
 ## Delivery
 
 The branch is `itree/588`; the work and this record are committed and pushed.
