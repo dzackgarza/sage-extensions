@@ -626,6 +626,13 @@ pull request create failed: GraphQL: GitHub Actions is not permitted to create o
 $ gh api -X POST repos/dzackgarza/sage-extensions/pulls -f head=itree/588 -f base=main ...
 {"message":"GitHub Actions is not permitted to create or approve pull requests.","status":403}
 
+  and the response headers show the token does supply the permission, so the
+  403 is the app-creation gate and not a missing scope:
+
+$ gh api -i -X POST repos/dzackgarza/sage-extensions/pulls ...
+HTTP/2.0 403 Forbidden
+X-Accepted-Github-Permissions: pull_requests=write
+
 $ gh api graphql -f query='mutation { createPullRequest(...) }'
 {"errors":[{"type":"UNPROCESSABLE","message":"GitHub Actions is not permitted to create or approve pull requests"}]}
 
