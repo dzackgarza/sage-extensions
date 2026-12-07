@@ -38,8 +38,18 @@ create and approve pull requests"**, not a missing token scope. The installation
 has no admin permission, so it cannot change that setting; no PAT, SSH key,
 `hosts.yml`, `.netrc` or `.git-credentials` exists in the environment (searched
 `/github/home`, `/__w/_temp`, `/root`, `/home`, and the worker and OpenCode
-process environments). `POST /repos/.../issues` and the
-`actions/permissions*` endpoints are also refused. The refusal is recorded in
+process environments; `~/.config/opencode/service.json` holds only the local
+server password). The REST route is refused by the same policy, so this is not a
+GraphQL-only limitation:
+
+```sh
+gh api -X POST repos/dzackgarza/sage-extensions/pulls \
+  -f title=... -f head=itree/588 -f base=main
+# 403 {"message":"GitHub Actions is not permitted to create or approve pull requests."}
+```
+
+`POST /repos/.../issues` and the `actions/permissions*` endpoints are also
+refused. The refusal is recorded in
 `results/issue588-pr-attempt-ec250f64-2026-12-07.log` and the earlier
 `results/issue588-pr-*.log` files.
 
