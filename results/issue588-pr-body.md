@@ -172,7 +172,8 @@ create or approve pull requests`, and the repository's Actions setting is not
 readable or writable by the installation (`403 Resource not accessible by
 integration`, `admin: false`). Workflow dispatch is refused the same way, so no
 CI run has started on this branch. The full probe record and the one-click
-compare page are in `results/issue588-open-pr-blocker.md`; the probe at this head
-is `results/issue588-pr-attempt-2026-12-07d.log`.
+compare page are in `results/issue588-open-pr-blocker.md`; the probes at this head
+are `results/issue588-pr-attempt-2026-12-07d.log` and
+`results/issue588-pr-attempt-2026-12-07h.log`.
 
 Closes #588
