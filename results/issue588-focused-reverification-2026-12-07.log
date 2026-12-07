@@ -1,0 +1,26 @@
+# #588 focused re-verification at ec250f643f1eb1d91e5ddc31b26ba8ae5ac7d7ef, 2026-12-07T03:24:37Z
+# git diff --name-only 575c7b39..HEAD -- src/ tests/ results/*.py:
+
+$ just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+============================== 3 passed in 21.12s ==============================
+
+$ just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+============================== 2 passed in 7.77s ===============================
+
+$ just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_line_cusps_of_a_kernel_row_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_an_empty_plane_row_is_admitted_with_no_points
+============================== 5 passed in 20.27s ==============================
+
+$ just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+0.00s teardown tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s teardown tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_divisor_two_fibre_has_distinct_stable_line_orbits
+============================== 2 passed in 4.39s ===============================
+
+$ just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings

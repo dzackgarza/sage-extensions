@@ -300,3 +300,25 @@ pre-existing tree-wide findings the detector reports without this change: the
 diff adds no `@`, `transpose`, `einsum` or `matmul` line at all.
 
 Closes #588
+
+## Fresh re-verification at the branch head `ec250f64`
+
+After the last merge and the delivered-tip runs, the focused owner contracts were
+run once more at this branch head (`ec250f643f1eb1d91e5ddc31b26ba8ae5ac7d7ef`):
+
+```sh
+git diff --name-only 575c7b39..HEAD -- src/ tests/ results/*.py   # empty
+just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage             # 3 passed in 21.12s
+just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage  # 2 passed in 7.77s
+just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage               # 5 passed in 20.27s
+just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage  # 2 passed in 4.39s
+just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage             # 1 file, 0 findings
+```
+
+The source is byte-identical to the measured tip `575c7b39`, so the full-row
+measurements (189720 plane cusps, 189720 distinct spans, 189720 primitive
+totally isotropic representatives, 569160 edges, peaks 1962.01 / 2142.37 MiB,
+`exit=0`) are measurements of this branch's own bytes.
+Log: `results/issue588-focused-reverification-2026-12-07.log`.
+
+Closes #588
