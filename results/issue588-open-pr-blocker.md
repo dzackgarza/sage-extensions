@@ -51,6 +51,11 @@ gh api -X POST repos/dzackgarza/sage-extensions/pulls \
 # 403 {"message":"GitHub Actions is not permitted to create or approve pull requests."}
 ```
 
+At 2026-12-07T09:43:31Z the same route returned `HTTP/2.0 403`,
+`X-Accepted-Github-Permissions: pull_requests=write`, and the identical
+repository-setting message, so the endpoint's stated permission is present and
+the refusal is the setting, not a missing token scope.
+
 `POST /repos/.../issues` and the `actions/permissions*` endpoints are also
 refused, at `8be65ec7` as well (`gh api
 repos/dzackgarza/sage-extensions/actions/permissions` -> 403; the repository
