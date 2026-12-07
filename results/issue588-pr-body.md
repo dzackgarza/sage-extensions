@@ -70,6 +70,13 @@ digest `0b9b01d7…c04f`) and **2142.37 MiB** (`Otilde+`), exit 0, no timeout
 (`results/issue588-full-Otilde-tip575c7b39-2026-12-06.log`,
 `results/issue588-full-Otildep-tip575c7b39-2026-12-06.log`).
 
+Run again, whole, at the current head `8a7c5569` (source byte-identical to
+`575c7b39`): `Otilde` completes at 189720 plane cusps, 189720 distinct spans,
+189720 primitive totally isotropic representatives and 569160 edges over 527 line
+cusps with peak **1852.37 MiB** in 4088 s; `Otilde+` completes at the same counts
+with peak **2165.00 MiB** in 4579 s; both `exit=0`, neither a timeout
+(`results/issue588-full-rows-head8a7c5569-2026-12-07.log`).
+
 `Otilde+`'s rise from about 1991 MiB to 2133 MiB is the audit's own set of 189720
 distinct spans, which the check must hold to state that they are distinct. The
 representatives themselves are built, checked and dropped, not retained. Both peaks

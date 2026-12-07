@@ -1,0 +1,99 @@
+# #588 full-row acceptance re-run at 77a8250281a9cc15fadc6653cbe71e8edcb8984f (2026-12-07T20:33:33Z)
+# driver: results/issue588-kernel-incidence-acceptance.py --cap 5400 (MEMORY_LIMIT_MIB = 2560), divided-class route
+# python: /sage/.venv/bin/python; sage 11.0.beta5; host 16 GiB / 4 cores
+
+## Otilde
+[Otilde] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde] the row's calls returned in 2883.3 s
+[Otilde] the quotient retains 529 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde] line cusp 0: ((0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde] line cusp 1: ((0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde] line cusp 2: ((0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde] line cusp 524: ((0, 4, 2, 1, -1, 0, -1, -4, -3, -2, -1),)
+[Otilde] line cusp 525: ((0, 1, 2, -1, -2, -2, -3, -2, -1, 0, -1),)
+[Otilde] line cusp 526: ((0, 4, 2, 1, 0, 0, -1, -4, -3, -2, -1),)
+[Otilde] plane cusp 0: ((2, 0, 0, -3, -4, -6, -8, -6, -4, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[Otilde] plane cusp 1: ((2, 0, 0, -3, -4, -5, -8, -6, -4, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[Otilde] plane cusp 2: ((2, 0, 0, -3, -4, -6, -8, -6, -5, -3, -2), (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[Otilde] plane cusp 189717: ((2, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0), (0, 2, 2, 1, 0, 0, -1, -2, 0, 0, 0))
+[Otilde] plane cusp 189718: ((2, 0, 0, -1, -1, -2, -1, -1, 0, 0, 0), (0, 2, 2, 1, 2, 0, 1, 0, 0, 0, 0))
+[Otilde] plane cusp 189719: ((2, 0, 0, -1, -2, -2, -2, -2, -1, 0, 0), (0, 2, 2, 1, 0, 0, -1, -2, 0, 0, 0))
+[Otilde] edge 0: L0 < P0
+[Otilde] edge 1: L165 < P0
+[Otilde] edge 2: L348 < P0
+[Otilde] edge 569157: L238 < P189719
+[Otilde] edge 569158: L261 < P189719
+[Otilde] edge 569159: L263 < P189719
+[Otilde] the degree sequence of the relation: line cusps [1080] over 527, plane cusps [3] over 189720
+[Otilde] the Coble kernel line cusps' degrees: computed (1080,); the 569160-edge integral archive of #286's table (research Actions 44170494099) states (1080,) — agrees
+[Otilde] the Coble kernel plane cusps' degrees: computed (3,); the 569160-edge integral archive of #286's table (research Actions 44170494099) states (3,) — agrees
+[Otilde] audited 569160 distinct edges; ordered endpoint SHA-256: 0b9b01d754d33ff81d26926b7c2abeda1bba6c7a988947f163829f45f401c04f
+[Otilde] decided: 569160 edges over 527 line cusps and 189720 plane cusps
+{"event": "representatives", "position": 10000, "distinct_spans": 10000, "high_water_mib": 1852.3671875, "seconds": 2989.319118337}
+{"event": "representatives", "position": 20000, "distinct_spans": 20000, "high_water_mib": 1852.3671875, "seconds": 3047.929602485}
+{"event": "representatives", "position": 30000, "distinct_spans": 30000, "high_water_mib": 1852.3671875, "seconds": 3114.2379127530003}
+{"event": "representatives", "position": 40000, "distinct_spans": 40000, "high_water_mib": 1852.3671875, "seconds": 3176.105103959}
+{"event": "representatives", "position": 50000, "distinct_spans": 50000, "high_water_mib": 1852.3671875, "seconds": 3241.763663742}
+{"event": "representatives", "position": 60000, "distinct_spans": 60000, "high_water_mib": 1852.3671875, "seconds": 3305.332569856}
+{"event": "representatives", "position": 70000, "distinct_spans": 70000, "high_water_mib": 1852.3671875, "seconds": 3365.388595059}
+{"event": "representatives", "position": 80000, "distinct_spans": 80000, "high_water_mib": 1852.3671875, "seconds": 3426.1605207000002}
+{"event": "representatives", "position": 90000, "distinct_spans": 90000, "high_water_mib": 1852.3671875, "seconds": 3486.716018143001}
+{"event": "representatives", "position": 100000, "distinct_spans": 100000, "high_water_mib": 1852.3671875, "seconds": 3540.9072469400007}
+{"event": "representatives", "position": 110000, "distinct_spans": 110000, "high_water_mib": 1852.3671875, "seconds": 3595.716283881}
+{"event": "representatives", "position": 120000, "distinct_spans": 120000, "high_water_mib": 1852.3671875, "seconds": 3653.5174405410007}
+{"event": "representatives", "position": 130000, "distinct_spans": 130000, "high_water_mib": 1852.3671875, "seconds": 3713.847688631}
+{"event": "representatives", "position": 140000, "distinct_spans": 140000, "high_water_mib": 1852.3671875, "seconds": 3785.3173250980008}
+{"event": "representatives", "position": 150000, "distinct_spans": 150000, "high_water_mib": 1852.3671875, "seconds": 3857.6640379990013}
+{"event": "representatives", "position": 160000, "distinct_spans": 160000, "high_water_mib": 1852.3671875, "seconds": 3921.771103004}
+{"event": "representatives", "position": 170000, "distinct_spans": 170000, "high_water_mib": 1852.3671875, "seconds": 3976.8781861180005}
+{"event": "representatives", "position": 180000, "distinct_spans": 180000, "high_water_mib": 1852.3671875, "seconds": 4035.844230799}
+{"acceptance": "complete", "distinct_plane_spans": 189720, "edges_lines_planes": [569160, 527, 189720], "group": "Otilde", "high_water_mib": 1852.3671875, "primitive_totally_isotropic_planes": 189720, "seconds": 4087.7081228590005}
+exit=0
+
+## Otilde+
+[Otilde+] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde+] the row's calls returned in 1903.7 s
+[Otilde+] the quotient retains 533 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde+] line cusp 0: ((0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),)
+[Otilde+] line cusp 1: ((0, 2, 1, -2, -4, -5, -7, -6, -5, -3, -2),)
+[Otilde+] line cusp 2: ((0, 2, 1, -3, -4, -6, -8, -7, -6, -4, -2),)
+[Otilde+] line cusp 524: ((34, -17, -16, 49, 64, 72, 113, 96, 96, 64, 32),)
+[Otilde+] line cusp 525: ((56, -31, -25, 104, 130, 166, 260, 205, 181, 129, 51),)
+[Otilde+] line cusp 526: ((116, -111, -146, 298, 454, 542, 820, 681, 593, 340, 213),)
+[Otilde+] plane cusp 0: ((10, 0, 8, -4, -2, -10, -10, -13, -7, -4, -5), (0, 2, 3, -4, -4, -6, -10, -9, -7, -4, -3))
+[Otilde+] plane cusp 1: ((2, 14, 31, -30, -38, -44, -84, -74, -54, -36, -28), (0, 26, 53, -54, -68, -78, -150, -131, -97, -64, -49))
+[Otilde+] plane cusp 2: ((2, 14, 31, -30, -32, -38, -72, -62, -42, -24, -22), (0, 26, 53, -54, -58, -68, -130, -111, -77, -44, -39))
+[Otilde+] plane cusp 189717: ((2, 35, 35, -29, -55, -62, -102, -84, -89, -83, -53), (0, 83, 79, -69, -131, -147, -244, -202, -212, -195, -123))
+[Otilde+] plane cusp 189718: ((2, 34, 32, -26, -58, -63, -114, -90, -85, -78, -52), (0, 97, 87, -75, -165, -179, -324, -258, -244, -221, -145))
+[Otilde+] plane cusp 189719: ((2, 20, 20, -14, -28, -29, -54, -48, -47, -44, -32), (0, 101, 93, -73, -145, -151, -280, -248, -242, -221, -155))
+[Otilde+] edge 0: L41 < P0
+[Otilde+] edge 1: L179 < P0
+[Otilde+] edge 2: L268 < P0
+[Otilde+] edge 569157: L450 < P189719
+[Otilde+] edge 569158: L302 < P189719
+[Otilde+] edge 569159: L460 < P189719
+[Otilde+] the degree sequence of the relation: line cusps [1080] over 527, plane cusps [3] over 189720
+[Otilde+] the Coble kernel line cusps' degrees: computed (1080,); the 569160-edge integral archive of #286's table (research Actions 44170494099) states (1080,) — agrees
+[Otilde+] the Coble kernel plane cusps' degrees: computed (3,); the 569160-edge integral archive of #286's table (research Actions 44170494099) states (3,) — agrees
+[Otilde+] audited 569160 distinct edges; ordered endpoint SHA-256: 153f054f7f9e0b9d8ddb98e08f94cc9d43ecec3d129464550ec83614166d7271
+[Otilde+] decided: 569160 edges over 527 line cusps and 189720 plane cusps
+{"event": "representatives", "position": 10000, "distinct_spans": 10000, "high_water_mib": 2004.234375, "seconds": 2069.0821760050003}
+{"event": "representatives", "position": 20000, "distinct_spans": 20000, "high_water_mib": 2004.234375, "seconds": 2196.714094002}
+{"event": "representatives", "position": 30000, "distinct_spans": 30000, "high_water_mib": 2004.234375, "seconds": 2313.710027215}
+{"event": "representatives", "position": 40000, "distinct_spans": 40000, "high_water_mib": 2004.234375, "seconds": 2450.520707204001}
+{"event": "representatives", "position": 50000, "distinct_spans": 50000, "high_water_mib": 2004.234375, "seconds": 2606.799499711}
+{"event": "representatives", "position": 60000, "distinct_spans": 60000, "high_water_mib": 2004.234375, "seconds": 2759.5242307000008}
+{"event": "representatives", "position": 70000, "distinct_spans": 70000, "high_water_mib": 2004.234375, "seconds": 2896.894927751}
+{"event": "representatives", "position": 80000, "distinct_spans": 80000, "high_water_mib": 2004.234375, "seconds": 3034.4393619830007}
+{"event": "representatives", "position": 90000, "distinct_spans": 90000, "high_water_mib": 2004.234375, "seconds": 3176.7267646790006}
+{"event": "representatives", "position": 100000, "distinct_spans": 100000, "high_water_mib": 2004.234375, "seconds": 3318.8954626820014}
+{"event": "representatives", "position": 110000, "distinct_spans": 110000, "high_water_mib": 2004.234375, "seconds": 3470.1491105550012}
+{"event": "representatives", "position": 120000, "distinct_spans": 120000, "high_water_mib": 2004.234375, "seconds": 3609.3429932460003}
+{"event": "representatives", "position": 130000, "distinct_spans": 130000, "high_water_mib": 2004.234375, "seconds": 3747.6914393370007}
+{"event": "representatives", "position": 140000, "distinct_spans": 140000, "high_water_mib": 2006.5234375, "seconds": 3883.9128966960016}
+{"event": "representatives", "position": 150000, "distinct_spans": 150000, "high_water_mib": 2027.02734375, "seconds": 4019.433591604}
+{"event": "representatives", "position": 160000, "distinct_spans": 160000, "high_water_mib": 2050.02734375, "seconds": 4155.905402911001}
+{"event": "representatives", "position": 170000, "distinct_spans": 170000, "high_water_mib": 2073.52734375, "seconds": 4297.457929263001}
+{"event": "representatives", "position": 180000, "distinct_spans": 180000, "high_water_mib": 2113.50390625, "seconds": 4435.255925661}
+{"acceptance": "complete", "distinct_plane_spans": 189720, "edges_lines_planes": [569160, 527, 189720], "group": "Otilde+", "high_water_mib": 2165.0, "primitive_totally_isotropic_planes": 189720, "seconds": 4579.097503682}
+exit=0
