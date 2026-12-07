@@ -146,7 +146,7 @@ test), and the rest is the approved specification
 Every head on this branch re-ran the focused contracts, the small kernel rows and
 both 3000-plane slices; `src/`, `tests/` and `results/*.py` are byte-identical to
 `575c7b39` throughout (`git diff --name-only 575c7b39..HEAD -- src tests
-'results/*.py'` is empty at the final head `bae93e93`), so those full-row numbers
+'results/*.py'` is empty at the branch tip), so those full-row numbers
 are measurements of these bytes. The re-runs are recorded in, in order:
 `results/issue588-head-b3c38602-2026-12-06.log`,
 `results/issue588-head-b3463fb6-2026-12-06.log`,
