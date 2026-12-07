@@ -27,3 +27,10 @@ Warning: 1 uncommitted change
 pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
 $ gh pr list --head itree/588 --state all
 []
+
+# 2026-12-07T03:12:38Z fourth attempt at head 017fcd1c
+$ gh pr create --base main --head itree/588 --title "..." --body-file results/issue588-pr-body.md
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+$ gh pr list --head itree/588 --state all
+[]
