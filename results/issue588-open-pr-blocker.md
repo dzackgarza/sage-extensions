@@ -335,3 +335,17 @@ HEAD` exits 0 (clean merge into `main`), the delivered diff is 2 files and +22
 lines in `src/` and `tests/` (the 14-line release and the 8-line cusp test), and
 `results/issue588-pr-body.md` contains `Closes #588`. The owner step below is
 unchanged and is the only outstanding action.
+
+## The job cannot even comment on the issue (probe at `901eb430`)
+
+Trying to leave this blocker where the owner will see it is refused as well:
+
+```
+$ gh issue comment 588 --body-file /tmp/opencode/issue588-note.md
+GraphQL: Resource not accessible by integration (addComment)
+```
+
+so the installation token has neither pull-request nor issue-comment scope in
+this job; the only comments on the issue come from the workflow's own handoff
+job. Nothing else changes: both creation routes still return the policy refusal
+recorded above, and the branch is complete at `901eb430`.
