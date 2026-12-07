@@ -219,10 +219,13 @@ Logs: `results/issue588-head-b3463fb6-2026-12-06.log`,
 `results/issue588-small-kernel-b3463fb6-2026-12-06.log` and
 `results/issue588-public-slice-b3463fb6-2026-12-06.log`.
 
-### Verification at the delivered tip `575c7b39` (2026-12-07)
+### Verification at the delivered source tip `575c7b39` (2026-12-07)
 
-The tip the branch now carries, measured after the planning merge. The two
-paths this change owns are still the bytes the full rows below measured, and
+The source tip the full rows below were measured at, after the planning merge.
+Every later commit on the branch is a results log, an acceptance record or a
+pull-request attempt record, so `git diff --name-only 575c7b39 HEAD -- src/
+tests/` is empty and the measured bytes are the branch's bytes. The two paths
+this change owns are still the bytes the full rows below measured, and
 `git diff --name-only 11f49cb2 HEAD -- src/ tests/` is empty; the only
 `src/` and `tests/` differences from `5f1b1805` are `origin/main`'s
 `categories/modules/pure/modules.py` and
