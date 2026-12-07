@@ -1,0 +1,150 @@
+# #588 focused verification at the branch head
+# branch: itree/588  head: 7d7edb2b813fce656d9de3cbe780d9b9353622f2
+# date: 2026-12-07T09:53:24Z
+# host: Linux 7.0.0-1020-azure x86_64
+
+## the four owner tests that are clean at this head
+
+$ just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+8.46s call     tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+7.12s call     tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span
+0.62s call     tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_plane_cusp_answers_the_lift_its_row_registered_for_it
+0.00s setup    tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span
+0.00s setup    tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span
+0.00s setup    tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_plane_cusp_answers_the_lift_its_row_registered_for_it
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_plane_cusp_answers_the_lift_its_row_registered_for_it
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+============================== 3 passed in 16.68s ==============================
+exit=0
+
+$ just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+tests/lattices/test_the_lift_registry_carries_the_finite_element.sage .. [100%]
+
+- generated xml file: /__w/sage-extensions/sage-extensions/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+4.50s call     tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+1.47s call     tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+0.00s setup    tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+0.00s setup    tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+============================== 2 passed in 6.46s ===============================
+exit=0
+
+$ just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+0.03s call     tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_ambient_line_cusps_of_a_lattice_are_distinct_orbits
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_plane_cusps_of_a_kernel_row_are_distinct_orbits
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_cusps_of_the_next_lattice_of_the_family_are_distinct_orbits
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_line_cusps_of_a_kernel_row_are_distinct_orbits
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_an_empty_plane_row_is_admitted_with_no_points
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_line_cusps_of_a_kernel_row_are_distinct_orbits
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_ambient_line_cusps_of_a_lattice_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_cusps_of_the_next_lattice_of_the_family_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_plane_cusps_of_a_kernel_row_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_ambient_line_cusps_of_a_lattice_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_an_empty_plane_row_is_admitted_with_no_points
+============================== 5 passed in 16.67s ==============================
+exit=0
+
+$ just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+.                                                                        [100%]
+
+- generated xml file: /__w/sage-extensions/sage-extensions/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+2.60s call     tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_divisor_two_fibre_has_distinct_stable_line_orbits
+0.28s call     tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s setup    tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_divisor_two_fibre_has_distinct_stable_line_orbits
+0.00s setup    tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s teardown tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s teardown tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_divisor_two_fibre_has_distinct_stable_line_orbits
+============================== 2 passed in 3.36s ===============================
+exit=0
+
+$ just test-file tests/lattices/test_a_dropped_plane_is_collected.sage
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1 item
+
+tests/lattices/test_a_dropped_plane_is_collected.sage .                  [100%]
+
+- generated xml file: /__w/sage-extensions/sage-extensions/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+0.24s call     tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+0.00s setup    tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+0.00s teardown tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+============================== 1 passed in 0.71s ===============================
+exit=0
+
+$ just test-file tests/lattices/test_a_plane_transport_builds_one_span.sage
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1 item
+
+tests/lattices/test_a_plane_transport_builds_one_span.sage .             [100%]
+
+- generated xml file: /__w/sage-extensions/sage-extensions/tests/.report/junit.xml -
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+0.12s call     tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+0.00s setup    tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+0.00s teardown tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+============================== 1 passed in 0.64s ===============================
+exit=0
+
+## test_oplus_plane_orbit_split.sage: the mathematical cases
+# the test gate is a suite-wide 20 s per-call ceiling; the file's 8 test-lint
+# findings (TL09/TL10) and the 25.7 s call below are both present at
+# origin/main, and the file is byte-identical to main:
+#   origin/main sha256 b7d1baf9762cddaa0aaf12dab7ca02d835cd037428d7c34ca39dad1f547444f9
+#   branch      sha256 b7d1baf9762cddaa0aaf12dab7ca02d835cd037428d7c34ca39dad1f547444f9
+
+$ just test-lint tests/lattices/test_oplus_plane_orbit_split.sage
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_oplus_plane_orbit_split.sage
+tests/lattices/test_oplus_plane_orbit_split.sage:142: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:182: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:191: TL09 an assertion that holds of anything
+tests/lattices/test_oplus_plane_orbit_split.sage:318: TL09 an assertion that holds of anything
+tests/lattices/test_oplus_plane_orbit_split.sage:321: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:351: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:354: TL10 len(): ask for a cardinality
+tests/lattices/test_oplus_plane_orbit_split.sage:356: TL10 len(): ask for a cardinality
+1 files, 8 findings (TL09, TL10)
+error: recipe `test-lint` failed on line 328 with exit code 1
+exit=1
+
+$ just --justfile /github/home/ai-review-ci/justfiles/sage.just -d . _sage-pytest-run --no-test-lint ./tests/lattices/test_oplus_plane_orbit_split.sage
+0.00s setup    tests/lattices/test_oplus_plane_orbit_split.sage::test_the_second_ambient_plane_class_is_a_single_o_plus_orbit
+0.00s setup    tests/lattices/test_oplus_plane_orbit_split.sage::test_the_blind_lattice_has_another_ambient_plane_orbit
+0.00s setup    tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits
+0.00s teardown tests/lattices/test_oplus_plane_orbit_split.sage::test_the_marked_stabilizer_family_decides_a_plane_without_a_parabolic_certificate
+0.00s setup    tests/lattices/test_oplus_plane_orbit_split.sage::test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits
+============================= 11 passed in 50.03s ==============================
+ERROR: pytest failed.
+
+QC FAILURE — explicitly invoked check returned a nonzero result.
+See the preceding diagnostic for the specific failing condition.
+This output does not change the current work objective or impose a workflow.
+error: recipe `_sage-pytest-run` failed with exit code 1
+exit=1
+
+## the same case at origin/main in a detached worktree
+# origin/main head: a3e283bc7826d7126a27b924202731af3413607e
+
+$ just --justfile /github/home/ai-review-ci/justfiles/sage.just -d . _sage-pytest-run --no-test-lint ./tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits
+tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits: 26.12 s > 20 s
+============================= slowest 20 durations =============================
+26.12s call     tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits
+0.00s setup    tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits
+0.00s teardown tests/lattices/test_oplus_plane_orbit_split.sage::test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits
+============================== 1 passed in 26.61s ==============================
+ERROR: pytest failed.
+
+QC FAILURE — explicitly invoked check returned a nonzero result.
+See the preceding diagnostic for the specific failing condition.
+This output does not change the current work objective or impose a workflow.
+error: recipe `_sage-pytest-run` failed with exit code 1
+exit=1

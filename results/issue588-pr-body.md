@@ -322,3 +322,37 @@ totally isotropic representatives, 569160 edges, peaks 1962.01 / 2142.37 MiB,
 Log: `results/issue588-focused-reverification-2026-12-07.log`.
 
 Closes #588
+
+## Every plan-named focused test, run at the branch head `7d7edb2b` (2026-12-07)
+
+`plan.md` names five existing tests. All have now been run at this head, whose
+`src/` and `tests/` are byte-identical to the measured tip `575c7b39`:
+
+| test | result |
+| --- | --- |
+| `test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 16.68s`, exit 0 |
+| `test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 6.46s`, exit 0 |
+| `test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 16.67s`, exit 0 |
+| `test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 3.36s`, exit 0 |
+| `test_a_dropped_plane_is_collected.sage` | `1 passed in 0.71s`, exit 0 |
+| `test_a_plane_transport_builds_one_span.sage` | `1 passed in 0.64s`, exit 0 |
+
+`test_oplus_plane_orbit_split.sage` passes all eleven of its mathematical cases
+(`11 passed in 50.03s`), but its focused recipe exits nonzero on two defects
+that are **pre-existing on `main`, not caused by this branch**:
+
+- `just test-lint` reports 8 findings in it (`TL10 len()` at 142, 182, 321,
+  351, 354, 356; `TL09` at 191, 318).
+- The suite's 20 s per-call gate reports
+  `test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits: 25.6-26.1 s > 20 s`.
+
+The file is byte-identical to `origin/main`
+(`b7d1baf9…f547444f9` on both sides), and the same case at `origin/main`
+(`a3e283bc`) in a detached worktree reports `26.12 s > 20 s` while passing. The
+branch is within noise of main (25.59-25.77 s), so the 14-line release is not
+the cause. Both are defects of that test file and belong to their own work; this
+branch neither introduces nor hides them.
+
+Log: `results/issue588-plan-focused-tests-2026-12-07.log`.
+
+Closes #588

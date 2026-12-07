@@ -1114,3 +1114,39 @@ Logs: `results/issue588-full-Otilde-tip575c7b39-2026-12-06.log`,
 checks for distinctness; the representatives themselves are built, checked and
 deleted one at a time. Both peaks are below the driver's 2560 MiB bound and fit
 a 4 GiB runner, which is the third bullet of the issue's acceptance.
+
+## The five plan-named focused tests, at the branch head (2026-12-07)
+
+`plan.md` names five existing tests and says to use the focused recipe on them.
+All five have now been run at `7d7edb2b`, whose `src/` and `tests/` are
+byte-identical to the measured tip `575c7b39`:
+
+| test | result |
+| --- | --- |
+| `test_a_cusp_names_its_plane_by_span.sage` | `3 passed in 16.68s`, exit 0 |
+| `test_the_lift_registry_carries_the_finite_element.sage` | `2 passed in 6.46s`, exit 0 |
+| `test_a_cusp_row_admits_its_orbits.sage` | `5 passed in 16.67s`, exit 0 |
+| `test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage` | `2 passed in 3.36s`, exit 0 |
+| `test_a_dropped_plane_is_collected.sage` | `1 passed in 0.71s`, exit 0 |
+| `test_a_plane_transport_builds_one_span.sage` | `1 passed in 0.64s`, exit 0 |
+
+`test_oplus_plane_orbit_split.sage`, the fifth plan-named test, passes all
+eleven of its mathematical cases (`11 passed in 50.03s`) but its focused
+recipe exits nonzero, and **neither failure is this branch's**:
+
+- `just test-lint` reports 8 pre-existing findings in it (`TL10 len()` at lines
+  142, 182, 321, 351, 354, 356 and `TL09` at 191, 318).
+- The suite's per-call gate reports
+  `test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits: 25.6-26.1 s > 20 s`.
+
+The file is byte-identical to `origin/main`
+(`b7d1baf9762cddaa0aaf12dab7ca02d835cd037428d7c34ca39dad1f547444f9` on both
+sides), and the same case at `origin/main` (`a3e283bc`) in a detached worktree
+reports `26.12 s > 20 s` with the same case passing: the overrun is a
+pre-existing property of the test on this host, not of the 14-line release,
+which is within noise of main (25.59-25.77 s on the branch). Both are separate
+defects of that test file and are left to their own work rather than repaired
+inside #588.
+
+Log: `results/issue588-plan-focused-tests-2026-12-07.log` (every command above,
+with `origin/main` head, the two SHA-256 values and both failures verbatim).
