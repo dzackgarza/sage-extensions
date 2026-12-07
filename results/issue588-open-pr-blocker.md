@@ -349,3 +349,55 @@ so the installation token has neither pull-request nor issue-comment scope in
 this job; the only comments on the issue come from the workflow's own handoff
 job. Nothing else changes: both creation routes still return the policy refusal
 recorded above, and the branch is complete at `901eb430`.
+
+## Re-probe in the fifth session (head `ef809bb6`, 2026-12-07T17:38Z)
+
+The refusal is unchanged and the branch is still complete. All three creation
+routes fail with the repository's Actions policy, and the REST refusal still
+carries `x-accepted-github-permissions: pull_requests=write`, so the job's
+scope is present and the policy is what refuses it:
+
+```
+$ gh pr create --base main --head itree/588 --title '…' \
+    --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create
+or approve pull requests (createPullRequest)
+
+$ gh pr create --draft …             # same message
+$ POST https://api.github.com/repos/dzackgarza/sage-extensions/pulls
+HTTP/2 403
+x-accepted-github-permissions: pull_requests=write
+{"message": "GitHub Actions is not permitted to create or approve pull requests."}
+$ gh pr list --head itree/588 --state all
+[]
+```
+
+The installation still cannot read or change the toggle, and this job still
+cannot comment on the issue or dispatch a workflow:
+
+```
+$ gh api repos/dzackgarza/sage-extensions/actions/permissions/workflow
+{"message":"Resource not accessible by integration","status":403}
+$ gh api repos/dzackgarza/sage-extensions -q '{permissions}'
+{"admin":false,"permissions":{"admin":false,"maintain":false,"pull":false,"push":false,"triage":false}}
+$ gh issue comment 588 --body-file …            # Resource not accessible by integration (addComment)
+$ gh workflow run development.yml --ref itree/588 # HTTP 403
+```
+
+`HEAD == origin/itree/588 == ef809bb6`, working tree clean. The probe is
+`results/issue588-pr-attempt-2026-12-07h.log`.
+
+Fresh verification at this head (`results/issue588-focused-reverification-2026-12-07e.log`,
+`results/issue588-small-kernel-ef809bb6-2026-12-07.log`,
+`results/issue588-public-slice-ef809bb6-2026-12-07.log`): the six focused owner
+tests pass 3/2/5/2/1/1, `test-lint` reports 0 findings, `U + U(2) + <-2>` keeps
+its 4 edges over 3 line and 2 plane cusps with digest `47249bbc…9085` for both
+groups, and both 3000-plane slices return 3000 primitive representatives, 3000
+distinct plane spans, 9000 edges, 9000 distinct endpoint keys and
+`retained_lifts: 0` (peaks 973.99 and 958.16 MiB).
+
+The owner step is unchanged: enable **Settings → Actions → General → "Allow
+GitHub Actions to create and approve pull requests"**, or open the compare page
+below with any user credential.
+
+<https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1>

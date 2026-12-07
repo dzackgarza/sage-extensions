@@ -1,0 +1,45 @@
+### tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+0.00s setup    tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span
+0.00s setup    tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_plane_cusp_answers_the_lift_its_row_registered_for_it
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_a_plane_cusp_answers_the_lift_its_row_registered_for_it
+============================== 3 passed in 19.37s ==============================
+### tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+1.61s call     tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+0.00s setup    tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+0.00s setup    tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift
+============================== 2 passed in 7.10s ===============================
+### tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_ambient_line_cusps_of_a_lattice_are_distinct_orbits
+0.00s setup    tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_an_empty_plane_row_is_admitted_with_no_points
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_cusps_of_the_next_lattice_of_the_family_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_the_line_cusps_of_a_kernel_row_are_distinct_orbits
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_an_empty_plane_row_is_admitted_with_no_points
+============================== 5 passed in 18.72s ==============================
+### tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+0.37s call     tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s setup    tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_divisor_two_fibre_has_distinct_stable_line_orbits
+0.00s setup    tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s teardown tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_the_determinant_fibre_of_the_hyperbolic_plane_splits
+0.00s teardown tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage::test_divisor_two_fibre_has_distinct_stable_line_orbits
+============================== 2 passed in 4.33s ===============================
+### tests/lattices/test_a_dropped_plane_is_collected.sage
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+0.28s call     tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+0.00s setup    tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+0.00s teardown tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+============================== 1 passed in 0.86s ===============================
+### tests/lattices/test_a_plane_transport_builds_one_span.sage
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 20 durations =============================
+0.13s call     tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+0.00s setup    tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+0.00s teardown tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+============================== 1 passed in 0.72s ===============================
+### lint
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings

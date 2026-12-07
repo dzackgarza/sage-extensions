@@ -1,0 +1,30 @@
+# #588 pull-request route probe — 2026-12-07T17:38:29Z
+# tree: ef809bb66e13c404699f068848b963d8dde0937b (itree/588), HEAD == origin/itree/588: yes
+
+$ gh pr create --base main --head itree/588 --body-file results/issue588-pr-body.md
+must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively
+
+Usage:  gh pr create [flags]
+
+Flags:
+
+$ curl -i -X POST https://api.github.com/repos/dzackgarza/sage-extensions/pulls
+HTTP/2 403 
+x-accepted-github-permissions: pull_requests=write
+  "message": "GitHub Actions is not permitted to create or approve pull requests.",
+
+$ gh api repos/dzackgarza/sage-extensions  (installation visibility)
+{"admin":false,"permissions":{"admin":false,"maintain":false,"pull":false,"push":false,"triage":false}}
+
+$ gh pr list --head itree/588 --state all
+
+$ gh api repos/dzackgarza/sage-extensions/actions/permissions/workflow
+{"message":"Resource not accessible by integration","documentation_url":"https://docs.github.com/rest/actions/permissions#get-default-workflow-permissions-for-a-repository","status":"403"}gh: Resource not accessible by integration (HTTP 403)
+
+$ gh pr create --base main --head itree/588 --title '<the prepared title>' --body-file results/issue588-pr-body.md
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ gh pr create --draft ...
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
