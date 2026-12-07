@@ -1,6 +1,6 @@
 # #588: the branch is complete; the pull request needs the owner
 
-State at `8be65ec7aaa1fa4da0d6964a79471189b69179b6` (2026-12-07):
+State at `d10e03cb` plus this record commit (2026-12-07):
 
 - `git status` clean; `HEAD == origin/itree/588`; the branch is ahead of
   `origin/main` and was pushed after every commit.
@@ -22,6 +22,13 @@ State at `8be65ec7aaa1fa4da0d6964a79471189b69179b6` (2026-12-07):
   digest `47249bbc…9085` for both groups.
 - `results/issue588-pr-body.md` is the pull-request body and ends with
   `Closes #588`.
+- Every test `plan.md` names has now been run at `7d7edb2b`
+  (`results/issue588-plan-focused-tests-2026-12-07.log`): the six owner tests
+  pass (3, 2, 5, 2, 1, 1) and `test_oplus_plane_orbit_split.sage` passes all 11
+  of its cases. That file's focused recipe exits nonzero on 8 pre-existing
+  `TL09`/`TL10` lint findings and a 25.6-26.1 s call against the suite's 20 s
+  per-call gate; the file is byte-identical to `origin/main`, where the same
+  case reports `26.12 s > 20 s` while passing, so neither is this branch's.
 
 ## Why no pull request exists
 
