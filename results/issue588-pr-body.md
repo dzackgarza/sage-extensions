@@ -356,3 +356,20 @@ branch neither introduces nor hides them.
 Log: `results/issue588-plan-focused-tests-2026-12-07.log`.
 
 Closes #588
+
+## Fresh verification at the branch head `25b6038a` (2026-12-07)
+
+`src/` and `tests/` are byte-identical to the measured tip `575c7b39`
+(`git diff --name-only 575c7b39..HEAD -- src/ tests/` is empty), so the full-row
+measurements above are measurements of these bytes. Re-run at this head:
+
+| command | result |
+| --- | --- |
+| the six focused owner tests | `3 passed in 19.78s`, `2 passed in 6.64s`, `5 passed in 15.98s`, `2 passed in 3.45s`, `1 passed in 0.75s`, `1 passed in 0.61s`, all exit 0 |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+| the small kernel rows on `U+U(2)+<-2>` | both rows `4 edges over 3 line cusps and 2 plane cusps`, digest `47249bbc…9085`, exit 0 |
+| the 3000-plane public slices | `Otilde` 3000 primitive representatives / 3000 distinct plane spans / 9000 edges / 9000 distinct endpoint keys, `retained_lifts: 0`, peak 990.42 MiB; `Otilde+` the same counts, peak 959.53 MiB; exit 0 both |
+
+Log: `results/issue588-head-25b6038a-reverification-2026-12-07.log`.
+
+Closes #588

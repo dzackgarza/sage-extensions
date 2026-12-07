@@ -1,5 +1,16 @@
 # #588: the branch is complete; the pull request needs the owner
 
+State at `25b6038a` plus this record commit (2026-12-07). At
+2026-12-07T11:36:24Z the REST route was probed again with `curl -i`; it returned
+`HTTP/2 403`, `x-accepted-github-permissions: pull_requests=write` and
+`{"message":"GitHub Actions is not permitted to create or approve pull requests."}`,
+so the repository setting is still the refusal and the token still holds the
+scope. `GH_TOKEN` in this job is `ghs_…`; `GITHUB_TOKEN` is unset and no other
+credential exists in the environment. Re-verified at `25b6038a`: the six
+focused owner tests pass (3/2/5/2/1/1), lint is clean, the small kernel rows
+keep `47249bbc…9085`, and both 3000-plane slices are green at `retained_lifts:
+0` (`results/issue588-head-25b6038a-reverification-2026-12-07.log`).
+
 State at `d10e03cb` plus this record commit (2026-12-07):
 
 - `git status` clean; `HEAD == origin/itree/588`; the branch is ahead of
