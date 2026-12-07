@@ -129,3 +129,32 @@ jobs:
 
 # Nothing further can be done from inside the run: enable the repository setting
 # or create the PR with a user credential, using results/issue588-pr-body.md.
+
+# ---------------------------------------------------------------------------
+# 2026-12-07 (resume 4): why nothing on the workflow side is missing.
+# ---------------------------------------------------------------------------
+# .github/workflows/issue-worker.yml already requests the permission the
+# refusal is about:
+#
+#   jobs:
+#     work:
+#       uses: dzackgarza/ai-review-ci/.github/workflows/_opencode.yml@main
+#       permissions:
+#         contents: write
+#         pull-requests: write
+#         issues: write
+#         actions: write
+#
+# and the reusable workflow's `work` job grants the same (`contents: write`,
+# `pull-requests: write`, `issues: read`).  So the token used for the attempt
+# does carry pull-requests: write; the request is refused because the
+# repository-level setting
+#   Settings -> Actions -> General -> "Allow GitHub Actions to create and
+#   approve pull requests"
+# is off, which overrides the token's permission for the GitHub Actions app.
+#
+# No workflow in .github/workflows creates a pull request and no secret other
+# than secrets.GITHUB_TOKEN / secrets.opencode_api_key is referenced anywhere,
+# so there is no alternate credential path inside this repository either.
+#
+# Retried at this head: refusal unchanged, gh pr list --head itree/588 empty.
