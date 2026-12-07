@@ -423,3 +423,21 @@ requests**, after which `gh pr create --base main --head itree/588 --body-file
 results/issue588-pr-body.md` succeeds from this job; or open the compare page
 `https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1`
 and paste `results/issue588-pr-body.md` as the body.
+
+## The creation route this repository actually uses (2026-12-07, at `5f543b95`)
+
+`gh pr list --state all --limit 100 --json author` returns eleven pull requests,
+all eleven authored by `dzackgarza`; none by `github-actions[bot]`, and none with
+head `itree/588`. So pull requests in this repository have only ever been opened
+through the owner's credential, and the Actions token has never opened one — the
+same conclusion the `403 GitHub Actions is not permitted to create or approve pull
+requests` on every `POST /pulls` records, seen from the history rather than from
+the request.
+
+The owner route, again: settings at
+`https://github.com/dzackgarza/sage-extensions/settings/actions` (Workflow
+permissions → *Allow GitHub Actions to create and approve pull requests*), after
+which `gh pr create --base main --head itree/588 --body-file
+results/issue588-pr-body.md` succeeds from this branch; or the compare page
+`https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1`
+with the same body pasted.
