@@ -149,3 +149,11 @@ $ gh api -X POST repos/dzackgarza/sage-extensions/pulls -f ...
 A missing permission produces `Resource not accessible by integration`; the
 pull-request call produces the repository-policy message, so the job's
 `pull-requests: write` is present and only the repository setting refuses it.
+
+## Re-probe at 2026-12-07T11:52Z
+
+`POST /repos/dzackgarza/sage-extensions/pulls` was repeated with the alternative
+`Authorization: token <ghs_…>` scheme and the branch head as `head`:
+`403 {"message":"GitHub Actions is not permitted to create or approve pull requests."}`.
+`gh pr list --state all` still shows no PR from `itree/588` and no open PR on the
+repository. Nothing about the refusal changed, and no source byte did either.
