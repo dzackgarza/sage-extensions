@@ -157,3 +157,22 @@ pull-request call produces the repository-policy message, so the job's
 `403 {"message":"GitHub Actions is not permitted to create or approve pull requests."}`.
 `gh pr list --state all` still shows no PR from `itree/588` and no open PR on the
 repository. Nothing about the refusal changed, and no source byte did either.
+
+## Re-probe at 2026-12-07T12:27Z
+
+`gh pr create --base main --head itree/588 --body-file
+results/issue588-pr-body.md` returns `GraphQL: GitHub Actions is not permitted
+to create or approve pull requests (createPullRequest)`, and `POST
+/repos/dzackgarza/sage-extensions/pulls` returns the same message with `403`.
+
+The repository's *general* pull-request policy is not the refusal: the GraphQL
+field reads `pullRequestCreationPolicy: "ALL"`, and the refusal is the
+Actions-specific setting above it. `GET
+/repos/dzackgarza/sage-extensions/actions/permissions` is still `403 Resource
+not accessible by integration`, and the repository permissions object reports
+`admin: false`, so this installation can neither read nor change that toggle.
+
+`HEAD == origin/itree/588 == 12ad0dc4` plus this record commit, working tree
+clean; `git diff --name-only origin/main..HEAD -- src/ tests/` names only the
+14-line release and the fresh-row cusp test, both measured by the full-row
+logs above.
