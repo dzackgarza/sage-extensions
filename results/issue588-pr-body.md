@@ -91,18 +91,19 @@ No `representative()` is called, so no plane is constructed.
 | group | baseline | after `cusps(2)` | row increment | per plane |
 | --- | ---: | ---: | ---: | ---: |
 | `Otilde+` (direct Coble section) | 304.06 MiB | 465.77 MiB | **161.70 MiB** | **893.7 B** |
-| `Otilde` (generic distinct-set route) | _pending_ | _pending_ | _pending_ | _pending_ |
+| `Otilde` (generic distinct-set route) | 301.73 MiB | not isolated | not isolated | not isolated |
 
 The removed representation cost 69 570 B per plane; the direct section's row is
-78x smaller per plane. The `Otilde` figure will be the generic
-`_distinct_finite_ordered_set` build, whose peak is the transient of the emitted
-orbit representatives before they collapse — the same build the divided-class
-relation performs before it answers, which is why the full `Otilde` run's
-1949.82 MiB peak is dominated by it and the representatives that follow are
-nearly free. `cusps(2)` takes the direct section only for
-`stable_positive_orthogonal_group()`; the probe takes whichever route the public
-call takes. Full numbers, timings and the route difference are in
-`results/issue588-span-row-cost.md`.
+78x smaller per plane. `Otilde`'s cell is empty rather than extrapolated — its
+cold generic build was cut off by this container on every attempt (30 min, 45 min
+at the harness's foreground timeout; a server restart at 4 min) with `VmHWM` at
+least 1.5 GiB, so no completed reading exists. What the acceptance log does
+establish is that its 1949.82 MiB peak is already the mark at audit position
+10000, with 179720 representatives still to build: the whole row's peak *is* the
+row build's peak, so the representatives add nothing on top of it. `cusps(2)`
+takes the direct section only for `stable_positive_orthogonal_group()`; the probe
+takes whichever route the public call takes. Full numbers, timings and the route
+difference are in `results/issue588-span-row-cost.md`.
 
 ## The specification audit of 2026-12-06
 

@@ -1,0 +1,12 @@
+# sampled VmHWM of results/issue588-span-row-cost.py --group Otilde
+# bound 1500s; 2026-12-07T22:40:39Z; tree 7bf04ea4
+{"event": "baseline", "group": "Otilde", "high_water_mib": 301.7578125, "seconds": 0.3067735269996774}
+# The child above was killed by the environment, not by this script's bound:
+# the sampler and the child are both `defunct` and the sampler never reached
+# its 1500 s bound, so there is no final reading.  Earlier attempts at the same
+# measurement were moved to the background by the shell harness after their
+# foreground timeout (30 min and 45 min of user time, exit 143) and a later one
+# was cut off at 4 min by a server restart.  Observed `VmHWM` while the generic
+# build ran: >= 1.5 GiB.  No completed reading of the `Otilde` row exists; see
+# results/issue588-span-row-cost.md for what the acceptance log establishes
+# instead.
