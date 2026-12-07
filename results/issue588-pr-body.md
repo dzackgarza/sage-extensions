@@ -274,6 +274,12 @@ the source is the bytes the two full rows above measured. Re-run at this head:
 
 Log: `results/issue588-head-7c8edf12-reverification-2026-12-07.log`.
 
+The branch merges into `origin/main` (`a3e283bc`) with no conflict: a trial
+`git merge-tree --write-tree origin/main itree/588` exits 0 and reports none,
+and the diff is 54 files, `+3165 -2` — 14 added lines in
+`orthogonal_quotients.py`, 8 in the cusp test, the rest the specification and
+the `results/` evidence.
+
 ## CI
 
 No check has run on `itree/588`: `development.yml` triggers on `push` and
