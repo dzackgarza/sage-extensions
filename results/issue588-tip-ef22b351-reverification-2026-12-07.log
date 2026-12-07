@@ -1,0 +1,62 @@
+# Re-verification at the delivered tip ef22b351, 2026-12-07
+# tree ef22b3511a38de91f5222c5a0d9d8cb289643733 (itree/588)
+# branch 71 commits ahead of origin/main, 0 behind, clean at the start
+
+# The source is byte-identical to the tip 575c7b39 that the full rows measured:
+#   git diff --name-only 575c7b39..HEAD -- src/ tests/ results/*.py   (empty)
+# Everything after 575c7b39 is records, the specification and the PR body.
+
+## Focused owner tests (just test-file FILE)
+
+tests/lattices/test_a_cusp_names_its_plane_by_span.sage                          3 passed in 31.07s
+tests/lattices/test_the_lift_registry_carries_the_finite_element.sage            2 passed in 11.26s
+tests/lattices/test_a_cusp_row_admits_its_orbits.sage                            5 passed in 29.49s
+tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage 2 passed in 6.15s
+tests/lattices/test_a_dropped_plane_is_collected.sage                            1 passed in 0.97s
+tests/lattices/test_a_plane_transport_builds_one_span.sage                       1 passed in 0.89s
+
+## Small kernel rows
+
+$ /sage/.venv/bin/python tests/coble_gamma_co_2_incidence_rows.py \
+    --rows 'Otilde,Otilde+' --lattice 'U+U(2)+<-2>' --route auto --plane-class-index 0
+[Otilde]  decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde]  ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+exit=0
+
+## Public 3000-plane slices (results/issue588-public-slice.py --group G --planes 3000)
+
+Otilde:
+  {"event": "result", "group": "Otilde", "planes": 3000, "primitive_planes": 3000,
+   "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000,
+   "line_vertices": 513, "plane_degree_values": [3], "line_degree_min": 1,
+   "line_degree_max": 251, "retained_lifts": 0, "high_water_mib": 993.23828125}
+Otilde+:
+  {"event": "result", "group": "Otilde+", "planes": 3000, "primitive_planes": 3000,
+   "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000,
+   "line_vertices": 458, "plane_degree_values": [3], "line_degree_min": 8,
+   "line_degree_max": 1080, "retained_lifts": 0, "high_water_mib": 959.69921875}
+
+# Every one of the 3000 representatives was materialized, checked primitive and
+# totally isotropic, and dropped; retained_lifts is 0 at every checkpoint, so the
+# on-demand build does not re-retain what it builds.  The full rows at the
+# identical source tip are results/issue588-full-Otilde-tip575c7b39-2026-12-06.log
+# (189720 planes, 1962.01 MiB) and
+# results/issue588-full-Otildep-tip575c7b39-2026-12-06.log (189720 planes,
+# 2142.37 MiB), both under the driver's 2560 MiB bound with exit 0.
+
+## Observation, not this branch's defect
+
+The plan's example small command `--lattice 6JRS` uses the driver's default
+`--plane-class-index 8`, and `record_plane_class_indices` then asks the row
+subgroup for `.domain()`, which `PreimageSubgroups` does not carry.  The same
+crash reproduces on origin/main with the branch's source removed
+(`PYTHONPATH=/tmp/opencode/main-588/src`, `--rows Otilde --lattice 6JRS`):
+`AttributeError: 'PreimageSubgroups.parent_class' object has no attribute
+'domain'`.  It is independent of #588's change, which touches only
+`_iter_splitting_isometries_in_im_rho`.  The accepted small-row run above uses
+`--plane-class-index 0`, the form recorded in
+results/issue588-small-kernel-tip575c7b39-2026-12-06.log, and the full-row
+acceptance driver does not call `record_plane_class_indices` at all.

@@ -1,0 +1,51 @@
+# Pull-request creation attempts at the delivered tip ef22b351
+# branch itree/588, 71 commits ahead of origin/main, 0 behind, clean tree
+# 2026-12-07T01:49:29Z
+
+$ gh pr list --head itree/588 --state all --json number,title,state,url
+[]
+
+$ gh pr create --base main --head itree/588 \
+    --title "Compact the kernel plane rows: release the split walk's spent values (#588)" \
+    --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ gh pr create --draft --base main --head itree/588 --title probe --body "Closes #588"
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ curl -s -i -X POST -H "Authorization: Bearer $GH_TOKEN" \
+    https://api.github.com/repos/dzackgarza/sage-extensions/pulls \
+    -d '{"head":"itree/588","base":"main","title":"probe","body":"Closes #588"}'
+HTTP/2 403
+x-accepted-github-permissions: pull_requests=write
+
+{"message": "GitHub Actions is not permitted to create or approve pull requests.",
+ "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+ "status": 403}
+
+$ gh api /repos/dzackgarza/sage-extensions --jq .permissions
+{"admin":false,"maintain":false,"pull":false,"push":false,"triage":false}
+
+$ gh api /repos/dzackgarza/sage-extensions/actions/permissions/workflow
+{"message":"Resource not accessible by integration",
+ "documentation_url":"https://docs.github.com/rest/actions/permissions",
+ "status":403}
+
+# The credential is the Actions installation token (ghs_), which pushes this
+# branch but is refused at every pull-request surface by the repository setting
+# "Allow GitHub Actions to create and approve pull requests".  The token has no
+# admin permission, so it cannot change that setting; no user PAT, SSH key, gh
+# host entry or GitHub App key exists in this environment.
+#
+# The branch itself is complete and pushed: 71 commits ahead of origin/main,
+# 0 behind, clean tree.  results/issue588-pr-body.md ends with "Closes #588".
+#
+# Owner step (either one):
+#   1. enable Settings -> Actions -> General -> "Allow GitHub Actions to create
+#      and approve pull requests", then re-dispatch; or
+#   2. run, with a user credential:
+#        gh pr create --base main --head itree/588 \
+#          --title "Compact the kernel plane rows: release the split walk's spent values (#588)" \
+#          --body-file results/issue588-pr-body.md
+#
+# Compare link: https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1

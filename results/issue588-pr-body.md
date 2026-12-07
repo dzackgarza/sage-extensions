@@ -251,6 +251,15 @@ rise from 2002.08 MiB at position 70000 to 2142.37 MiB at the end is the audit's
 own set of 189720 distinct spans, which the check must hold to state that they
 are distinct. Neither run was a timeout.
 
+The delivered head `ef22b351` adds only records, the specification and this
+body after `575c7b39`; `git diff --name-only 575c7b39..HEAD -- src/ tests/
+results/*.py` is empty. Re-verified there: the six focused owner tests pass
+(3/2/5/2/1/1), the small kernel rows decide 4 edges over 3 line and 2 plane
+cusps with digest `47249bbc…9085` for both groups, and both 3000-plane slices
+return 3000 primitive representatives, 3000 distinct plane spans, 9000 edges,
+9000 distinct endpoint keys and `retained_lifts: 0` (peaks 993.24 and 959.70
+MiB). Log: `results/issue588-tip-ef22b351-reverification-2026-12-07.log`.
+
 ## CI
 
 No check has run on `itree/588`: `development.yml` triggers on `push` and
