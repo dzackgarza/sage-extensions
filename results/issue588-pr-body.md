@@ -82,6 +82,28 @@ distinct spans, which the check must hold to state that they are distinct. The
 representatives themselves are built, checked and dropped, not retained. Both peaks
 are inside the 2560 MiB bound of a 4 GiB runner.
 
+### The row's own cost, separated from the run's peak
+
+`results/issue588-span-row-cost.py` measures the retained row alone: it builds the
+lattice and the subgroup, reads `VmHWM`, builds `subgroup.cusps(2)`, and reads again.
+No `representative()` is called, so no plane is constructed.
+
+| group | baseline | after `cusps(2)` | row increment | per plane |
+| --- | ---: | ---: | ---: | ---: |
+| `Otilde+` (direct Coble section) | 304.06 MiB | 465.77 MiB | **161.70 MiB** | **893.7 B** |
+| `Otilde` (generic distinct-set route) | _pending_ | _pending_ | _pending_ | _pending_ |
+
+The removed representation cost 69 570 B per plane; the direct section's row is
+78x smaller per plane. The `Otilde` figure will be the generic
+`_distinct_finite_ordered_set` build, whose peak is the transient of the emitted
+orbit representatives before they collapse — the same build the divided-class
+relation performs before it answers, which is why the full `Otilde` run's
+1949.82 MiB peak is dominated by it and the representatives that follow are
+nearly free. `cusps(2)` takes the direct section only for
+`stable_positive_orthogonal_group()`; the probe takes whichever route the public
+call takes. Full numbers, timings and the route difference are in
+`results/issue588-span-row-cost.md`.
+
 ## The specification audit of 2026-12-06
 
 Both findings ask for evidence rather than a different representation, and both are
@@ -89,7 +111,7 @@ answered by the driver at the same full-size input.
 
 | finding | what answers it |
 | --- | --- |
-| **SE-588-PERF-01** — the acceptance must be the *whole* row's peak on 189720 planes, not an extrapolated slope, with route and input pinned and a real bound | `results/issue588-kernel-incidence-acceptance.py` is that pinned measurement. It prints `VmHWM`, the process high-water mark, which covers the in-process GAP engine Sage loads as libgap (the run is one process tree), at every 10000 representatives, and refuses the row when the final mark is `>= MEMORY_LIMIT_MIB = 2560`. The green logs are full 189720-plane runs: 1949.82 MiB and 2133.20 MiB, `exit=0`, no slope extrapolated, no timeout. |
+| **SE-588-PERF-01** — the acceptance must be the *whole* row's peak on 189720 planes, not an extrapolated slope, with route and input pinned and a real bound | `results/issue588-kernel-incidence-acceptance.py` is that pinned measurement. It prints `VmHWM`, the process high-water mark, which covers the in-process GAP engine Sage loads as libgap (the run is one process tree), at every 10000 representatives, and refuses the row when the final mark is `>= MEMORY_LIMIT_MIB = 2560`. The green logs are full 189720-plane runs: 1949.82 MiB and 2133.20 MiB, `exit=0`, no slope extrapolated, no timeout. The same finding asks the total peak to be separated from the *incremental row allocation*; `results/issue588-span-row-cost.py` does that by building the row and nothing else, with no `representative()` call at all (see below). |
 | **SE-588-REP-02** — the public acceptance must be tied to the actual span-to-subobject construction, not to a bounded log of a few positions | The driver's second half walks *every* one of the 189720 returned cusps: it reads `cusp.span()`, refuses a repeated span, calls `cusp.representative()`, runs `_plane_contract_violation` on the built plane (rank two, primitive, induced Gram tensor the zero tensor of its own framing), counts it, and `del`s it before the next. The final record is `"primitive_totally_isotropic_planes": 189720` beside `"distinct_plane_spans": 189720`, and the mark is flat from position 10000 to 189720, so the rebuilt planes are released, not accumulated. |
 
 ## Tests

@@ -1,0 +1,2 @@
+{"event": "baseline", "group": "Otilde+", "high_water_mib": 304.0625, "seconds": 0.4063005970001541}
+{"baseline_mib": 304.0625, "bytes_per_cusp": 893.7276829011174, "event": "span_row", "group": "Otilde+", "high_water_mib": 465.765625, "milliseconds_per_cusp": 0.081597240296225, "plane_cusps": 189720, "row_mib": 161.703125, "seconds": 15.480628428999808}
