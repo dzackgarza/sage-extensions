@@ -271,3 +271,21 @@ Otilde+  {"acceptance":"complete","distinct_plane_spans":189720,
 Nothing in the repository can change the toggle, and the issue-worker handoff
 step only comments and re-dispatches the same job. The one remaining action is
 the owner's: enable the setting, or open the compare page above.
+
+## Re-probe in the third session (head `d8cb4ea9`)
+
+`gh pr create` is still refused with the same GraphQL message; `gh pr list
+--head itree/588 --state all` is still `[]`. The branch's CI cannot be started
+either:
+
+```
+$ gh api -X POST repos/dzackgarza/sage-extensions/actions/workflows/development.yml/dispatches \
+    -f ref=itree/588
+{"message":"Resource not accessible by integration",
+ "documentation_url":"https://docs.github.com/rest/actions/workflows#create-a-workflow-dispatch-event",
+ "status":"403"}
+```
+
+`results/issue588-pr-body.md` now records the final head `d8cb4ea9`, the diff
+against `main` (64 files, `+3720 -2`, of which `src/` and `tests/` are 2 files
+and 22 lines), and the newest verification log.

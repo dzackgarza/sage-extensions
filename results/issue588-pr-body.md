@@ -135,7 +135,7 @@ repository-owned half is the tensor-ownership detector reported above.
 ## Merge
 
 `git merge-tree --write-tree origin/main itree/588` exits 0 with no conflict. The
-diff against `main` (`a3e283bc`) is 62 files, `+3744 -2`: `src/` and `tests/`
+diff against `main` (`a3e283bc`) is 64 files, `+3720 -2`: `src/` and `tests/`
 account for 2 files and 22 added lines (the 14-line release and the 8-line cusp
 test), and the rest is the approved specification
 (`specs/588-compact-cusp-rows/`) and the `results/` evidence.
@@ -143,14 +143,30 @@ test), and the rest is the approved specification
 ## Verification history
 
 Every head on this branch re-ran the focused contracts, the small kernel rows and
-both 3000-plane slices; `src/` and `tests/` are byte-identical to `575c7b39`
-throughout, so those full-row numbers are measurements of these bytes. The re-runs
-are recorded in, in order: `results/issue588-head-b3c38602-2026-12-06.log`,
+both 3000-plane slices; `src/`, `tests/` and `results/*.py` are byte-identical to
+`575c7b39` throughout (`git diff --name-only 575c7b39..HEAD -- src tests
+'results/*.py'` is empty at the final head `d8cb4ea9`), so those full-row numbers
+are measurements of these bytes. The re-runs are recorded in, in order:
+`results/issue588-head-b3c38602-2026-12-06.log`,
 `results/issue588-head-b3463fb6-2026-12-06.log`,
 `results/issue588-tip-ef22b351-reverification-2026-12-07.log`,
 `results/issue588-head-7c8edf12-reverification-2026-12-07.log`,
 `results/issue588-focused-reverification-2026-12-07.log`,
 `results/issue588-plan-focused-tests-2026-12-07.log`,
-`results/issue588-head-25b6038a-reverification-2026-12-07.log`.
+`results/issue588-head-25b6038a-reverification-2026-12-07.log`, and
+`results/issue588-session-verification-2026-12-07b.log` (final head: five owner
+files 3/2/5/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
+plane cusps with digest `47249bbc…9085`, `6JRS` 1 edge per group with digest
+`99a357b6…a66c`, kernel rows agreeing with the ambient row).
+
+## Pull-request status
+
+No open pull request could be created from this job: `gh pr create`, the REST
+`POST /pulls` route and a draft PR all return `GitHub Actions is not permitted to
+create or approve pull requests`, and the repository's Actions setting is not
+readable or writable by the installation (`403 Resource not accessible by
+integration`, `admin: false`). Workflow dispatch is refused the same way, so no
+CI run has started on this branch. The full probe record and the one-click
+compare page are in `results/issue588-open-pr-blocker.md`.
 
 Closes #588
