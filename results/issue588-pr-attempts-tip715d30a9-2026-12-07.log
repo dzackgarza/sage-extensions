@@ -1,0 +1,33 @@
+# Pull-request creation attempts at the delivered tip 715d30a9
+# branch itree/588, 69 commits ahead of origin/main, 0 behind, clean tree
+# 2026-12-07T01:01:09Z
+
+$ gh pr create --base main --head itree/588 --title "..." --body-file results/issue588-pr-body.md
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ gh pr create --draft --base main --head itree/588 --title probe --body "Closes #588"
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ curl -s -X POST -H "Authorization: Bearer \$GH_TOKEN" https://api.github.com/repos/dzackgarza/sage-extensions/pulls -d ...
+{
+  "message": "GitHub Actions is not permitted to create or approve pull requests.",
+  "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+  "status": "403"
+}
+
+$ gh api graphql -f query='mutation { createPullRequest(input: {repositoryId: "R_kgDOVX2oZw", baseRefName: "main", headRefName: "itree/588", title: "probe", body: "Closes #588"}) { pullRequest { number } } }'
+{"data":{"createPullRequest":null},"errors":[{"type":"UNPROCESSABLE","path":["createPullRequest"],"locations":[{"line":1,"column":12}],"message":"GitHub Actions is not permitted to create or approve pull requests"}]}gh: GitHub Actions is not permitted to create or approve pull requests
+
+# Same refusal on every surface: gh (normal and draft), REST, and GraphQL with
+# the real repository node id.  The token is the Actions installation token
+# (ghs_), blocked by the repository setting "Allow GitHub Actions to create and
+# approve pull requests".  It has contents:write (branch pushes succeed) and no
+# admin permission (GET /actions/permissions/workflow -> 403).  No user PAT,
+# SSH key, gh host entry or GitHub App key exists in this environment.
+
+# Owner step: enable that setting and re-dispatch, or run the gh command above
+# with a user credential.  The body file ends with "Closes #588".
+
+# Compare link: https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1
