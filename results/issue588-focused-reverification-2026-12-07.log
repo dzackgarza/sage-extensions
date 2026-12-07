@@ -24,3 +24,20 @@ $ just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divide
 $ just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
 "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
 1 files, 0 findings
+
+# Continued at fceb8568 (2026-12-07T03:40Z): the small kernel rows were run
+# again at this head, and both groups still decide the same relation as the
+# recorded acceptance evidence.
+$ /sage/.venv/bin/python tests/coble_gamma_co_2_incidence_rows.py \
+    --lattice 'U+U(2)+<-2>' --rows Otilde,Otilde+ --route divided-class \
+    --plane-class-index 0
+[Otilde+] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+
+# The two 3000-plane public slices were started at this head and stopped after
+# the line row (527 distinct finite keys in 14.8 s, 469 MiB) because `src/` is
+# byte-identical to 575c7b39, where the same slices are already recorded twice
+# (results/issue588-public-slice-tip575c7b39-2026-12-06.log,
+# results/issue588-public-slice-spec-tip-2026-12-06.log).  Re-running them at an
+# identical source adds no information about this branch's bytes.
