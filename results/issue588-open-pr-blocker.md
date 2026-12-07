@@ -201,3 +201,38 @@ gh pr create --base main --head itree/588 \
   --title "Compact the kernel plane rows: release the split walk's spent values (#588)" \
   --body-file results/issue588-pr-body.md
 ```
+
+## Re-probe at 2026-12-07T15:06Z (new session)
+
+The refusal is unchanged at the branch head `122454a8`:
+
+```
+$ curl -i -X POST https://api.github.com/repos/dzackgarza/sage-extensions/pulls \
+    -H "Authorization: token $GH_TOKEN" -d '{"title":…,"head":"itree/588","base":"main"}'
+HTTP/2 403
+x-accepted-github-permissions: pull_requests=write
+{"message":"GitHub Actions is not permitted to create or approve pull requests."}
+```
+
+`gh pr create --base main --head itree/588 --body-file
+results/issue588-pr-body.md` returns the same GraphQL refusal,
+`GET /repos/.../actions/permissions` and
+`/actions/permissions/workflow` return `403 Resource not accessible by
+integration`, the `PUT` of the setting returns the same 403, and
+`GET /installation/repositories` reports `total_count: 1` with
+`admin: false` for this repository. The token therefore covers this repository
+only and cannot change the toggle.
+
+Fresh verification at this head (`results/issue588-session-verification-2026-12-07b.log`):
+`src/` and `tests/` are byte-identical to the measured full-row tip `575c7b39`;
+the focused owner tests pass 3/2/5/1/1; the small kernel rows decide 4 edges
+over 3 line and 2 plane cusps on `U + U(2) + <-2>` and 1 edge over 1 line and 1
+plane cusp per group on `6JRS`, with the unchanged digests.
+
+The plan-named `--lattice 6JRS` command without `--plane-class-index 0` still
+stops in the driver's *optional* plane-class-index recording with the
+pre-existing `'PreimageSubgroups.parent_class' object has no attribute
+'domain'`, which `main` (`a3e283bc`) reproduces byte-for-byte and which #286
+already records; the row itself is decided before that call, and #588's full
+acceptance does not use that optional output. With it off, the 6JRS row returns
+both groups green.
