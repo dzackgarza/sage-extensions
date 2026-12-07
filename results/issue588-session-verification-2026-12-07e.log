@@ -1,0 +1,65 @@
+# tree: 6059e5ede8ceed1e94b3e17e87e2699e87bf0325 (itree/588)
+# origin/itree/588: 6059e5ede8ceed1e94b3e17e87e2699e87bf0325
+# date: 2026-12-07T21:23:44Z
+
+## src/ and tests/ against the measured full-row tip 575c7b39
+git diff --name-only 575c7b39 HEAD -- src/ tests/ results/*.py
+[no paths above means byte-identical to the measured tip]
+
+## the whole source and test change against main
+ src/sage_extensions/categories/orthogonal_quotients.py  | 14 ++++++++++++++
+ tests/lattices/test_a_cusp_names_its_plane_by_span.sage |  8 ++++++++
+ 2 files changed, 22 insertions(+)
+
+## the release under test
+diff --git a/src/sage_extensions/categories/orthogonal_quotients.py b/src/sage_extensions/categories/orthogonal_quotients.py
+index c313f235..1ad179c4 100644
+--- a/src/sage_extensions/categories/orthogonal_quotients.py
++++ b/src/sage_extensions/categories/orthogonal_quotients.py
+@@ -2569,6 +2569,20 @@ end
+                     )
+                 else:
+                     yield flipped, images[point]
++            # A point's value, image and spelling are read by the walk only
++            # while one of its children is being reached, and the children are
++            # counted here.  A point whose children have all been yielded is
++            # therefore spent: nothing later reads its three slots, so they are
++            # released instead of holding one group element per point of the
++            # orbit in this frame for the walk's whole lifetime -- the whole of
++            # `T_Co`'s kernel plane row is 189720 points.  A point the yield
++            # skips (an orbit representative of a non-trivial left group) never
++            # decrements its parent's count, so the release stays conservative
++            # exactly where a later chain could still reach the point.
++            if not remaining_children[point]:
++                values[point] = None
++                images[point] = None
++                spellings_of[point] = None
+             parent = parents[point - 1]
+             if parent:
+                 remaining_children[parent] -= 1
+
+## focused owner tests
+=== just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 30.76s ==============================
+=== just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+============================== 2 passed in 10.95s ==============================
+=== just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 28.15s ==============================
+=== just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 6.03s ===============================
+=== just test-file tests/lattices/test_a_dropped_plane_is_collected.sage
+============================== 1 passed in 1.04s ===============================
+=== just test-file tests/lattices/test_a_plane_transport_builds_one_span.sage
+============================== 1 passed in 0.92s ===============================
+
+## lint
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings
+
+## small kernel rows: U + U(2) + <-2> (the #381 gate lattice)
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+exit=0

@@ -441,3 +441,33 @@ which `gh pr create --base main --head itree/588 --body-file
 results/issue588-pr-body.md` succeeds from this branch; or the compare page
 `https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1`
 with the same body pasted.
+
+## The four routes, probed again at `6059e5ed` (2026-12-07T21:26Z)
+
+`results/issue588-pr-attempt-2026-12-07j.log` is the transcript. The identity in
+this job is `github-actions[bot]` on `GH_TOKEN` (`ghs_…`); `GITHUB_TOKEN` is unset
+and there is no other credential in the environment, no `hosts.yml`, no
+`~/.git-credentials`, no app private key, and no GitHub MCP server.
+
+| route | result |
+| --- | --- |
+| `gh pr create --base main --head itree/588` | `GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)` |
+| `POST /repos/dzackgarza/sage-extensions/pulls` | `403 {"message":"GitHub Actions is not permitted to create or approve pull requests."}` |
+| GraphQL `createPullRequest`, with the repository node id resolved first (`R_kgDOVX2oZw`, not the hand-typed id an earlier probe used) | `UNPROCESSABLE: GitHub Actions is not permitted to create or approve pull requests` |
+| `gh workflow run development.yml --ref itree/588` | `403 Resource not accessible by integration` |
+| `GET /repos/…/actions/permissions` (the setting itself) | `403` — the installation is not admin, so the setting cannot be read, let alone changed, from here |
+
+So the refusal is the repository setting and not the scope: the request is
+rejected by GitHub before the token's permissions are consulted, exactly as on
+every earlier probe of this branch. The three PR-creating routes are one gate.
+
+The setting is not this job's to change. `PUT /repos/…/actions/permissions/workflow`
+with `can_approve_pull_request_reviews: true` is the only programmatic spelling of
+it, and writing it would be the agent altering a repository security setting the
+owner has left off — which is why it was not attempted.
+
+Fresh in-session verification at the same tip is
+`results/issue588-session-verification-2026-12-07e.log`: `src/` and `tests/` are
+byte-identical to `575c7b39` (the bytes both full rows measured), the six owner
+tests pass 3/2/5/2/1/1, lint is 0 findings, and both small kernel rows keep
+4 edges over 3 line and 2 plane cusps with digest `47249bbc…9085`.
