@@ -146,7 +146,7 @@ test), and the rest is the approved specification
 Every head on this branch re-ran the focused contracts, the small kernel rows and
 both 3000-plane slices; `src/`, `tests/` and `results/*.py` are byte-identical to
 `575c7b39` throughout (`git diff --name-only 575c7b39..HEAD -- src tests
-'results/*.py'` is empty at the final head `d8cb4ea9`), so those full-row numbers
+'results/*.py'` is empty at the final head `bae93e93`), so those full-row numbers
 are measurements of these bytes. The re-runs are recorded in, in order:
 `results/issue588-head-b3c38602-2026-12-06.log`,
 `results/issue588-head-b3463fb6-2026-12-06.log`,
@@ -155,8 +155,9 @@ are measurements of these bytes. The re-runs are recorded in, in order:
 `results/issue588-focused-reverification-2026-12-07.log`,
 `results/issue588-plan-focused-tests-2026-12-07.log`,
 `results/issue588-head-25b6038a-reverification-2026-12-07.log`, and
-`results/issue588-session-verification-2026-12-07b.log` (final head: five owner
-files 3/2/5/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
+`results/issue588-session-verification-2026-12-07b.log` and
+`results/issue588-session-verification-2026-12-07c.log` (final head: five owner
+files pass 3/5/2/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
 plane cusps with digest `47249bbc…9085`, `6JRS` 1 edge per group with digest
 `99a357b6…a66c`, kernel rows agreeing with the ambient row).
 
