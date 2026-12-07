@@ -1084,3 +1084,33 @@ that merge. Re-run here:
 Logs: `results/issue588-head-b3463fb6-2026-12-06.log`,
 `results/issue588-small-kernel-b3463fb6-2026-12-06.log`,
 `results/issue588-public-slice-b3463fb6-2026-12-06.log`.
+
+## Re-measured on the delivered tip `575c7b39` (2026-12-07)
+
+The whole acceptance was re-measured on the branch tip itself, not only the
+focused tests. `git diff --name-only 11f49cb2 HEAD -- src/ tests/` is empty, so
+the tip's source and test are the ones every full row above measured; the only
+`src/` and `tests/` differences from `5f1b1805` are `origin/main`'s
+`categories/modules/pure/modules.py` and
+`tests/rings/test_a_matrix_ring_divides_only_by_its_units.sage`, both from the
+merges.
+
+| command | result |
+| --- | --- |
+| the four focused owner tests | `3 passed in 34.40s`, `2 passed in 11.24s`, `5 passed in 29.41s`, `2 passed in 6.15s` |
+| `just test-lint` on the cusp test | `1 files, 0 findings` |
+| the small kernel rows on `U+U(2)+<-2>` | both `4 edges over 3 line cusps and 2 plane cusps`, digest `47249bbc…9085`, exit 0 |
+| the 3000-plane public slices | `Otilde` 3000 / 3000 / 9000 / 9000, peak 992.79 MiB; `Otilde+` the same counts, peak 959.39 MiB; `0` retained lifts, exit 0 |
+| the whole `Otilde` row | 569160 edges over 527 line and 189720 plane cusps, 189720 distinct spans, 189720 primitive totally isotropic representatives, digest `0b9b01d7…c04f`, **peak 1962.01 MiB** (flat 10000→189720), 5223.9 s, exit 0 |
+| the whole `Otilde+` row | the same counts, **peak 2142.37 MiB**, 7880.0 s, exit 0 |
+
+Logs: `results/issue588-full-Otilde-tip575c7b39-2026-12-06.log`,
+`results/issue588-full-Otildep-tip575c7b39-2026-12-06.log`,
+`results/issue588-small-kernel-tip575c7b39-2026-12-06.log`,
+`results/issue588-public-slice-tip575c7b39-2026-12-06.log`.
+
+`Otilde+`'s high-water mark rises from 2002.08 MiB at position 70000 to
+2142.37 MiB at the end because the audit holds the 189720 distinct spans it
+checks for distinctness; the representatives themselves are built, checked and
+deleted one at a time. Both peaks are below the driver's 2560 MiB bound and fit
+a 4 GiB runner, which is the third bullet of the issue's acceptance.

@@ -219,6 +219,35 @@ Logs: `results/issue588-head-b3463fb6-2026-12-06.log`,
 `results/issue588-small-kernel-b3463fb6-2026-12-06.log` and
 `results/issue588-public-slice-b3463fb6-2026-12-06.log`.
 
+### Verification at the delivered tip `575c7b39` (2026-12-07)
+
+The tip the branch now carries, measured after the planning merge. The two
+paths this change owns are still the bytes the full rows below measured, and
+`git diff --name-only 11f49cb2 HEAD -- src/ tests/` is empty; the only
+`src/` and `tests/` differences from `5f1b1805` are `origin/main`'s
+`categories/modules/pure/modules.py` and
+`tests/rings/test_a_matrix_ring_divides_only_by_its_units.sage`.
+
+| command | result |
+| --- | --- |
+| the four focused owner tests | `3 passed in 34.40s`, `2 passed in 11.24s`, `5 passed in 29.41s`, `2 passed in 6.15s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+| the small kernel rows on `U+U(2)+<-2>` | both rows `4 edges over 3 line cusps and 2 plane cusps`, digest `47249bbc…9085`, exit 0 |
+| the 3000-plane public slices | `Otilde` 3000 primitive representatives / 3000 distinct spans / 9000 edges / 9000 distinct endpoint keys, peak 992.79 MiB; `Otilde+` the same counts, peak 959.39 MiB; `0` retained lifts on both, exit 0 |
+| the whole `Otilde` row | 569160 edges over 527 line and 189720 plane cusps, 189720 distinct spans, 189720 primitive totally isotropic representatives, digest `0b9b01d7…c04f`, **peak 1962.01 MiB**, 5223.9 s, exit 0 |
+| the whole `Otilde+` row | the same counts, **peak 2142.37 MiB**, 7880.0 s, exit 0 |
+
+Logs: `results/issue588-full-Otilde-tip575c7b39-2026-12-06.log`,
+`results/issue588-full-Otildep-tip575c7b39-2026-12-06.log`,
+`results/issue588-small-kernel-tip575c7b39-2026-12-06.log` and
+`results/issue588-public-slice-tip575c7b39-2026-12-06.log`.
+
+Both peaks are the whole row's `VmHWM` under the driver's 2560 MiB bound, and
+both are flat from position 10000 to 189720 on the incidence part; `Otilde+`'s
+rise from 2002.08 MiB at position 70000 to 2142.37 MiB at the end is the audit's
+own set of 189720 distinct spans, which the check must hold to state that they
+are distinct. Neither run was a timeout.
+
 ## CI
 
 No check has run on `itree/588`: `development.yml` triggers on `push` and
