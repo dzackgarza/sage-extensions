@@ -156,8 +156,7 @@ are measurements of these bytes. The re-runs are recorded in, in order:
 `results/issue588-plan-focused-tests-2026-12-07.log`,
 `results/issue588-head-25b6038a-reverification-2026-12-07.log`, and
 `results/issue588-session-verification-2026-12-07b.log` and
-`results/issue588-session-verification-2026-12-07c.log` (final head: five owner
-files pass 3/5/2/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
+`results/issue588-session-verification-2026-12-07c.log` (at the branch tip: five owner files pass 3/5/2/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
 plane cusps with digest `47249bbc…9085`, `6JRS` 1 edge per group with digest
 `99a357b6…a66c`, kernel rows agreeing with the ambient row).
 
