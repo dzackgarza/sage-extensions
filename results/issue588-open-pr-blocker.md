@@ -324,3 +324,14 @@ branch's source is byte-identical to the tip whose two full rows were measured;
 the five focused owner tests pass 3/5/2/1/1 and `test-lint` reports 0 findings.
 
 The branch is finished; the pull request is the one step that needs the owner.
+
+## Re-probe at the current head `9504e760` (same job family, resumed session)
+
+Both routes are refused again, with the same policy message and the same
+`x-accepted-github-permissions: pull_requests=write`; `gh pr list --head
+itree/588 --state all` is still empty, so the repository still has no pull
+request. The branch itself is ready: `git merge-tree --write-tree origin/main
+HEAD` exits 0 (clean merge into `main`), the delivered diff is 2 files and +22
+lines in `src/` and `tests/` (the 14-line release and the 8-line cusp test), and
+`results/issue588-pr-body.md` contains `Closes #588`. The owner step below is
+unchanged and is the only outstanding action.
