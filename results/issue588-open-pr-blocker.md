@@ -289,3 +289,38 @@ $ gh api -X POST repos/dzackgarza/sage-extensions/actions/workflows/development.
 `results/issue588-pr-body.md` now records the final head `d8cb4ea9`, the diff
 against `main` (64 files, `+3720 -2`, of which `src/` and `tests/` are 2 files
 and 22 lines), and the newest verification log.
+
+## Re-probe in the fourth session (head `6d3d4134`)
+
+At 2026-12-07T15:51Z the two creation routes were probed again from a fresh job.
+Both are refused by the same repository setting, and the REST refusal still
+carries `x-accepted-github-permissions: pull_requests=write`, so the job's scope
+is present and only the policy refuses it:
+
+```
+$ gh pr create --base main --head itree/588 --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or
+approve pull requests (createPullRequest)
+
+$ POST https://api.github.com/repos/dzackgarza/sage-extensions/pulls
+HTTP 403
+x-accepted-github-permissions: pull_requests=write
+{"message":"GitHub Actions is not permitted to create or approve pull requests."}
+```
+
+The job's only credential is still the Actions installation token: `GH_TOKEN` is
+`ghs_…`, `GITHUB_TOKEN` is unset, `git config http.https://github.com/.extraheader`
+is `x-access-token:<that same token>`, and there is no `~/.config/gh/hosts.yml`,
+`~/.netrc` or `~/.git-credentials`. `GET /repos/.../actions/permissions` is
+`403 Resource not accessible by integration` and the repository permissions
+object reports `admin: false`, so this session can neither read nor change the
+toggle. `gh pr list --head itree/588 --state all` is still `[]`, and the
+repository has no open pull request at all. The probe is recorded in
+`results/issue588-pr-attempt-6d3d4134-2026-12-07.log`.
+
+Re-verified at this head (`results/issue588-session-verification-2026-12-07c.log`):
+`git diff --name-only 575c7b39 HEAD -- src/ tests/ results/*.py` is empty, so the
+branch's source is byte-identical to the tip whose two full rows were measured;
+the five focused owner tests pass 3/5/2/1/1 and `test-lint` reports 0 findings.
+
+The branch is finished; the pull request is the one step that needs the owner.

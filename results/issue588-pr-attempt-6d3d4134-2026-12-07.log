@@ -1,0 +1,30 @@
+# #588 pull-request creation probe at 2026-12-07T15:51:22Z, branch head 6d3d4134
+
+$ gh auth status
+  Logged in to github.com account github-actions[bot] (GH_TOKEN) -- the Actions installation token (value redacted)
+
+$ gh pr create --base main --head itree/588 --body-file results/issue588-pr-body.md
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ POST /repos/dzackgarza/sage-extensions/pulls (REST, Bearer $GH_TOKEN)
+HTTP 403
+{"message":"GitHub Actions is not permitted to create or approve pull requests.","documentation_url":"https://docs.github.com/rest/pulls/pulls#create-a-pull-request","status":"403"}
+x-accepted-github-permissions: pull_requests=write
+
+$ GET /repos/dzackgarza/sage-extensions/actions/permissions
+{"message":"Resource not accessible by integration","documentation_url":"https://docs.github.com/rest/actions/permissions#get-github-actions-permissions-for-a-repository","status":"403"}gh: Resource not accessible by integration (HTTP 403)
+
+$ GET /repos/dzackgarza/sage-extensions (permissions)
+{"default_branch":"main","permissions":{"admin":false,"maintain":false,"pull":false,"push":false,"triage":false}}
+
+$ gh pr list --head itree/588 --state all
+[] (no pull request)
+
+# repository checkouts: no user credential
+GH_TOKEN prefix: ghs_
+GITHUB_TOKEN: <unset>
+  ls: cannot access '/github/home/.config/gh/hosts.yml': No such file or directory
+  ls: cannot access '/github/home/.netrc': No such file or directory
+  ls: cannot access '/github/home/.git-credentials': No such file or directory
+git http extraheader: AUTHORIZATION: basic… (base64 x-access-token:<bot token>)

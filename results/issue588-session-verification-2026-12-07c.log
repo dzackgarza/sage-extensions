@@ -1,0 +1,21 @@
+# #588 verification at 6d3d4134 (2026-12-07T15:51:46Z)
+
+branch: itree/588
+HEAD == origin/itree/588: yes
+git diff --name-only 575c7b39 HEAD -- src/ tests/ results/*.py:
+(empty above means byte-identical source to the measured full rows)
+
+=== just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 31.82s ==============================
+=== just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 30.53s ==============================
+=== just test-file tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 6.17s ===============================
+=== just test-file tests/lattices/test_a_dropped_plane_is_collected.sage
+============================== 1 passed in 0.98s ===============================
+=== just test-file tests/lattices/test_a_plane_transport_builds_one_span.sage
+============================== 1 passed in 0.89s ===============================
+
+=== just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings
