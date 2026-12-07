@@ -236,3 +236,38 @@ pre-existing `'PreimageSubgroups.parent_class' object has no attribute
 already records; the row itself is decided before that call, and #588's full
 acceptance does not use that optional output. With it off, the 6JRS row returns
 both groups green.
+
+## Re-probe at 2026-12-07T15:5xZ (head `b9c47875`)
+
+Same refusal at the current head, and a draft is refused too, so the policy
+covers every creation route rather than published PRs only:
+
+```
+$ gh pr create --base main --head itree/588 --draft \
+    --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create
+or approve pull requests (createPullRequest)
+$ gh pr list --head itree/588 --state all
+[]
+$ gh pr list --state open
+[]
+$ gh api repos/dzackgarza/sage-extensions/actions/permissions/workflow
+{"message":"Resource not accessible by integration", "status":"403"}
+```
+
+The full row evidence at the measured source tip is unchanged and complete:
+
+```
+Otilde   {"acceptance":"complete","distinct_plane_spans":189720,
+          "edges_lines_planes":[569160,527,189720],
+          "primitive_totally_isotropic_planes":189720,
+          "high_water_mib":1962.01171875}  exit=0
+Otilde+  {"acceptance":"complete","distinct_plane_spans":189720,
+          "edges_lines_planes":[569160,527,189720],
+          "primitive_totally_isotropic_planes":189720,
+          "high_water_mib":2142.3671875}   exit=0
+```
+
+Nothing in the repository can change the toggle, and the issue-worker handoff
+step only comments and re-dispatches the same job. The one remaining action is
+the owner's: enable the setting, or open the compare page above.
