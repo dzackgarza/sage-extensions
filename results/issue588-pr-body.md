@@ -173,7 +173,10 @@ readable or writable by the installation (`403 Resource not accessible by
 integration`, `admin: false`). Workflow dispatch is refused the same way, so no
 CI run has started on this branch. The full probe record and the one-click
 compare page are in `results/issue588-open-pr-blocker.md`; the probes at this head
-are `results/issue588-pr-attempt-2026-12-07d.log` and
-`results/issue588-pr-attempt-2026-12-07h.log`.
+are `results/issue588-pr-attempt-2026-12-07d.log`,
+`results/issue588-pr-attempt-2026-12-07h.log` and, at `0348ac8c`,
+`results/issue588-pr-attempt-2026-12-07i.log` (which also re-runs the five owner
+tests 3/2/5/1/1, lint 0 findings, and both small kernel rows at 4 edges over 3
+line and 2 plane cusps with digest `47249bbc…9085`).
 
 Closes #588

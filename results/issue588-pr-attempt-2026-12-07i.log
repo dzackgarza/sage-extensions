@@ -1,0 +1,40 @@
+# #588 pull-request probe at 0348ac8c (2026-12-07T18:02:37Z)
+
+## gh pr list --head itree/588 --state all
+[]
+
+## gh pr create (full body)
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+## REST POST /repos/dzackgarza/sage-extensions/pulls (draft)
+{
+  "message": "GitHub Actions is not permitted to create or approve pull requests.",
+  "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+  "status": "403"
+}
+
+## repo Actions setting read
+{"message":"Resource not accessible by integration","documentation_url":"https://docs.github.com/rest/actions/permissions#get-github-actions-permissions-for-a-repository","status":"403"}gh: Resource not accessible by integration (HTTP 403)
+
+## authenticated identity
+{"message":"Resource not accessible by integration","documentation_url":"https://docs.github.com/rest/users/users#get-the-authenticated-user","status":"403"}gh: Resource not accessible by integration (HTTP 403)
+
+## focused owner tests at this head
+tests/lattices/test_a_cusp_names_its_plane_by_span.sage: ============================== 3 passed in 29.75s ==============================
+tests/lattices/test_the_lift_registry_carries_the_finite_element.sage: ============================== 2 passed in 7.26s ===============================
+tests/lattices/test_a_cusp_row_admits_its_orbits.sage: ============================== 5 passed in 28.12s ==============================
+tests/lattices/test_a_dropped_plane_is_collected.sage: ============================== 1 passed in 1.15s ===============================
+tests/lattices/test_a_plane_transport_builds_one_span.sage: ============================== 1 passed in 1.07s ===============================
+
+## just test-lint
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings
+
+## small kernel rows (U+U(2)+<-2>)
+
+## small kernel rows (U+U(2)+<-2>), run with the recipe python
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085 (both)
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps

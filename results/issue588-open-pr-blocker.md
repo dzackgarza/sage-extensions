@@ -401,3 +401,25 @@ GitHub Actions to create and approve pull requests"**, or open the compare page
 below with any user credential.
 
 <https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1>
+
+## State at `0348ac8c` (2026-12-07)
+
+Probe: `results/issue588-pr-attempt-2026-12-07i.log`. `gh pr create` with the full
+body (`results/issue588-pr-body.md`, which ends `Closes #588`) and the REST
+`POST /repos/dzackgarza/sage-extensions/pulls` draft route both still return
+`403 GitHub Actions is not permitted to create or approve pull requests`;
+`gh pr list --head itree/588 --state all` returns `[]`; `GET /actions/permissions`
+and `GET /user` return `403 Resource not accessible by integration`; `GH_TOKEN` is
+the same `ghs_` Actions token and no user or app credential exists in the job.
+
+Fresh verification at the same head: `HEAD == origin/itree/588`, `git status`
+clean, `origin/main` (`a3e283bc`) an ancestor. The five owner tests pass (3, 2, 5,
+1, 1), `just test-lint` reports 0 findings, and both small kernel rows decide 4
+edges over 3 line and 2 plane cusps with digest `47249bbc…9085`.
+
+The owner action that unblocks the pull request: repository **Settings → Actions
+→ General → Workflow permissions → Allow GitHub Actions to create and approve pull
+requests**, after which `gh pr create --base main --head itree/588 --body-file
+results/issue588-pr-body.md` succeeds from this job; or open the compare page
+`https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1`
+and paste `results/issue588-pr-body.md` as the body.
