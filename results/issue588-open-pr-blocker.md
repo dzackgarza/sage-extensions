@@ -1,9 +1,9 @@
 # #588: the branch is complete; the pull request needs the owner
 
-State at `96b3a2e9c7d135e78b315f086e5d0a73af4f158f` (2026-12-07):
+State at `8be65ec7aaa1fa4da0d6964a79471189b69179b6` (2026-12-07):
 
-- `git status` clean; `HEAD == origin/itree/588`; 0 commits behind and 84
-  ahead of `origin/main`.
+- `git status` clean; `HEAD == origin/itree/588`; the branch is ahead of
+  `origin/main` and was pushed after every commit.
 - The implementation is the 14-line release in
   `src/sage_extensions/categories/orthogonal_quotients.py`
   (`_iter_splitting_isometries_in_im_rho`), with the fresh-row cusp test in
@@ -16,7 +16,10 @@ State at `96b3a2e9c7d135e78b315f086e5d0a73af4f158f` (2026-12-07):
   2142.37 MiB, both under the driver's 2560 MiB bound, `exit=0`.
 - `results/issue588-focused-reverification-2026-12-07.log` re-runs the four
   focused owner contracts (3, 2, 5 and 2 passed) and `just test-lint`
-  (0 findings) at the branch head.
+  (0 findings) at the branch head. Re-run again at `8be65ec7`: 3, 2, 5 and 2
+  passed (16.11 s, 5.76 s, 14.91 s, 3.24 s), lint 1 file 0 findings, and the
+  small kernel rows still decide 4 edges over 3 line and 2 plane cusps with
+  digest `47249bbc…9085` for both groups.
 - `results/issue588-pr-body.md` is the pull-request body and ends with
   `Closes #588`.
 
@@ -49,7 +52,9 @@ gh api -X POST repos/dzackgarza/sage-extensions/pulls \
 ```
 
 `POST /repos/.../issues` and the `actions/permissions*` endpoints are also
-refused. The refusal is recorded in
+refused, at `8be65ec7` as well (`gh api
+repos/dzackgarza/sage-extensions/actions/permissions` -> 403; the repository
+permissions object reports `admin: false`). The refusal is recorded in
 `results/issue588-pr-attempt-ec250f64-2026-12-07.log` and the earlier
 `results/issue588-pr-*.log` files.
 
