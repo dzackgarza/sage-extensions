@@ -1,0 +1,14 @@
+# #588 pull-request creation re-probe, 2026-12-07T17:07Z
+# tree:   ec24eb288e573239e89f40cd6edfab77fa8aeb75 (itree/588)
+# origin: ec24eb288e573239e89f40cd6edfab77fa8aeb75 (itree/588)
+
+$ gh pr list --head itree/588 --state all
+
+$ gh pr create --base main --head itree/588 --title ... --body-file results/issue588-pr-body.md
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+exit=1
+
+$ gh api -X POST repos/dzackgarza/sage-extensions/pulls ...
+{"message":"GitHub Actions is not permitted to create or approve pull requests.","documentation_url":"https://docs.github.com/rest/pulls/pulls#create-a-pull-request","status":"403"}gh: GitHub Actions is not permitted to create or approve pull requests. (HTTP 403)
+exit=1
