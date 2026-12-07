@@ -1,0 +1,58 @@
+# Re-verification at the branch head 7c8edf12fa22c8194e8d10e6520b6d94d826631a, 2026-12-07T02:52:12Z
+# branch itree/588, source byte-identical to the measured tip 575c7b39
+# git diff --name-only 575c7b39..HEAD -- src/ tests/ results/*.py   -> empty
+# so the two full rows measured at 575c7b39 (189720 cusps, 189720 primitive
+# totally isotropic representatives, 569160 edges, peaks 1962.01 / 2142.37 MiB)
+# are measurements of this branch's own bytes.
+
+# focused owner tests
+tests/lattices/test_a_cusp_names_its_plane_by_span.sage                            ============================== 3 passed in 21.29s ==============================
+tests/lattices/test_the_lift_registry_carries_the_finite_element.sage              ============================== 2 passed in 7.80s ===============================
+tests/lattices/test_a_cusp_row_admits_its_orbits.sage                              ============================== 5 passed in 20.41s ==============================
+tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage  ============================== 2 passed in 4.39s ===============================
+just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage             1 files, 0 findings
+
+## Small kernel rows
+$ /sage/.venv/bin/python tests/coble_gamma_co_2_incidence_rows.py --lattice U+U(2)+<-2> --rows Otilde,Otilde+ --route divided-class --plane-class-index 0
+the lattice Integral lattice of rank 5 and signature (2, 3) of rank 5
+the rows ('Otilde', 'Otilde+')
+[Otilde] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde] the row's calls returned in 14.9 s
+[Otilde] the quotient retains 3 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde] line cusp 0: ((0, 1, 0, 0, 0),)
+[Otilde] line cusp 1: ((0, 0, 1, 0, 0),)
+[Otilde] line cusp 2: ((2, 0, 0, -1, 0),)
+[Otilde] plane cusp 0: ((0, 1, 0, 0, 0), (0, 0, 1, 2, -2))
+[Otilde] plane cusp 1: ((2, 0, 2, 1, -2), (0, 1, -1, -2, 2))
+[Otilde] edge 0: L0 < P0
+[Otilde] edge 1: L1 < P0
+[Otilde] edge 2: L0 < P1
+[Otilde] edge 3: L2 < P1
+[Otilde] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] the row's route: divided-class, as the run asked (decided in 0.0 s)
+[Otilde+] the row's calls returned in 7.2 s
+[Otilde+] the quotient retains 4 carried-object transport datums: one for each carried isotropic object still registered, keyed by its span, each holding the object, its source and the isometry that placed it -- not the row's coverings and not its planes' lifts, which are retained separately
+[Otilde+] line cusp 0: ((0, 1, 0, 0, 0),)
+[Otilde+] line cusp 1: ((0, 0, 1, 0, 0),)
+[Otilde+] line cusp 2: ((2, 0, 0, -1, 0),)
+[Otilde+] plane cusp 0: ((0, 1, 0, 0, 0), (0, 0, 1, 2, -2))
+[Otilde+] plane cusp 1: ((2, 0, 2, 1, -2), (0, 1, -1, -2, 2))
+[Otilde+] edge 0: L0 < P0
+[Otilde+] edge 1: L1 < P0
+[Otilde+] edge 2: L0 < P1
+[Otilde+] edge 3: L2 < P1
+[Otilde+] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+exit=0
+
+## Public 3000-plane slices
+$ /sage/.venv/bin/python results/issue588-public-slice.py --group Otilde --planes 3000
+exit=0
+{"event": "result", "group": "Otilde", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 513, "plane_degree_values": [3], "line_degree_min": 1, "line_degree_max": 251, "retained_lifts": 0, "seconds": 119.33758232800005, "rss_mib": 987.66796875, "high_water_mib": 987.66796875}
+$ /sage/.venv/bin/python results/issue588-public-slice.py --group Otilde+ --planes 3000
+exit=0
+{"event": "result", "group": "Otilde+", "planes": 3000, "primitive_planes": 3000, "distinct_plane_spans": 3000, "edges": 9000, "distinct_endpoint_keys": 9000, "line_vertices": 458, "plane_degree_values": [3], "line_degree_min": 8, "line_degree_max": 1080, "retained_lifts": 0, "seconds": 224.8532992349999, "rss_mib": 971.5, "high_water_mib": 971.5}

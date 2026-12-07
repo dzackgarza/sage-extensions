@@ -260,6 +260,20 @@ return 3000 primitive representatives, 3000 distinct plane spans, 9000 edges,
 9000 distinct endpoint keys and `retained_lifts: 0` (peaks 993.24 and 959.70
 MiB). Log: `results/issue588-tip-ef22b351-reverification-2026-12-07.log`.
 
+### Verification at the branch head `7c8edf12` (2026-12-07)
+
+`git diff --name-only 575c7b39..HEAD -- src/ tests/ results/*.py` is empty, so
+the source is the bytes the two full rows above measured. Re-run at this head:
+
+| command | result |
+| --- | --- |
+| the four focused owner tests | `3 passed in 21.29s`, `2 passed in 7.80s`, `5 passed in 20.41s`, `2 passed in 4.39s` |
+| `just test-lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage` | `1 files, 0 findings` |
+| the small kernel rows on `U+U(2)+<-2>` | both rows `4 edges over 3 line cusps and 2 plane cusps`, digest `47249bbc…9085`, exit 0 |
+| the 3000-plane public slices | `Otilde` 3000 primitive representatives / 3000 distinct spans / 9000 edges / 9000 distinct endpoint keys, peak 987.67 MiB; `Otilde+` the same counts, peak 971.50 MiB; `0` retained lifts on both, exit 0 |
+
+Log: `results/issue588-head-7c8edf12-reverification-2026-12-07.log`.
+
 ## CI
 
 No check has run on `itree/588`: `development.yml` triggers on `push` and
