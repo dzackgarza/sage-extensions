@@ -58,6 +58,21 @@ permissions object reports `admin: false`). The refusal is recorded in
 `results/issue588-pr-attempt-ec250f64-2026-12-07.log` and the earlier
 `results/issue588-pr-*.log` files.
 
+The token is narrower than the caller's `permissions` block. The caller
+`.github/workflows/issue-worker.yml` grants `contents: write`,
+`pull-requests: write`, `issues: write` and `actions: write`, but the called
+`dzackgarza/ai-review-ci/.github/workflows/_opencode.yml@main` declares its own
+job-level `permissions: contents: write`, which the reusable-workflow rules
+take instead of the caller's. The token therefore also lacks `issues: write`:
+at `895b113a`, `gh issue comment 588 --body-file ...` returns
+
+```
+GraphQL: Resource not accessible by integration (addComment)
+```
+
+so the blocker cannot be posted to the issue from this worker either; this file
+and the branch commits are the record.
+
 ## The owner step
 
 Either enable the repository setting above and re-run the worker, or create the
