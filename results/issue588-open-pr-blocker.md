@@ -70,20 +70,25 @@ permissions object reports `admin: false`). The refusal is recorded in
 `results/issue588-pr-attempt-ec250f64-2026-12-07.log` and the earlier
 `results/issue588-pr-*.log` files.
 
-The token is narrower than the caller's `permissions` block. The caller
-`.github/workflows/issue-worker.yml` grants `contents: write`,
-`pull-requests: write`, `issues: write` and `actions: write`, but the called
-`dzackgarza/ai-review-ci/.github/workflows/_opencode.yml@main` declares its own
-job-level `permissions: contents: write`, which the reusable-workflow rules
-take instead of the caller's. The token therefore also lacks `issues: write`:
-at `895b113a`, `gh issue comment 588 --body-file ...` returns
+The running job's token is not narrowed by the caller: the reusable
+`dzackgarza/ai-review-ci/.github/workflows/_opencode.yml@main` declares
+`permissions: contents: write, pull-requests: write, issues: read` for the
+`work` job, so `pull_requests=write` is present — the API's
+`X-Accepted-Github-Permissions: pull_requests=write` on the refusal says the
+same — and the 403 is unambiguously the repository setting, not a scope the
+workflow forgot to grant.
+
+That block does explain why the blocker cannot be posted to the issue from this
+session: `issues: read` is not `issues: write`, so at `895b113a`
+`gh issue comment 588 --body-file ...` returns
 
 ```
 GraphQL: Resource not accessible by integration (addComment)
 ```
 
-so the blocker cannot be posted to the issue from this worker either; this file
-and the branch commits are the record.
+The stop comments under #588 arrive from the workflow's separate `handoff` job,
+which runs after the session with `issues: write` and `actions: write`; this
+session has no access to it. The branch commits and this file are the record.
 
 ## The owner step
 
