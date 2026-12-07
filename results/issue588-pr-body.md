@@ -2,7 +2,8 @@
 
 The kernel plane row of `Otilde(T_Co)` is 189720 cusps. The split walk that
 reaches them, `_iter_splitting_isometries_in_im_rho` in
-`src/sage_extensions/categories/orthogonal_quotients.py`, keeps for each point of
+`src/sage_extensions/categories/orthogonal_quotients.py` (whose walk is
+`_iter_splitting_isometries_in_im_rho_from_image`), keeps for each point of
 its right-coset action the group element that reaches the point, its discriminant
 image, and the word that spells it: one integral isometry of an eleven-dimensional
 lattice per point. The walk already released those three slots when a point's last
