@@ -1,0 +1,78 @@
+# tree: a96ad0380a30fc12814bd70b94f5d9a8f8102831 (itree/588)
+# origin/itree/588: a96ad0380a30fc12814bd70b94f5d9a8f8102831
+# date: 2026-12-07T16:21:23Z
+
+## src/ and tests/ against the measured full-row tip 575c7b39
+git diff --name-only 575c7b39 HEAD -- src/ tests/
+[no paths above means byte-identical to the measured tip]
+
+## the release under test
+diff --git a/src/sage_extensions/categories/orthogonal_quotients.py b/src/sage_extensions/categories/orthogonal_quotients.py
+index c313f235..1ad179c4 100644
+--- a/src/sage_extensions/categories/orthogonal_quotients.py
++++ b/src/sage_extensions/categories/orthogonal_quotients.py
+@@ -2569,6 +2569,20 @@ end
+                     )
+                 else:
+                     yield flipped, images[point]
++            # A point's value, image and spelling are read by the walk only
++            # while one of its children is being reached, and the children are
++            # counted here.  A point whose children have all been yielded is
++            # therefore spent: nothing later reads its three slots, so they are
++            # released instead of holding one group element per point of the
++            # orbit in this frame for the walk's whole lifetime -- the whole of
++            # `T_Co`'s kernel plane row is 189720 points.  A point the yield
++            # skips (an orbit representative of a non-trivial left group) never
++            # decrements its parent's count, so the release stays conservative
++            # exactly where a later chain could still reach the point.
++            if not remaining_children[point]:
++                values[point] = None
++                images[point] = None
++                spellings_of[point] = None
+             parent = parents[point - 1]
+             if parent:
+                 remaining_children[parent] -= 1
+
+## focused owner tests
+=== just test-file tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+0.00s teardown tests/lattices/test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps
+============================== 3 passed in 30.63s ==============================
+=== just test-file tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+0.00s teardown tests/lattices/test_the_lift_registry_carries_the_finite_element.sage::test_the_otilde_row_registers_the_finite_element_beside_the_lift
+============================== 2 passed in 11.06s ==============================
+=== just test-file tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+0.00s teardown tests/lattices/test_a_cusp_row_admits_its_orbits.sage::test_an_empty_plane_row_is_admitted_with_no_points
+============================== 5 passed in 29.87s ==============================
+=== just test-file tests/lattices/test_a_dropped_plane_is_collected.sage
+0.00s teardown tests/lattices/test_a_dropped_plane_is_collected.sage::test_a_dropped_plane_is_collected
+============================== 1 passed in 0.98s ===============================
+=== just test-file tests/lattices/test_a_plane_transport_builds_one_span.sage
+0.00s teardown tests/lattices/test_a_plane_transport_builds_one_span.sage::test_transporting_a_plane_builds_its_span_once
+============================== 1 passed in 0.88s ===============================
+
+## lint
+"$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m sage_extensions.testing.test_lint tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+1 files, 0 findings
+
+## small kernel rows: U + U(2) + <-2> (the #381 gate lattice)
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+exit=0
+
+## small kernel rows: 6JRS = U + U + <-2> (plan.md's named lattice)
+### the plan-named command without --plane-class-index (optional output on):
+    attr = getattr_from_other_class(self, cls, name)
+  File "sage/cpython/getattr.pyx", line 362, in sage.cpython.getattr.getattr_from_other_class
+    raise AttributeError(dummy_error_message)
+AttributeError: 'PreimageSubgroups.parent_class' object has no attribute 'domain'
+
+### the same row with the optional plane-class-index output off:
+[Otilde] audited 1 distinct edges; ordered endpoint SHA-256: 99a357b646bc6d0d81ac188c8bfffcbf6ab8f8f72a5d262fe81624f6f9a9a66c
+[Otilde] decided: 1 edges over 1 line cusps and 1 plane cusps
+[Otilde+] audited 1 distinct edges; ordered endpoint SHA-256: 99a357b646bc6d0d81ac188c8bfffcbf6ab8f8f72a5d262fe81624f6f9a9a66c
+[Otilde+] decided: 1 edges over 1 line cusps and 1 plane cusps
+each kernel row agrees with the ambient row of Integral lattice of rank 5 and signature (2, 3)
+recorded counts: Otilde 1 edges over 1 line and 1 plane cusps; Otilde+ 1 edges over 1 line and 1 plane cusps

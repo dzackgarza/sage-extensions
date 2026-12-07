@@ -156,10 +156,13 @@ are measurements of these bytes. The re-runs are recorded in, in order:
 `results/issue588-focused-reverification-2026-12-07.log`,
 `results/issue588-plan-focused-tests-2026-12-07.log`,
 `results/issue588-head-25b6038a-reverification-2026-12-07.log`, and
-`results/issue588-session-verification-2026-12-07b.log` and
-`results/issue588-session-verification-2026-12-07c.log` (at the branch tip: five owner files pass 3/5/2/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
-plane cusps with digest `47249bbc…9085`, `6JRS` 1 edge per group with digest
-`99a357b6…a66c`, kernel rows agreeing with the ambient row).
+`results/issue588-session-verification-2026-12-07b.log`,
+`results/issue588-session-verification-2026-12-07c.log` and
+`results/issue588-session-verification-2026-12-07d.log` (at the branch tip, and
+re-run at `a96ad038` in the last: five owner files pass 3/2/5/1/1, lint 0
+findings, small kernel rows 4 edges over 3 line and 2 plane cusps with digest
+`47249bbc…9085`, `6JRS` 1 edge per group with digest `99a357b6…a66c`, kernel
+rows agreeing with the ambient row).
 
 ## Pull-request status
 
@@ -169,6 +172,7 @@ create or approve pull requests`, and the repository's Actions setting is not
 readable or writable by the installation (`403 Resource not accessible by
 integration`, `admin: false`). Workflow dispatch is refused the same way, so no
 CI run has started on this branch. The full probe record and the one-click
-compare page are in `results/issue588-open-pr-blocker.md`.
+compare page are in `results/issue588-open-pr-blocker.md`; the probe at this head
+is `results/issue588-pr-attempt-2026-12-07d.log`.
 
 Closes #588
