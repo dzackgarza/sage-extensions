@@ -135,11 +135,12 @@ repository-owned half is the tensor-ownership detector reported above.
 
 ## Merge
 
-`git merge-tree --write-tree origin/main itree/588` exits 0 with no conflict. The
-diff against `main` (`a3e283bc`) is 64 files, `+3720 -2`: `src/` and `tests/`
-account for 2 files and 22 added lines (the 14-line release and the 8-line cusp
-test), and the rest is the approved specification
-(`specs/588-compact-cusp-rows/`) and the `results/` evidence.
+`git merge-tree --write-tree origin/main itree/588` exits 0 with no conflict. On
+`main` at `a3e283bc` the branch is 113 commits ahead and 0 behind. `src/` and
+`tests/` change in exactly 2 files and 22 added lines (the 14-line release and
+the 8-line cusp test); everything else is the approved specification
+(`specs/588-compact-cusp-rows/`) and the `results/` evidence, whose file count
+grows with each verification record and carries no claim of its own.
 
 ## Verification history
 
