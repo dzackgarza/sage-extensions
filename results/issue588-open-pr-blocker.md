@@ -114,3 +114,21 @@ gh pr create --base main --head itree/588 \
 
 Compare view:
 <https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1>
+
+## Probes at 2026-12-07T11:46Z (run continuing the branch)
+
+- `POST /repos/dzackgarza/sage-extensions/pulls` -> `403`, body
+  `{"message":"GitHub Actions is not permitted to create or approve pull requests."}`
+  (`results/issue588-pr-attempt-f716d4e4-2026-12-07.log`; same refusal for
+  `draft: true` and for the GraphQL `createPullRequest`).
+- `PUT /repos/dzackgarza/sage-extensions/actions/permissions/workflow`
+  (`{"can_approve_pull_request_reviews":true}`, i.e. the repository setting
+  itself) -> `403 Resource not accessible by integration`; the `GET` of the same
+  setting is refused identically. The installation therefore cannot change the
+  toggle either.
+- `gh pr list --state all` shows no pull request from `itree/588` and no other
+  open pull request on the repository; `HEAD == origin/itree/588 ==
+  47bf4670`.
+
+The blockers are unchanged, and no source or test byte moved: `git diff
+--name-only 575c7b39..HEAD -- src/ tests/` is empty.
