@@ -132,3 +132,20 @@ Compare view:
 
 The blockers are unchanged, and no source or test byte moved: `git diff
 --name-only 575c7b39..HEAD -- src/ tests/` is empty.
+
+### The refusal is the policy, not a missing token scope
+
+The API uses different messages for the two failures, and this job reproduces
+both:
+
+```
+$ gh api -X POST repos/dzackgarza/sage-extensions/issues/588/comments -f body=...
+{"message":"Resource not accessible by integration","status":"403"}     # issues: read only
+
+$ gh api -X POST repos/dzackgarza/sage-extensions/pulls -f ...
+{"message":"GitHub Actions is not permitted to create or approve pull requests.","status":"403"}
+```
+
+A missing permission produces `Resource not accessible by integration`; the
+pull-request call produces the repository-policy message, so the job's
+`pull-requests: write` is present and only the repository setting refuses it.
