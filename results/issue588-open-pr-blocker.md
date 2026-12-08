@@ -556,3 +556,31 @@ The repository setting is still not readable or writable by the job's
 installation token, no pull request exists for the branch, and no other
 credential is present. The work is complete and pushed; only the opening of the
 pull request remains, and it is the owner's action.
+
+## Probed at `5579c9ea` (2026-12-08T16:57Z)
+
+`gh pr create --base main --head itree/588 --body-file
+results/issue588-pr-body.md` returns the same
+`GraphQL: GitHub Actions is not permitted to create or approve pull requests
+(createPullRequest)`, and `gh pr list --head itree/588 --state all` is still
+empty (`results/issue588-pr-attempt-2026-12-08d.log`). Nothing in the refusal has
+changed since the first probe of this branch.
+
+One earlier line of reasoning needs correcting rather than repeating. This file
+has cited the repository object's `permissions` (and
+`GET /installation/repositories`) as evidence, and both now report
+`{"admin":false,"maintain":false,"push":false,"triage":false,"pull":false}` for
+this repository. That field is **not** a reading of the token's effective
+scope: pushes to `itree/588` succeed from this job while it says `push: false`,
+so it reports the owner's own relation to the repository, not the installation's
+grant. `pull: false` is therefore not an additional, independent gate, and it
+would be wrong to tell the owner that the app's installation also lacks the
+Pull-requests permission on the strength of it. The only measured gate remains
+the repository's Actions policy, which is the message the API actually returns.
+
+The branch is ready in the sense the acceptance checks can settle:
+`git merge-tree --write-tree origin/main HEAD` exits 0, the delivered diff is 2
+files and +22 lines (`src/sage_extensions/categories/orthogonal_quotients.py`
++14, `tests/lattices/test_a_cusp_names_its_plane_by_span.sage` +8), and both
+complete rows are green inside the enforced 4 GiB cgroup
+(`results/issue588-cgroup-runner-certification.md`).
