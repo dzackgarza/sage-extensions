@@ -38,6 +38,9 @@ class VectorPrimitiveExtension:
     """
 
     def __init__(self, lattice, element) -> None:
+        r"""Restricting along i: M -> L sends the dual basis vector e^p of L^#
+        to the functional m_r |-> e^p(i m_r), the e_p-coordinate of i(m_r).
+        """
         vector = (
             element
             if element_parent(element) is lattice
@@ -139,8 +142,6 @@ class VectorPrimitiveExtension:
             )
 
         discriminant_form = lattice.discriminant_group()
-        # Restricting along i: M -> L sends the dual basis vector e^p of L^#
-        # to the functional m_r |-> e^p(i m_r), the e_p-coordinate of i(m_r).
         image_coordinates = tuple(
             inclusion(generator).to_vector() for generator in sum_generators
         )
@@ -278,12 +279,7 @@ def _definite_complement_extensions(lattice, left, right):
 
         discriminant = lattice_engines._binary_form_discriminant(lattice)
         if discriminant > 0 and discriminant.is_square():
-            orthogonal = lattice.O()
-            return tuple(
-                isometry
-                for images in lattice_engines._split_binary_orthogonal_group_generators(lattice)
-                if (isometry := orthogonal(images))(left) == right
-            )
+            return tuple(isometry for isometry in lattice.O() if isometry(left) == right)
     source = VectorPrimitiveExtension(lattice, left)
     target = VectorPrimitiveExtension(lattice, right)
     if not source.complement_is_definite() or not target.complement_is_definite():

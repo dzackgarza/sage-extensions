@@ -11,6 +11,13 @@ owns the missing category, following Sage's category primer
 the module, all the way down to its underlying set, and holds no second
 module.  The classcall is the category over a ring.  Objects are
 constructed by calling that category.
+
+Implementation notes:
+
+This fixed integral presentation was published in Sage's named-lattice
+catalogue (poeschko/sage@3014850b7c, special_lattices.py, Leech entry). Hecke's
+`leech_lattice()` remains the independent maintained oracle: it constructs
+the same lattice by the Conway--Sloane holy construction.
 """
 
 from __future__ import annotations
@@ -215,6 +222,7 @@ from sage_extensions.categories.sets.indexed_families import (
 from sage_extensions.categories.sets.set_categories import (
     NN,
     FiniteSets,
+    Set,
     Sets,
 )
 from sage_extensions.categories.vector_orbits import (
@@ -266,10 +274,6 @@ class LatticeConstruction:
 _INDECOMPOSABLE_NAMES = {}
 
 
-# This fixed integral presentation was published in Sage's named-lattice
-# catalogue (poeschko/sage@3014850b7c, special_lattices.py, Leech entry). Hecke's
-# `leech_lattice()` remains the independent maintained oracle: it constructs
-# the same lattice by the Conway--Sloane holy construction.
 _LEECH_GRAM_ROWS = (
     (8, 4, 4, 4, 4, 4, 4, 2, 4, 4, 4, 2, 4, 2, 2, 2, 4, 2, 2, 2, 0, 0, 0, -3),
     (4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 0, 0, -1),
@@ -508,6 +512,11 @@ def _lattice_subobject_on_basis(module, basis, extra_categories, construction_da
 
     ``construction_data`` is the datum each extra category introduces, passed
     to its constructor: a root-system type name for ``RootLattices``.
+
+    Implementation notes:
+
+    The restricted Gram is the pullback of the retained Gram along
+    the basis rows: one engine product B G B^t, not rank^2 pairings.
     """
     ring = module.base_ring()
     basis_elements = tuple(basis)
@@ -518,8 +527,6 @@ def _lattice_subobject_on_basis(module, basis, extra_categories, construction_da
         case 0:
             gram = _IdentityGram(source_module)
         case _ if module.module_rank().is_finite():
-            # The restricted Gram is the pullback of the retained Gram along
-            # the basis rows: one engine product B G B^t, not rank^2 pairings.
             from sage.matrix.constructor import matrix as engine_matrix
 
             gram_ring, gram_labels, ambient_gram = module._engine_gram()
@@ -552,7 +559,8 @@ def _lattice_subobject_on_basis(module, basis, extra_categories, construction_da
             )
 
     def inclusion_factory(source):
-        # The inclusion is built from its generator images in its own Mor (``CON-17``).
+        r"""The inclusion is built from its generator images in its own Mor (``CON-17``).
+        """
         return source.Emb(module)(embedded)
 
     return _lattice_object(
@@ -925,6 +933,18 @@ class _Genus(Sets().ObjectType):
 
         The value is rational: the powers of ``pi`` and the square roots
         of steps 1 and 2 cancel.
+
+        Implementation notes:
+
+        Step 1: the real density, Siegel's Hilfssatz 26 (Hanke (5.5)).
+
+        Step 2: the primes outside S, by Hanke's Lemma 9.1 as L-values.
+
+        Step 3: the primes in S, as local densities of the positive form.
+
+        Step 4: Siegel's Hauptsatz, with its factor 1/2 in two variables.
+
+        The product is an exact real; reading it in QQ decides that it is rational.
         """
         from sage.arith.misc import (
             fundamental_discriminant,
@@ -960,7 +980,6 @@ class _Genus(Sets().ObjectType):
         determinant = abs(_engine_element(integers, integers(self.determinant())))
         exceptional = prime_divisors(2 * m * determinant)
 
-        # Step 1: the real density, Siegel's Hilfssatz 26 (Hanke (5.5)).
         half_rank = SageQQ(rank) / 2
         unit_ball_volume = pi**half_rank / gamma(half_rank + 1)
         real_density = (
@@ -971,7 +990,6 @@ class _Genus(Sets().ObjectType):
             * SR(m) ** (half_rank - 1)
         )
 
-        # Step 2: the primes outside S, by Hanke's Lemma 9.1 as L-values.
         match rank % 2:
             case 0:
                 k = rank // 2
@@ -993,7 +1011,6 @@ class _Genus(Sets().ObjectType):
                 )
                 generic_density = partial_l_value / partial_zeta_value
 
-        # Step 3: the primes in S, as local densities of the positive form.
         positive_value = _owned_engine_element(integers, sign * m)
         exceptional_density = prod(
             _engine_element(
@@ -1003,12 +1020,10 @@ class _Genus(Sets().ObjectType):
             for p in exceptional
         )
 
-        # Step 4: Siegel's Hauptsatz, with its factor 1/2 in two variables.
         hauptsatz_factor = SageQQ.one() / 2 if rank == 2 else SageQQ.one()
         coefficient = (
             hauptsatz_factor * real_density * generic_density * exceptional_density
         )
-        # The product is an exact real; reading it in QQ decides that it is rational.
         from sage_extensions.rings.real import RR
 
         return rationals(RR(SR(coefficient)))
@@ -1365,6 +1380,82 @@ def _genus_classes(gram):
     Sage's ``spinor_generators`` because that call returns at most one prime,
     which would start this traversal in half the spinor genera and stop it at
     half the mass.
+
+    Implementation notes:
+
+    The selection starts at 3, as Sage's does: the class of a prime q in
+    A = prod_{p | 2d} Z_p^x / Z_p^{x2} depends only on q modulo 8d, and by
+    Dirichlet's theorem every odd unit class modulo 8d contains infinitely
+    many primes, so starting at 3 loses nothing.  Each generator satisfies
+    the p-neighbour theorem's coprimality hypothesis with 2*det(gram).
+
+    Build the Boolean-lattice orbit recursively. Every nonempty subset has
+    one canonical parent (remove its last prime), so each quotient element
+    costs exactly one p-neighbour step instead of recomputing its entire
+    chain from the original form.
+
+    Since p is odd and p does not divide det(gram), the reduction
+    of this rank-at-least-three form modulo p is nondegenerate.
+    Every quadratic form of dimension at least three over a finite
+    field is isotropic (equivalently, u(F_p) = 2; Lam, *Introduction
+    to Quadratic Forms over Fields*, Ch. VI, §2). Hence the iterator
+    over projective lines terminates with a primitive p-divisible
+    vector. The constructor adjusts its norm to the stronger
+    bilinear divisibility condition required for an odd p-neighbour.
+
+    Dict insertion order is the same canonical subset order used above:
+    empty subset first, then subsets by size and combinations order.
+
+    Distinct subsets give distinct elements of the elementary 2-quotient,
+    because the prime classes were proved independent above. Each neighbour
+    step acts by its corresponding spinor class, so these seeds lie in
+    distinct spinor genera and cannot be globally isometric. Avoid a
+    quadratic number of expensive global-isometry tests on the 2^k seeds.
+
+    The definite genus is enumerated, when the hypotheses of Nikulin's
+    complement correspondence hold, through the chamber of II_{1,n}: the classes
+    are then v^perp on the chamber vectors of square 2k, with the mass asserted.
+    Otherwise, and for every rank the chamber enumeration does not serve, Sage's
+    own mass-stopped p-neighbour traversal gives the class set.  Neither route
+    asks PARI for ``automorphism_group()``: at rank 17 that returns, but only
+    after minutes, and building the line orbits from it over GF(3)^17 is what
+    the memory guard stops.
+
+    Sage's own mass-stopped ``p``-neighbour traversal,
+    ``GenusSymbol_global_ring.representatives``
+    with the Sage backend: it seeds from the genus symbol's spinor
+    generators, walks ``p``-neighbours at a prime coprime to the determinant,
+    and stops exactly when the class masses reach the Siegel mass, which is
+    the completeness criterion re-asserted below on the returned classes.
+    The exhaustive ``orbits`` traversal is unusable at these ranks: it asks
+    PARI for ``automorphism_group()``, which does not return, while
+    ``number_of_automorphisms()`` answers from the same ``qfauto`` call.
+    ``scale`` makes the form even and positive definite -- a ``qfauto``
+    precondition -- and is the normalization the spinor-genus seeds and
+    ``form.conway_mass()`` are stated in, so the automorphism orders below are
+    those of the very forms the mass counts.
+
+    The mass-stopped neighbour traversal is Sage's own -- the one
+    ``GenusSymbol_global_ring.representatives`` runs -- but its seed list is
+    ours: Sage seeds it from ``self.spinor_generators(proper=False)``
+    (``genus.py:3071-3074``), and that call returns at most one prime for
+    every genus, so its traversal starts in half the spinor genera and stops
+    with "not all classes in the genus were found" at half the mass.  The
+    neighbour prime is the one Sage picks: the form here is even, so two
+    unless two divides the determinant.
+
+    One improper spinor genus: the whole class set is that spinor genus,
+    so a single group *is* the split, with the representative first.
+
+    Several improper spinor genera.  ``seeds`` holds one class per spinor
+    genus, the representative's first, which the assertions above prove are
+    distinct.  A ``p``-neighbour moves the spinor genus by the class of ``p``
+    [CS10, Ch. 15, §9.2, Thm. 15], so a walk at a prime whose operator lies in
+    the improper spinor kernel never leaves the spinor genus it started in:
+    walking from each seed labels every class it reaches with that seed's
+    spinor genus.  The labelling is *reported*, never guessed -- a class no
+    walk reaches, or one reached from two seeds, is a refusal, because the
+    mass certificate above covers the class set and not its partition.
     """
     from itertools import combinations
 
@@ -1421,31 +1512,14 @@ def _genus_classes(gram):
     assert generated.order() == spinor_classes.order(), (
         f"the improper spinor generators {spinor_primes} do not span the quotient of order {spinor_classes.order()}"
     )
-    # The selection starts at 3, as Sage's does: the class of a prime q in
-    # A = prod_{p | 2d} Z_p^x / Z_p^{x2} depends only on q modulo 8d, and by
-    # Dirichlet's theorem every odd unit class modulo 8d contains infinitely
-    # many primes, so starting at 3 loses nothing.  Each generator satisfies
-    # the p-neighbour theorem's coprimality hypothesis with 2*det(gram).
     for spinor_prime in spinor_primes:
         assert spinor_prime > 2 and not spinor_prime.divides(genus.determinant())
-    # Build the Boolean-lattice orbit recursively. Every nonempty subset has
-    # one canonical parent (remove its last prime), so each quotient element
-    # costs exactly one p-neighbour step instead of recomputing its entire
-    # chain from the original form.
     seed_by_subset = {(): form}
     for size in range(1, len(spinor_primes) + 1):
         for chosen in combinations(spinor_primes, size):
             parent = chosen[:-1]
             spinor_prime = chosen[-1]
             parent_seed = seed_by_subset[parent]
-            # Since p is odd and p does not divide det(gram), the reduction
-            # of this rank-at-least-three form modulo p is nondegenerate.
-            # Every quadratic form of dimension at least three over a finite
-            # field is isotropic (equivalently, u(F_p) = 2; Lam, *Introduction
-            # to Quadratic Forms over Fields*, Ch. VI, §2). Hence the iterator
-            # over projective lines terminates with a primitive p-divisible
-            # vector. The constructor adjusts its norm to the stronger
-            # bilinear divisibility condition required for an odd p-neighbour.
             vector = parent_seed.find_primitive_p_divisible_vector__next(
                 spinor_prime
             )
@@ -1461,8 +1535,6 @@ def _genus_classes(gram):
             seed_by_subset[chosen] = parent_seed.find_p_neighbor_from_vec(
                 spinor_prime, vector
             )
-    # Dict insertion order is the same canonical subset order used above:
-    # empty subset first, then subsets by size and combinations order.
     seeds = list(seed_by_subset.values())
     assert len(seeds) == spinor_classes.order(), (
         f"constructed {len(seeds)} spinor-genus seeds for an improper quotient of order {spinor_classes.order()}"
@@ -1476,11 +1548,6 @@ def _genus_classes(gram):
     ), (
         f"a p-neighbour spinor-genus seed left the genus of {gram}"
     )
-    # Distinct subsets give distinct elements of the elementary 2-quotient,
-    # because the prime classes were proved independent above. Each neighbour
-    # step acts by its corresponding spinor class, so these seeds lie in
-    # distinct spinor genera and cannot be globally isometric. Avoid a
-    # quadratic number of expensive global-isometry tests on the 2^k seeds.
 
     def grams(forms):
         return tuple(
@@ -1490,39 +1557,10 @@ def _genus_classes(gram):
     if indefinite:
         return tuple(grams((seed,)) for seed in seeds)
 
-    # The definite genus is enumerated, when the hypotheses of Nikulin's
-    # complement correspondence hold, through the chamber of II_{1,n}: the classes
-    # are then v^perp on the chamber vectors of square 2k, with the mass asserted.
-    # Otherwise, and for every rank the chamber enumeration does not serve, Sage's
-    # own mass-stopped p-neighbour traversal gives the class set.  Neither route
-    # asks PARI for ``automorphism_group()``: at rank 17 that returns, but only
-    # after minutes, and building the line orbits from it over GF(3)^17 is what
-    # the memory guard stops.
     through_the_chamber = _genus_classes_through_the_chamber(gram)
     if through_the_chamber is not None:
         return through_the_chamber
-    # Sage's own mass-stopped ``p``-neighbour traversal,
-    # ``GenusSymbol_global_ring.representatives``
-    # with the Sage backend: it seeds from the genus symbol's spinor
-    # generators, walks ``p``-neighbours at a prime coprime to the determinant,
-    # and stops exactly when the class masses reach the Siegel mass, which is
-    # the completeness criterion re-asserted below on the returned classes.
-    # The exhaustive ``orbits`` traversal is unusable at these ranks: it asks
-    # PARI for ``automorphism_group()``, which does not return, while
-    # ``number_of_automorphisms()`` answers from the same ``qfauto`` call.
-    # ``scale`` makes the form even and positive definite -- a ``qfauto``
-    # precondition -- and is the normalization the spinor-genus seeds and
-    # ``form.conway_mass()`` are stated in, so the automorphism orders below are
-    # those of the very forms the mass counts.
     total = form.conway_mass()
-    # The mass-stopped neighbour traversal is Sage's own -- the one
-    # ``GenusSymbol_global_ring.representatives`` runs -- but its seed list is
-    # ours: Sage seeds it from ``self.spinor_generators(proper=False)``
-    # (``genus.py:3071-3074``), and that call returns at most one prime for
-    # every genus, so its traversal starts in half the spinor genera and stops
-    # with "not all classes in the genus were found" at half the mass.  The
-    # neighbour prime is the one Sage picks: the form here is even, so two
-    # unless two divides the determinant.
     neighbor_prime = SageZZ(2) if form.is_even() else SageZZ(3)
     while neighbor_prime.divides(genus.determinant()):
         neighbor_prime = Primes().next(neighbor_prime)
@@ -1539,18 +1577,7 @@ def _genus_classes(gram):
         f"the classes found in the genus of {gram} have mass {found_mass}, but the genus has mass {total}"
     )
     if not spinor_primes:
-        # One improper spinor genus: the whole class set is that spinor genus,
-        # so a single group *is* the split, with the representative first.
         return (representative_grams,)
-    # Several improper spinor genera.  ``seeds`` holds one class per spinor
-    # genus, the representative's first, which the assertions above prove are
-    # distinct.  A ``p``-neighbour moves the spinor genus by the class of ``p``
-    # [CS10, Ch. 15, §9.2, Thm. 15], so a walk at a prime whose operator lies in
-    # the improper spinor kernel never leaves the spinor genus it started in:
-    # walking from each seed labels every class it reaches with that seed's
-    # spinor genus.  The labelling is *reported*, never guessed -- a class no
-    # walk reaches, or one reached from two seeds, is a refusal, because the
-    # mass certificate above covers the class set and not its partition.
     prime = SageZZ(3)
     while prime.divides(genus.determinant()) or not spinor_classes(
         spinor_operators.delta(prime)
@@ -1902,6 +1929,33 @@ def _chamber_genus_records(gram):
        even cyclic discriminant, where the complement correspondence and step 3
        both apply; any other genus declines here and keeps the caller's
        ``p``-neighbour traversal.
+
+    Implementation notes:
+
+    Every vector of the even unimodular ``II_{1,rank}`` has even square, and a
+    primitive such vector's square is the determinant of its complement
+    (Nikulin, Proposition 1.15.1), so an odd ``order`` is complemented by no
+    vector at all and this route does not serve it.
+
+    II_{1,rank} = U + E8(-1) + ... , one E8 block for each eight ranks.  The
+    enumeration below carries one dominant vector per E8 block, so it serves the
+    two-block case, rank 17; a genus of another rank is left to the neighbour
+    traversal rather than enumerated with a bound that does not fit it.
+
+    The chamber route returns the whole class set as one group, which is the
+    improper spinor split of the genus only when that quotient is trivial.  A
+    genus with several improper spinor genera declines here and keeps the
+    caller's seed-and-walk machinery, which reports the split.
+
+    The sharp constant of step 4: ``X <= Lambda A^2`` with ``Lambda`` the
+    largest of ``(C^-1)_ii / theta_i^2`` at the simplex's vertices.
+
+    ``2AB = d + height``: the height is the sum of the two block norms.
+
+    The root count of ``v^perp`` is a cheap invariant that
+    separates most classes, so it is read first and the
+    exact PARI isometry test runs only against the classes
+    it does not separate.
     """
     from math import isqrt
 
@@ -1927,26 +1981,14 @@ def _chamber_genus_records(gram):
     factors = [abs(int(smith[index, index])) for index in range(rank) if abs(int(smith[index, index])) != 1]
     if factors != [order]:
         return None
-    # Every vector of the even unimodular ``II_{1,rank}`` has even square, and a
-    # primitive such vector's square is the determinant of its complement
-    # (Nikulin, Proposition 1.15.1), so an odd ``order`` is complemented by no
-    # vector at all and this route does not serve it.
     if order % 2:
         return None
     scale = SageZZ(-1) if positive == 0 else SageZZ(1)
     negative_definite = QuadraticForm(SageZZ, scale * gram)
 
-    # II_{1,rank} = U + E8(-1) + ... , one E8 block for each eight ranks.  The
-    # enumeration below carries one dominant vector per E8 block, so it serves the
-    # two-block case, rank 17; a genus of another rank is left to the neighbour
-    # traversal rather than enumerated with a bound that does not fit it.
     blocks = (rank - 1) // 8
     if blocks != 2:
         return None
-    # The chamber route returns the whole class set as one group, which is the
-    # improper spinor split of the genus only when that quotient is trivial.  A
-    # genus with several improper spinor genera declines here and keeps the
-    # caller's seed-and-walk machinery, which reports the split.
     if _spinor_generating_primes(genus, proper=False):
         return None
     model, lattice_gram, model_rank, walls, weight_basis, highest_root = (
@@ -1957,8 +1999,6 @@ def _chamber_genus_records(gram):
     def pairing(left, right):
         return sum(left[i] * lattice_gram[i, j] * right[j] for i in range(model_rank) for j in range(model_rank))
 
-    # The sharp constant of step 4: ``X <= Lambda A^2`` with ``Lambda`` the
-    # largest of ``(C^-1)_ii / theta_i^2`` at the simplex's vertices.
     sharpness = max(
         SageQQ(-int(weight_basis[index, index])) / SageQQ(int(highest_root[index])) ** 2
         for index in range(width)
@@ -1979,7 +2019,6 @@ def _chamber_genus_records(gram):
         if height > pool_bound:
             pool = _dominant_block_vectors(weight_basis, height)
             pool_bound = height
-        # ``2AB = d + height``: the height is the sum of the two block norms.
         product = (order + height) // 2
         assert 2 * product == order + height
         for left_coordinate in range(1, isqrt(product) + 1):
@@ -2016,10 +2055,6 @@ def _chamber_genus_records(gram):
                         if abs(int(hessian.det())) != order:
                             continue
                         candidate = QuadraticForm(SageZZ, scale * hessian)
-                        # The root count of ``v^perp`` is a cheap invariant that
-                        # separates most classes, so it is read first and the
-                        # exact PARI isometry test runs only against the classes
-                        # it does not separate.
                         roots = len(candidate.short_vector_list_up_to_length(2)[1])
                         if any(
                             record[1] == roots and record[2].qfisom(candidate.__pari__())
@@ -2258,7 +2293,8 @@ def _isometry_class_representatives(lattices, grams):
         return (grams[position].nrows(), grams[position].det(), signatures[position])
 
     def short_vector_counts(position):
-        # ``qfrep`` counts the pairs ``±v``.
+        r"""``qfrep`` counts the pairs ``±v``.
+        """
         if 0 not in signatures[position]:
             return ()
         sign = 1 if signatures[position][1] == 0 else -1
@@ -2706,6 +2742,10 @@ class Lattices(OwnedCategoryOverBaseRing):
         \end{gathered}
         sage: latex(Lattices(ZZ))
         \mathrm{Lattices}(\mathbb{Z}) \in \mathrm{Cat}
+
+    Implementation notes:
+
+    The stub promises a sageobject; the object type of this category is its provider class.
     """
 
     @staticmethod
@@ -2714,6 +2754,10 @@ class Lattices(OwnedCategoryOverBaseRing):
 
         This is not a lattice constructor.  An object is
         ``Lattices(R)(data)``.
+
+        Implementation notes:
+
+        Lattices(R[G]): lattices over R with a form-preserving G-action.
         """
         if len(args) != 1:
             raise TypeError(
@@ -2728,7 +2772,6 @@ class Lattices(OwnedCategoryOverBaseRing):
         )
 
         if cls is Lattices and _is_group_algebra(ring):
-            # Lattices(R[G]): lattices over R with a form-preserving G-action.
             from sage_extensions.categories.modules.group_modules.group_lattices import (
                 LatticesOverGroupAlgebra,
             )
@@ -2885,6 +2928,12 @@ class Lattices(OwnedCategoryOverBaseRing):
         allowed.  An oriented plane asks for the kernel of the determinant on the
         plane, and a pointwise stabilizer of a sublattice of rank two and up is
         not owned here: those keep the port's route.
+
+        Implementation notes:
+
+        A chain is not a single lattice arrow: its functor has an
+        indexing category as domain. Preserve all its marking legs
+        through the port's finite-sequence or oriented-flag classifier.
         """
         if isinstance(diagram_category, CosliceCategory):
             pointed = self._pointed_vector_stabilizer_generators(marked)
@@ -2895,9 +2944,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     marked, setwise=True
                 )
         else:
-            # A chain is not a single lattice arrow: its functor has an
-            # indexing category as domain. Preserve all its marking legs
-            # through the port's finite-sequence or oriented-flag classifier.
             pointed = None
         if pointed is not None:
             return pointed
@@ -2973,12 +3019,15 @@ class Lattices(OwnedCategoryOverBaseRing):
         isotropic plane of an indefinite even lattice over `ZZ`.  The block
         family is returned once its own constructive completeness decision
         establishes it; otherwise ``None`` leaves the caller's other route.
+
+        Implementation notes:
+
+        The plane projection is constructed by congruence right-coset
+        presentation at split and non-split planes alike.
         """
         subobject = self._marked_primitive_isotropic_subobject(marked)
         if subobject is None or int(subobject.module_rank()) != 2:
             return None
-        # The plane projection is constructed by congruence right-coset
-        # presentation at split and non-split planes alike.
         if not subobject.is_parabolic_complete():
             return None
         family = subobject.parabolic_stabilizer_generators()
@@ -3189,6 +3238,11 @@ class Lattices(OwnedCategoryOverBaseRing):
         indefinite `K` that family is the indefinite port's, so what is owned here
         is the *structure* -- the gluing subgroup and the Schreier family over its
         orbit -- and not the generation of the ambient complement's group.
+
+        Implementation notes:
+
+        w_{t P}^{-1} t w_P: the correction that keeps a word in the
+        coset it has reached, hence an element of the stabilizer.
         """
         from sage.matrix.constructor import matrix as engine_matrix
         from sage.rings.rational_field import QQ as SageQQ
@@ -3398,8 +3452,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     words[neighbour_key] = composited
                     pending.append((neighbour_pairs, neighbour_key))
                     continue
-                # w_{t P}^{-1} t w_P: the correction that keeps a word in the
-                # coset it has reached, hence an element of the stabilizer.
                 target = words[neighbour_key]
                 stabilizers.append(
                     (composited[0] * target[0], composited[1] * target[1].inverse())
@@ -3554,7 +3606,7 @@ class Lattices(OwnedCategoryOverBaseRing):
             ]
         ).genus()
 
-    @overload  # type: ignore[override]  # the stub promises a SageObject; the object type of this category is its provider class
+    @overload
     def __call__(
         self, data: str | Sequence[Sequence[object]], *args: object, **options: object
     ) -> Lattices.ParentMethods: ...
@@ -3580,7 +3632,7 @@ class Lattices(OwnedCategoryOverBaseRing):
         """
         return super().__call__(data, *args, **options)
 
-    def _call_(  # type: ignore[override]  # the stub promises a SageObject; the object type of this category is its provider class
+    def _call_(
         self,
         data: object,
         basis: None = None,
@@ -3632,6 +3684,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             e_0 + e_3
             sage: Lattices(ZZ)((ZZ^NN).diagonal_gram({0: -1}))
             Integral lattice of rank +Infinity and signature (+Infinity, 1)
+
+        Implementation notes:
+
+        The stub promises a sageobject; the object type of this category is its provider class.
         """
 
         return _lattice(
@@ -5013,6 +5069,12 @@ class Lattices(OwnedCategoryOverBaseRing):
             The rank-ten Enriques lattice ``Lambda(2)`` remains a distinct
             case: Allcock's Bertini family proves a normal-generation result,
             not a finite ordinary generating set returned by this method.
+
+            Implementation notes:
+
+            -1 is not the additive inverse of the identity here: negation of an
+            isometry of L is the full module morphism, so -1 is rebuilt from its
+            images on the selected basis, like every other element of O(L).
             """
             from sage_extensions.categories.hyperbolic_lattices import HyperbolicLattices
 
@@ -5120,9 +5182,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"involution: the E8 summand's negation was not read off a decomposition"
             )
 
-            # -1 is not the additive inverse of the identity here: negation of an
-            # isometry of L is the full module morphism, so -1 is rebuilt from its
-            # images on the selected basis, like every other element of O(L).
             negation = group({label: -generators[label] for label in labels})
             assert negation * negation == one, (
                 f"the constructed negation {negation} of {self!r} is not an involution"
@@ -5987,6 +6046,27 @@ class Lattices(OwnedCategoryOverBaseRing):
             when ``R=ZZ``). The reflection multiplier is evaluated *after*
             reduction in the actual coefficient field, preserving its
             characteristic and the chosen normalization.
+
+            Implementation notes:
+
+            A reduction modulo an odd prime (or into an extension of its
+            residue field) is a ring map out of R, *not* a field map out
+            of Frac(R). The target's own spinor norm is well-defined only
+            if the reduced quadratic form is nondegenerate. Its composite
+            with the actual orthogonal-group base-change morphism is the
+            integral G -> F_q^x/(F_q^x)^2 character.
+
+            Determinant is a polynomial in the Gram coefficients:
+            det(phi(B)) = phi(det(B)). This decides nondegeneracy
+            exactly *before* constructing a degenerate quotient
+            module; no flat-base-change inference is being made.
+
+            Compute the unscaled Wall/Cartan--Dieudonne spinor in K when a
+            target field map is specified. Apply the scalar c in *K'*,
+            after pushing the square class forward: c need not lie in K.
+            For a product of m reflections its contribution is [c]^m,
+            which depends only on det(g)=(-1)^m. In the unmapped case
+            retain the existing normalized K-valued character unchanged.
             """
             ring = self.base_ring()
             field = ring.fraction_field()
@@ -6001,20 +6081,10 @@ class Lattices(OwnedCategoryOverBaseRing):
                 OwnedNumberFields,
             )
 
-            # A reduction modulo an odd prime (or into an extension of its
-            # residue field) is a ring map out of R, *not* a field map out
-            # of Frac(R). The target's own spinor norm is well-defined only
-            # if the reduced quadratic form is nondegenerate. Its composite
-            # with the actual orthogonal-group base-change morphism is the
-            # integral G -> F_q^x/(F_q^x)^2 character.
             if (field_map is not None and field_map.domain() is ring
                     and _engine_ring(field_map.codomain()) in SageFiniteFields()):
                 if int(field_map.codomain().characteristic()) == 2:
                     raise ValueError("the reduced spinor norm needs a target field of characteristic different from two")
-                # Determinant is a polynomial in the Gram coefficients:
-                # det(phi(B)) = phi(det(B)). This decides nondegeneracy
-                # exactly *before* constructing a degenerate quotient
-                # module; no flat-base-change inference is being made.
                 if field_map(self.determinant()) == field_map.codomain().zero():
                     raise ValueError("the reduced quadratic form is degenerate over the selected finite field")
                 changed = self.base_change(field_map)
@@ -6031,11 +6101,12 @@ class Lattices(OwnedCategoryOverBaseRing):
                 classes = field.square_class_group()
 
                 def finite_field_spinor(g):
+                    r"""A reflection has determinant -1; the parity of a
+                    Cartan--Dieudonne factorization is exactly its sign.
+                    """
                     representative = lattice_engines._gap_finite_field_spinor_norm_class(
                         self.gram_tensor(), g,
                     )
-                    # A reflection has determinant -1; the parity of a
-                    # Cartan--Dieudonne factorization is exactly its sign.
                     return classes(multiplier * representative
                                    if g.determinant() == -field.one()
                                    else representative)
@@ -6066,12 +6137,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     "change to a selected field with decidable square classes (including "
                     "the available local Q_p fields). No trivial spinor class is inferred."
                 )
-            # Compute the unscaled Wall/Cartan--Dieudonne spinor in K when a
-            # target field map is specified. Apply the scalar c in *K'*,
-            # after pushing the square class forward: c need not lie in K.
-            # For a product of m reflections its contribution is [c]^m,
-            # which depends only on det(g)=(-1)^m. In the unmapped case
-            # retain the existing normalized K-valued character unchanged.
             multiplier = (_spinor_norm_multiplier(field, form_multiplier)
                           if field_map is None else field.one())
             extension = self.orthogonal_group_base_change(ring.fraction_field_map())
@@ -6350,6 +6415,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             (:meth:`_definite_indecomposable_summands`).  Rank one and the
             rank-two determinant obstruction decide further negative cases.
             Otherwise the property remains a proposition.
+
+            Implementation notes:
+
+            A root of square -2 in an orthogonal sum lies wholly in
+            one factor. Connected finite ADE roots span their lattice.
             """
             rank = self.module_rank()
             if not rank.is_finite():
@@ -6375,8 +6445,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             if self in RootLattices():
                 root_type = str(self.root_system_type_name())
                 if root_type[:1] in {"A", "D", "E"} and root_type[1:].isdigit():
-                    # A root of square -2 in an orthogonal sum lies wholly in
-                    # one factor. Connected finite ADE roots span their lattice.
                     return False
             if n == 2 and self.base_ring() is _owned_integers() and self.is_even() is True:
                 if self.determinant() % 4 != 0:
@@ -7196,6 +7264,15 @@ class Lattices(OwnedCategoryOverBaseRing):
             generators: on a 2-elementary discriminant group every bilinear
             value lies in ``(1/2)ZZ/ZZ``, so the cross term ``2b(x,y)`` in
             ``q(x+y)`` is integral.
+
+            Implementation notes:
+
+            In the dual basis the discriminant quadratic form is
+            q(z) = z^T G^(-1) z mod 2Z. Since 2-elementarity gives
+            2*G^(-1) integral, every cross term is integral; q is
+            integer-valued exactly when each diagonal entry of G^(-1)
+            is integral. This is the same Smith-generator criterion
+            without constructing the discriminant quadratic module.
             """
             if _engine_ring(self.base_ring()) is not SageZZ:
                 raise TypeError(
@@ -7208,12 +7285,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             ring = self.base_ring()
             if self.is_unimodular() is True:
                 return ring.zero()
-            # In the dual basis the discriminant quadratic form is
-            # q(z) = z^T G^(-1) z mod 2Z. Since 2-elementarity gives
-            # 2*G^(-1) integral, every cross term is integral; q is
-            # integer-valued exactly when each diagonal entry of G^(-1)
-            # is integral. This is the same Smith-generator criterion
-            # without constructing the discriminant quadratic module.
             inverse = self._integral_gram_inverse()
             return ring(int(any(inverse[i, i] not in SageZZ for i in range(inverse.nrows()))))
 
@@ -7226,6 +7297,15 @@ class Lattices(OwnedCategoryOverBaseRing):
             ``b:A_L^2 -> QQ/ZZ`` is canonically defined.  In particular the
             even level need not equal the exponent of ``A_L``: ``<2>`` has
             discriminant group ``ZZ/2`` but level ``4``.
+
+            Implementation notes:
+
+            Sage's quadratic form uses G as the matrix of 2Q and
+            computes precisely the least N for which N*G^-1 is
+            integral with even diagonal (QuadraticForm.level).
+
+            The odd-lattice discriminant pairing has no quadratic
+            refinement: its exponent is the common denominator of G^-1.
             """
             assert _engine_ring(self.base_ring()) is SageZZ, (
                 f"cannot compute the level of {self!r}: the level is implemented only for lattices over ZZ, and this lattice is over {self.base_ring()}"
@@ -7237,15 +7317,10 @@ class Lattices(OwnedCategoryOverBaseRing):
 
             gram = _engine_component_matrix(self.gram_tensor()).change_ring(SageZZ)
             if self.is_even():
-                # Sage's quadratic form uses G as the matrix of 2Q and
-                # computes precisely the least N for which N*G^-1 is
-                # integral with even diagonal (QuadraticForm.level).
                 from sage.quadratic_forms.quadratic_form import QuadraticForm
 
                 level = QuadraticForm(SageZZ, gram).level()
             else:
-                # The odd-lattice discriminant pairing has no quadratic
-                # refinement: its exponent is the common denominator of G^-1.
                 level = gram.inverse().denominator()
             return _owned_integers()(int(level))
 
@@ -7715,6 +7790,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             At finite rank every generator is paired; at infinite rank the
             pairing rule of the Gram presentation returns the finitely many
             nonzero pairings.
+
+            Implementation notes:
+
+            The j-th entry of v^T G is b(v,e_j). One contraction
+            reads all pairings in the retained selected framing.
             """
             assert element.parent() is self, (
                 f"cannot pair {element!r} against the generators of {self!r}: the vector lies in {element.parent()!r}, not in this lattice"
@@ -7722,8 +7802,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             match self.module_rank().is_finite():
                 case True:
                     if self.value_module() is self.base_ring() and _engine_ring(self.base_ring()) is SageZZ:
-                        # The j-th entry of v^T G is b(v,e_j). One contraction
-                        # reads all pairings in the retained selected framing.
                         ring, labels, gram = self._engine_gram()
                         values = self._engine_coordinate_row(element) * gram
                         return {
@@ -7836,6 +7914,27 @@ class Lattices(OwnedCategoryOverBaseRing):
             At infinite rank this is a represented metric-dual lattice in the
             rational span when the Gram rule supplies an inverse rule.  It is
             not the full algebraic dual returned by :meth:`linear_dual`.
+
+            Implementation notes:
+
+            Over a field the metric dual is again a vector space over
+            that field, and the inverse Gram is an ordinary scalar
+            tensor. Keep it as the defining datum rather than wrapping
+            it in a module-valued bilinear map whose Gram is only an
+            indexed family of evaluations.
+
+            The dual lattice has one value type in every case: the selected
+            restriction-of-scalars module Res_{R -> K}(K).  Even when every
+            inverse-Gram entry lies in R (notably for unimodular lattices),
+            returning an R-valued form here gives its norm a different
+            interface and breaks generic descent through ``underlying_element``.
+
+            ``dual_gram`` is a tensor over Frac(R), on the fraction-field
+            extension of the dual basis. Transfer its coefficients through
+            the selected R-basis by stating the bilinear evaluation in the
+            actual R-module Hom parent.
+
+            x^T G^{-1} y is one engine product on the lowered inverse Gram.
             """
             ring = self.base_ring()
             assert self in FormModules(ring).Nondegenerate(), (
@@ -7850,11 +7949,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             dual_gram = self.gram_tensor().change_ring(fraction_field).dual_pairing()
             dual_module = self.dual_module()
             if ring is fraction_field:
-                # Over a field the metric dual is again a vector space over
-                # that field, and the inverse Gram is an ordinary scalar
-                # tensor. Keep it as the defining datum rather than wrapping
-                # it in a module-valued bilinear map whose Gram is only an
-                # indexed family of evaluations.
                 return _lattice_on_gram(
                     Lattices(ring),
                     dual_module,
@@ -7864,20 +7958,10 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
             scalars = fraction_field.regular_module()
             scalar_generator = next(iter(scalars.module_generators()))
-            # The dual lattice has one value type in every case: the selected
-            # restriction-of-scalars module Res_{R -> K}(K).  Even when every
-            # inverse-Gram entry lies in R (notably for unimodular lattices),
-            # returning an R-valued form here gives its norm a different
-            # interface and breaks generic descent through ``underlying_element``.
             value_module = Modules(fraction_field).restriction_of_scalars(
                 fraction_field.algebra_structure_morphism()
             )(scalars)
-            # ``dual_gram`` is a tensor over Frac(R), on the fraction-field
-            # extension of the dual basis. Transfer its coefficients through
-            # the selected R-basis by stating the bilinear evaluation in the
-            # actual R-module Hom parent.
             labels = tuple(self.module_generating_set())
-            # x^T G^{-1} y is one engine product on the lowered inverse Gram.
             engine_dual_gram = _engine_component_matrix(dual_gram)
             engine = engine_dual_gram.base_ring()
 
@@ -7912,10 +7996,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             linear_dual = self.linear_dual()
 
             def coordinate_functional(label):
+                r"""Finite free form modules retain their algebraic dual
+                on this selected dual basis, rather than as a Mor
+                parent accepting a callable functional.
+                """
                 if self.module_rank().is_finite():
-                    # Finite free form modules retain their algebraic dual
-                    # on this selected dual basis, rather than as a Mor
-                    # parent accepting a callable functional.
                     return linear_dual.module_generator(label)
 
                 def value(source_label):
@@ -8150,6 +8235,28 @@ class Lattices(OwnedCategoryOverBaseRing):
             which is what a whole-map answer needs and what the budget below bounds.  The
             budget counts the loop that will actually run -- the requested residues times the
             translations -- and its refusal names the lattice and that count.
+
+            Implementation notes:
+
+            The loop below is ``(a mod d) x (b mod d) x (w mod d) x (k in K/dK)``:
+            the first three factors *are* the residues of ``L/dL`` (the hyperbolic
+            pair's residue choice is inside them, not a second factor), and the
+            last is the translation that leaves the residue fixed.  So the count
+            is ``residue_count * translation_count``; that product is the loop's
+            size, and it is what the budget below bounds.
+
+            The bilinear form of the complement, one row per ``w`` residue and evaluated
+            against the translation only when the translation is reached.  Evaluating the
+            whole ``|K/dK|``-square table first was the loop's dominant cost -- 2**18
+            entries on ``T_Co`` at divisor two -- and a named class never reads more than
+            one row of it, so the row is what is computed.
+
+            The residues to try.  A residue of L/dL is (a mod d, b mod d, w mod d), and the
+            translation ``w -> w + d k`` leaves it fixed: so the residue is the class's, and
+            only the translation is free.  With ``classes`` given, the class fixes its
+            residue by :meth:`divided_class_residue` and the loop runs that residue alone --
+            one residue instead of ``d**rank`` of them, which is the difference between a
+            construction a caller can ask for a class of and a walk over the whole module.
             """
             ring = self.base_ring()
             divisor = int(divisibility)
@@ -8167,12 +8274,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
             residue_count = divisor ** int(self.module_rank())
             translation_count = divisor ** (int(self.module_rank()) - 2)
-            # The loop below is ``(a mod d) x (b mod d) x (w mod d) x (k in K/dK)``:
-            # the first three factors *are* the residues of ``L/dL`` (the hyperbolic
-            # pair's residue choice is inside them, not a second factor), and the
-            # last is the translation that leaves the residue fixed.  So the count
-            # is ``residue_count * translation_count``; that product is the loop's
-            # size, and it is what the budget below bounds.
             requested_residues = (
                 residue_count if classes is None else len(tuple(dict.fromkeys(classes)))
             )
@@ -8223,11 +8324,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                         if column_coefficient:
                             total += row_coefficient * complement_gram[row][column] * column_coefficient
                 complement_norms[entry] = total
-            # The bilinear form of the complement, one row per ``w`` residue and evaluated
-            # against the translation only when the translation is reached.  Evaluating the
-            # whole ``|K/dK|``-square table first was the loop's dominant cost -- 2**18
-            # entries on ``T_Co`` at divisor two -- and a named class never reads more than
-            # one row of it, so the row is what is computed.
             def cross_row(start):
                 return tuple(
                     sum(
@@ -8290,12 +8386,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                         pairs.append((0, right_coefficient))
                 return tuple(pairs)
 
-            # The residues to try.  A residue of L/dL is (a mod d, b mod d, w mod d), and the
-            # translation ``w -> w + d k`` leaves it fixed: so the residue is the class's, and
-            # only the translation is free.  With ``classes`` given, the class fixes its
-            # residue by :meth:`divided_class_residue` and the loop runs that residue alone --
-            # one residue instead of ``d**rank`` of them, which is the difference between a
-            # construction a caller can ask for a class of and a walk over the whole module.
             if classes is None:
                 residues = [
                     (left_residue, right_residue, start)
@@ -8473,6 +8563,13 @@ class Lattices(OwnedCategoryOverBaseRing):
             The supplied classes are lifted to ``L^#``.  Together with ``L``
             they span ``L'`` inside ``L tensor QQ``; the result is accepted
             exactly when the inherited form is integral on that span.
+
+            Implementation notes:
+
+            Private HNF/span workspace.  Only backend scalars enter this block.
+
+            The image of e_s is the preimage of d e_s under the inclusion of
+            d L' into L, read in the basis of L'.
             """
             assert _engine_ring(self.base_ring()) is SageZZ
             assert self.module_rank().is_finite() and self.is_nondegenerate()
@@ -8514,7 +8611,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 ring.one(),
             )
 
-            # Private HNF/span workspace.  Only backend scalars enter this block.
             backend_denominator = _engine_element(ring, denominator)
             scaled_rows = [
                 [
@@ -8545,8 +8641,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
 
             def basis_inclusion(scalars, rows):
-                # The map scalars^rank -> L sending e_j to the j-th basis
-                # vector of L', whose coordinates in L are rows[j].
+                r"""The map scalars^rank -> L sending e_j to the j-th basis
+                vector of L', whose coordinates in L are rows[j].
+                """
                 space = scalars.matrix_space(rank, rank)
                 coordinates = space.codomain()
                 coordinate_labels = tuple(coordinates.module_generating_set())
@@ -8592,8 +8689,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 integral_gram,
                 module_generators=labels,
             )
-            # The image of e_s is the preimage of d e_s under the inclusion of
-            # d L' into L, read in the basis of L'.
             integral_basis = basis_inclusion(ring, integral_basis_rows)
             images = {}
             for source_position, source_label in enumerate(
@@ -8845,6 +8940,13 @@ class Lattices(OwnedCategoryOverBaseRing):
             Prop. 1.7.4 for the overlattice correspondence in each parity,
             and Example 1.7.5.1 for a subgroup of ``A_{U(2)}`` that is
             bilinear-isotropic and not quadratic-isotropic.
+
+            Implementation notes:
+
+            The twist is taken on the module underlying A_R, which is A_R
+            itself when it is the discriminant module and its bilinear
+            reading when the summand is even inside an odd L, so the classes
+            cross into the twist the same way in both parities.
             """
             ring = self.base_ring()
             assert _engine_ring(ring) is SageZZ, (
@@ -8965,10 +9067,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     second_discriminant, target_classes, quadratic=quadratic
                 )
             )
-            # The twist is taken on the module underlying A_R, which is A_R
-            # itself when it is the discriminant module and its bilinear
-            # reading when the summand is even inside an odd L, so the classes
-            # cross into the twist the same way in both parities.
             second_twist = second_discriminant.twist(-1)
             target_images = {
                 label: second_twist(target_class)
@@ -9077,6 +9175,12 @@ class Lattices(OwnedCategoryOverBaseRing):
             ``p``-elementary exactly when the common denominator of ``G^(-1)``
             divides the prime ``p``.  This tests the exponent directly without
             constructing Smith normal form of the cokernel.
+
+            Implementation notes:
+
+            A unimodular lattice has trivial discriminant group, so its
+            p-elementarity is immediate for every prime. Avoid building
+            the correlation cokernel merely to enumerate no invariants.
             """
             if _engine_ring(self.base_ring()) is not SageZZ:
                 raise TypeError(
@@ -9089,9 +9193,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     f"cannot decide whether {self!r} is p-elementary for p = {prime}: {prime} is not prime"
                 )
             if self.is_unimodular() is True:
-                # A unimodular lattice has trivial discriminant group, so its
-                # p-elementarity is immediate for every prime. Avoid building
-                # the correlation cokernel merely to enumerate no invariants.
                 return True
             denominator = _owned_engine_element(ring, self._integral_gram_inverse().denominator())
             return denominator == ring.one() or denominator == prime
@@ -9334,6 +9435,12 @@ class Lattices(OwnedCategoryOverBaseRing):
                 sage: doubled = U.basis_vector(0) - U.basis_vector(1)
                 sage: U.reflection(ZZ(2) * doubled) == U.reflection(doubled)
                 True
+
+            Implementation notes:
+
+            The line's primitive vector is the representative whose
+            coefficients are the integral ones whenever any are, so the
+            decision and the formula both read it.
             """
             if root.parent() is not self:
                 raise TypeError(
@@ -9345,9 +9452,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             ring = self.base_ring()
             vector = root
             if _engine_ring(ring) is SageZZ and vector.content() != ring.one():
-                # The line's primitive vector is the representative whose
-                # coefficients are the integral ones whenever any are, so the
-                # decision and the formula both read it.
                 vector = vector.primitive_part()
             if not vector.is_integral_reflection_vector():
                 raise ValueError(
@@ -9546,6 +9650,11 @@ class Lattices(OwnedCategoryOverBaseRing):
 
             A dual basis vector that fails any of them gives either a
             non-integral map or the identity, and is not returned.
+
+            Implementation notes:
+
+            The coordinates are the tensor layer's; the pairing below reads
+            them as the rationals its integrality checks compare.
             """
             from sage.rings.integer_ring import ZZ as SageZZ
             from sage.rings.rational_field import QQ as SageQQ
@@ -9561,8 +9670,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             gram_values = [
                 [SageQQ(int(self.b(left, right))) for right in basis] for left in basis
             ]
-            # The coordinates are the tensor layer's; the pairing below reads
-            # them as the rationals its integrality checks compare.
             isotropic_coordinates = tuple(
                 SageQQ(int(entry)) for entry in tensor.coordinates(isotropic)
             )
@@ -9625,6 +9732,20 @@ class Lattices(OwnedCategoryOverBaseRing):
             lattice's generators per parameter.  \(w \notin L\)
             is the point: these transvections act nontrivially on the
             discriminant classes of `L` where the integral ones do not.
+
+            Implementation notes:
+
+            The coordinates are the tensor layer's; the pairing below reads
+            them as the rationals its integrality checks compare.
+
+            The hypotheses are checked on this parameter alone -- the three conditions
+            of `half_vector_transvection_parameters` that involve `w` together with the
+            divisibility of `e` -- because they are exactly the conditions the formula
+            below needs, and every one of them is read on the coordinates already held
+            here.  Asking instead whether `parameter` lies in the family that method
+            returns would recompute that family's scan of the dual lattice's generators
+            and its Gram matrix once per parameter, which is the whole cost of
+            `half_vector_transvection_generators`.
             """
             from sage.rings.integer_ring import ZZ as SageZZ
             from sage.rings.rational_field import QQ as SageQQ
@@ -9639,8 +9760,6 @@ class Lattices(OwnedCategoryOverBaseRing):
             gram_values = [
                 [SageQQ(int(self.b(left, right))) for right in basis] for left in basis
             ]
-            # The coordinates are the tensor layer's; the pairing below reads
-            # them as the rationals its integrality checks compare.
             isotropic_coordinates = tuple(
                 SageQQ(int(entry)) for entry in tensor.coordinates(isotropic)
             )
@@ -9663,14 +9782,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
 
             half_norm = pairing(parameter_coordinates, parameter_coordinates) / SageQQ(2)
-            # The hypotheses are checked on this parameter alone -- the three conditions
-            # of `half_vector_transvection_parameters` that involve `w` together with the
-            # divisibility of `e` -- because they are exactly the conditions the formula
-            # below needs, and every one of them is read on the coordinates already held
-            # here.  Asking instead whether `parameter` lies in the family that method
-            # returns would recompute that family's scan of the dual lattice's generators
-            # and its Gram matrix once per parameter, which is the whole cost of
-            # `half_vector_transvection_generators`.
             assert not any(
                 SageZZ(int(self.b(isotropic, vector))) % SageZZ(2) for vector in basis
             ), (
@@ -10222,9 +10333,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             return VectorPrimitiveExtension(self, element)
 
         def definite_complement_extensions(self, left, right):
-            r"""Return all isometries ``g`` with ``g(left)=right`` in the definite-complement regime."""
+            r"""Return the finite set of isometries ``g`` with ``g(left)=right`` in the definite-complement regime."""
 
-            return _definite_complement_extensions(self, left, right)
+            return Set(_definite_complement_extensions(self, left, right))
 
         def binary_fixed_norm_representatives(self, square, acting_group=None):
             r"""Return the orbit set ``X/G`` of the square fibre ``X = q^{-1}(square)``.
@@ -10258,6 +10369,18 @@ class Lattices(OwnedCategoryOverBaseRing):
                 True
                 sage: L.binary_fixed_norm_representatives(3).cardinality() == NN(0)
                 True
+
+            Implementation notes:
+
+            For a split binary lattice, SO(L) = {+-1} and O(L) is
+            generated by negation and, when it exists, one reversing
+            isometry.  Use that theorem as the exact orbit decision;
+            ``vectors_of_square`` is the complete finite fibre here,
+            so its domain is the action's actual point set.  Building
+            a second equalizer presentation of that same fibre would
+            eagerly reconstruct the form and its value module.
+
+            Definite fibres use their actual finite group action.
             """
             from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
 
@@ -10286,20 +10409,12 @@ class Lattices(OwnedCategoryOverBaseRing):
             else:
                 if discriminant > 0:
                     candidates = self._split_binary_square_fibre(square)
-                    # For a split binary lattice, SO(L) = {+-1} and O(L) is
-                    # generated by negation and, when it exists, one reversing
-                    # isometry.  Use that theorem as the exact orbit decision;
-                    # ``vectors_of_square`` is the complete finite fibre here,
-                    # so its domain is the action's actual point set.  Building
-                    # a second equalizer presentation of that same fibre would
-                    # eagerly reconstruct the form and its value module.
                     action = self._split_binary_square_fibre_action(
                         square,
                         special=restricted,
                     )
                     return action.orbits_presented_by(candidates)
 
-                # Definite fibres use their actual finite group action.
                 from sage_extensions.categories.group.g_sets import FiniteGSets
 
                 candidates = self.vectors_of_square(square)
@@ -10318,7 +10433,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
                 if special_only:
                     return any(extension.determinant() == 1 for extension in extensions)
-                return bool(extensions)
+                return not extensions.is_empty()
 
             action = self.square_fibre_action(
                 square, orbit_relation=lambda left, right: same_orbit(left, right, special_only=False)
@@ -10425,6 +10540,54 @@ class Lattices(OwnedCategoryOverBaseRing):
             indefinite ``C`` outside the theorem's case would have to be
             collapsed by a group that is not known, so this raises with the
             named gap instead of answering with too few vectors.
+
+            Implementation notes:
+
+            The glue is isotropic in A_M = A_<d> perp A_C, so the C-component
+            of a glue class carries exactly the negated value of the <d> one.
+
+            The collapse group is rho_C(O(C)): the whole O(q_C) when that is
+            the image, which it is for an even 2-elementary indefinite C of
+            rank at least three, and otherwise the image of the generators of
+            O(C) itself, which a definite C has finitely many of.  An
+            indefinite C outside the theorem's case has no known generating
+            set, so it is refused rather than collapsed by too small a group.
+
+            The candidates and their collapse are both computations on the
+            invariant factor coordinates of A_C.  In that decomposition a class
+            is a coordinate vector modulo the invariant factors, so `q` is one
+            quadratic function of the coordinates, the additive order is read
+            off them, and an automorphism of the form acts linearly: the filter
+            over the whole group and the orbits under it are one pass over the
+            coordinates each, and no class of A_C is asked for its value or its
+            order.  `O(T)` is still never enumerated.
+
+            On the Smith coordinates q(x) = x^T G x, with the norms of the
+            generators on the diagonal and the lifted pairing off it.  One
+            pullback computes G; the filter compares values as integers scaled
+            by the common denominator of G and of the target value.
+
+            The value module is a quotient of the fraction field, so the
+            congruence is taken modulo its period: for an even lattice, two.
+
+            O(C) = {+-1} for a rank one lattice and its image in O(q_C) is
+            the negation of A_C, which is the identity on a cyclic form of
+            order two; that image is constructed, so a cyclic form with
+            further automorphisms is not collapsed by them.
+
+            A generator of the collapse group acts on the Smith
+            coordinates as the matrix of its images of the generators.
+            Where the theorem applies the group is the whole O(q_C); for a
+            definite C it is the computed image of O(C), whose generators
+            are its isometries' images in the discriminant form.
+
+            the overlattice's selected basis is its own, recomputed from
+            the glue; the vector to follow is the image of the <d>
+            summand's generator under this embedding, not a basis vector
+            of the enlarged lattice that happens to come first.
+
+            the certificate is the isometry from T to the overlattice, so
+            delta is the image of the <d> summand's generator under it
             """
             from math import isqrt, prod
 
@@ -10484,17 +10647,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             complement_form = summand.discriminant_quadratic_form()
             complement_values = complement_form.quadratic_value_module()
             zero_value = complement_values.zero()
-            # The glue is isotropic in A_M = A_<d> perp A_C, so the C-component
-            # of a glue class carries exactly the negated value of the <d> one.
             line_value = complement_values(line_form.q(subgroup_generator))
             rank = int(summand.module_rank())
             target_value = zero_value - line_value
-            # The collapse group is rho_C(O(C)): the whole O(q_C) when that is
-            # the image, which it is for an even 2-elementary indefinite C of
-            # rank at least three, and otherwise the image of the generators of
-            # O(C) itself, which a definite C has finitely many of.  An
-            # indefinite C outside the theorem's case has no known generating
-            # set, so it is refused rather than collapsed by too small a group.
             collapse_by_theorem = False
             collapse_by_image = False
             if rank > 1:
@@ -10516,14 +10671,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     f"available here to compute the image"
                 )
 
-            # The candidates and their collapse are both computations on the
-            # invariant factor coordinates of A_C.  In that decomposition a class
-            # is a coordinate vector modulo the invariant factors, so `q` is one
-            # quadratic function of the coordinates, the additive order is read
-            # off them, and an automorphism of the form acts linearly: the filter
-            # over the whole group and the orbits under it are one pass over the
-            # coordinates each, and no class of A_C is asked for its value or its
-            # order.  `O(T)` is still never enumerated.
             unformed = complement_form.unformed_module()
             engine = unformed._smith_engine()
             assert engine is not None, (
@@ -10593,10 +10740,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
                 for position in range(coordinate_rank)
             )
-            # On the Smith coordinates q(x) = x^T G x, with the norms of the
-            # generators on the diagonal and the lifted pairing off it.  One
-            # pullback computes G; the filter compares values as integers scaled
-            # by the common denominator of G and of the target value.
             gram = _discriminant_gram_on(complement_form, smith_generators, quadratic=True)
             field = ring.fraction_field()
             lifted_gram = tuple(
@@ -10618,8 +10761,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"the values of the form {complement_form} do not lie in one cyclic subgroup of its "
                 f"value module scaled by {denominator}"
             )
-            # The value module is a quotient of the fraction field, so the
-            # congruence is taken modulo its period: for an even lattice, two.
             period = 1
             while complement_values(period) != zero_value:
                 period += 1
@@ -10655,17 +10796,8 @@ class Lattices(OwnedCategoryOverBaseRing):
                 return
 
             if rank == 1:
-                # O(C) = {+-1} for a rank one lattice and its image in O(q_C) is
-                # the negation of A_C, which is the identity on a cyclic form of
-                # order two; that image is constructed, so a cyclic form with
-                # further automorphisms is not collapsed by them.
                 actions = (-numpy.eye(coordinate_rank, dtype=numpy.int64),)
             else:
-                # A generator of the collapse group acts on the Smith
-                # coordinates as the matrix of its images of the generators.
-                # Where the theorem applies the group is the whole O(q_C); for a
-                # definite C it is the computed image of O(C), whose generators
-                # are its isometries' images in the discriminant form.
                 collapse_generators = (
                     complement_form.orthogonal_group().group_generators()
                     if collapse_by_theorem
@@ -10735,10 +10867,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 if enlarged.is_isometric_to(lattice) is not True:
                     continue
                 realizing = enlarged.isometry_to(lattice)
-                # the overlattice's selected basis is its own, recomputed from
-                # the glue; the vector to follow is the image of the <d>
-                # summand's generator under this embedding, not a basis vector
-                # of the enlarged lattice that happens to come first.
                 delta = realizing(
                     inclusion(pair.module_generator(tuple(pair.module_generating_set())[0]))
                 )
@@ -10749,8 +10877,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 assert delta.is_primitive() is True, (
                     f"the vector {delta} obtained from the gluing is not primitive in {lattice!r}"
                 )
-                # the certificate is the isometry from T to the overlattice, so
-                # delta is the image of the <d> summand's generator under it
                 yield delta, realizing.inverse()
 
         def covering_discriminant_classes(self, square):
@@ -10768,6 +10894,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             computed by one pass over the finite discriminant group.  Under
             Eichler's criterion each class carries at most one stable orbit;
             whether a covering class is attained is a separate question.
+
+            Implementation notes:
+
+            The finite Smith module's indexing materializes its full list.
+            Iteration visits the same elements in the same order, exactly once.
             """
             from sage.matrix.constructor import matrix as sage_matrix
             from sage.modules.free_module_element import vector as sage_vector
@@ -10800,8 +10931,6 @@ class Lattices(OwnedCategoryOverBaseRing):
 
             targets_by_order = {}
             matches = []
-            # The finite Smith module's indexing materializes its full list.
-            # Iteration visits the same elements in the same order, exactly once.
             for engine_element in engine:
                 order = int(engine_element.additive_order())
                 target_value = targets_by_order.get(order)
@@ -11448,6 +11577,14 @@ class Lattices(OwnedCategoryOverBaseRing):
                 sage: from sage_extensions.categories.lattices import Lattices
                 sage: Lattices(ZZ)("U")
                 Integral lattice of rank 2 and signature (1, 1)
+
+            Implementation notes:
+
+            The signature is read over the fraction field.  The 5-adic
+            integers have one mathematically -- Q_5 -- but this completion
+            retains no fraction-field construction, so the display states rank
+            and scalar ring rather than asking for data the ring does not
+            supply.  Unavailable data is not nonexistence.
             """
             from sage.rings.integer_ring import ZZ
             from sage.rings.rational_field import QQ
@@ -11458,11 +11595,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 else "Lattice"
             )
             rank = self.module_rank()
-            # The signature is read over the fraction field.  The 5-adic
-            # integers have one mathematically -- Q_5 -- but this completion
-            # retains no fraction-field construction, so the display states rank
-            # and scalar ring rather than asking for data the ring does not
-            # supply.  Unavailable data is not nonexistence.
             from sage_extensions.categories.rings.ring_foundation import (
                 OwnedIntegralDomains,
             )
@@ -11741,6 +11873,15 @@ class Lattices(OwnedCategoryOverBaseRing):
                 sage: e = W.linear_combination({0: AA(2).sqrt(), 1: AA(1)})
                 sage: f = e.hyperbolic_partner()
                 sage: assert W.q(f) == AA(0) and W.b(e,f) == AA(1)
+
+            Implementation notes:
+
+            ``modulus*v`` lies among the relations for every ``v`` of the
+            kernel, so every class of ``K/(ZZ*self + modulus*K)`` is killed
+            by ``modulus``.  This construction states that torsion
+            placement, and the placement is what enumerates the classes;
+            the quotient map sends the generator of each name to the
+            generator of the same name.
             """
             lattice = self.parent()
             ring = lattice.base_ring()
@@ -11783,12 +11924,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                     )
                     + (kernel.inclusion().lift(self),)
                 )
-                # ``modulus*v`` lies among the relations for every ``v`` of the
-                # kernel, so every class of ``K/(ZZ*self + modulus*K)`` is killed
-                # by ``modulus``.  This construction states that torsion
-                # placement, and the placement is what enumerates the classes;
-                # the quotient map sends the generator of each name to the
-                # generator of the same name.
                 residues = Modules(ring).FinitelyPresented().Torsion()(
                     relations.inclusion()
                 )
@@ -12001,6 +12136,14 @@ class Lattices(OwnedCategoryOverBaseRing):
             Over ``ZZ`` this test agrees with ``s_r`` preserving the lattice
             exactly on primitive vectors, and :meth:`reflection` therefore asks
             it of the line's primitive vector.
+
+            Implementation notes:
+
+            s_r exists only for b(r, r) != 0, so a vector of square zero is not one.
+
+            b(r,e_j) are the entries of the selected Gram contraction.
+            Divisibility of their doubles by b(r,r) is the exact
+            integral coefficient criterion, without field coercions.
             """
 
             parent = self.parent()
@@ -12010,12 +12153,8 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             norm = ring(self.q())
             if norm == ring.zero():
-                # s_r exists only for b(r, r) != 0, so a vector of square zero is not one.
                 return False
             if parent.module_rank().is_finite() and parent.value_module() is ring and _engine_ring(ring) is SageZZ:
-                # b(r,e_j) are the entries of the selected Gram contraction.
-                # Divisibility of their doubles by b(r,r) is the exact
-                # integral coefficient criterion, without field coercions.
                 _ring, _labels, gram = parent._engine_gram()
                 pairings = parent._engine_coordinate_row(self) * gram
                 return all(2 * entry % int(norm) == 0 for entry in pairings)
@@ -12324,16 +12463,19 @@ class EvenTwoElementaryLattices(OwnedCategoryOverBaseRing):
             The rank, the length of the discriminant group and \(\delta\) are
             three natural numbers, so the triple is a point of
             \(\mathbb N^3\).
+
+            Implementation notes:
+
+            Membership in this category already establishes evenness and
+            2-elementarity in its constructor. For a finite nondegenerate
+            integral lattice, |det(G)| is |A_L|; since A_L is elementary
+            abelian of exponent 2, |A_L| = 2^a where a is its length. Avoid
+            recomputing Smith invariant factors merely to recover a. Compute
+            delta from the same integral Gram inverse without calling
+            ``self.delta()``: that public validator repeats the evenness and
+            2-elementarity checks already proved by this category's
+            constructor, including another discriminant-exponent check.
             """
-            # Membership in this category already establishes evenness and
-            # 2-elementarity in its constructor. For a finite nondegenerate
-            # integral lattice, |det(G)| is |A_L|; since A_L is elementary
-            # abelian of exponent 2, |A_L| = 2^a where a is its length. Avoid
-            # recomputing Smith invariant factors merely to recover a. Compute
-            # delta from the same integral Gram inverse without calling
-            # ``self.delta()``: that public validator repeats the evenness and
-            # 2-elementarity checks already proved by this category's
-            # constructor, including another discriminant-exponent check.
             determinant = abs(int(self.determinant()))
             delta = self.base_ring().zero()
             if determinant != 1:
@@ -13311,9 +13453,10 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 return result
 
             def isometry(parameter):
-                # The Eichler-type transvection is given by its generator images
-                # in O(L) itself (``CON-17``); its inverse is the transvection
-                # at ``-parameter``, computed on request.
+                r"""The Eichler-type transvection is given by its generator images
+                in O(L) itself (``CON-17``); its inverse is the transvection
+                at ``-parameter``, computed on request.
+                """
                 forward = ambient.Mor(ambient)({
                     label: ambient.module_generator(label)
                     + shift(parameter, ambient.module_generator(label))
@@ -14539,6 +14682,14 @@ class RootLattices(OwnedCategory):
             It is the image under the framing morphism \(R^n \to L\), whose
             basis vectors go to the simple roots, of the coefficient vector of
             the highest root in the basis of simple roots.
+
+            Implementation notes:
+
+            Sage numbers a Cartan type's simple roots in its own order; this
+            lattice fixed its order when the simple-root framing was chosen.
+            The two orders are identified by the Dynkin graph, whose edges are
+            the nonzero off-diagonal pairings, so the coefficient of each of
+            this lattice's simple roots is read at the matched Sage index.
             """
             from sage.combinat.root_system.root_system import RootSystem
 
@@ -14550,11 +14701,6 @@ class RootLattices(OwnedCategory):
             coefficients = (
                 RootSystem(cartan_type).root_lattice().highest_root().to_vector()
             )
-            # Sage numbers a Cartan type's simple roots in its own order; this
-            # lattice fixed its order when the simple-root framing was chosen.
-            # The two orders are identified by the Dynkin graph, whose edges are
-            # the nonzero off-diagonal pairings, so the coefficient of each of
-            # this lattice's simple roots is read at the matched Sage index.
             generators = tuple(self.simple_roots())
             gram = [
                 [self.b(left, right) for right in generators] for left in generators
