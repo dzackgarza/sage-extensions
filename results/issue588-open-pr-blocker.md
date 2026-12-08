@@ -471,3 +471,26 @@ Fresh in-session verification at the same tip is
 byte-identical to `575c7b39` (the bytes both full rows measured), the six owner
 tests pass 3/2/5/2/1/1, lint is 0 findings, and both small kernel rows keep
 4 edges over 3 line and 2 plane cusps with digest `47249bbc…9085`.
+
+State at `4966d654` plus this record (2026-12-08). The branch is pushed
+(`HEAD == origin/itree/588`), the working tree is clean, `src/` and `tests/`
+change in exactly 2 files and 22 added lines, and `results/issue588-pr-body.md`
+ends with `Closes #588`. The three PR-creating routes were probed again at
+`f11e59f4` and refused exactly as before; the probe is
+`results/issue588-pr-attempt-2026-12-08.log`. `gh pr list --head itree/588
+--state all` returns `[]`, so no pull request exists.
+
+Two things are therefore outstanding and neither is the agent's to do:
+
+1. **Open the pull request.** Either enable *Settings → Actions → General →
+   "Allow GitHub Actions to create and approve pull requests"* and re-run the
+   worker, or open it from `itree/588` with an owner credential, using
+   `results/issue588-pr-body.md` as the body (it already ends with `Closes
+   #588`). The one-click page is
+   `https://github.com/dzackgarza/sage-extensions/compare/main...itree/588?expand=1`.
+2. **Start CI**, if wanted: `gh workflow run development.yml --ref itree/588`
+   (workflow dispatch is refused to this token with the same 403).
+
+The full acceptance, its independent re-runs, the row-own cost of both group
+paths and the focused verification at the tip are in
+`results/issue588-pr-body.md` and `results/issue588-span-row-cost.md`.
