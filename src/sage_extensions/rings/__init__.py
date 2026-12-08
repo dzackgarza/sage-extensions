@@ -1,4 +1,24 @@
-r"""Owned ring implementations and the public ring-construction surface."""
+r"""Owned ring implementations and the public ring-construction surface.
+
+The session's scalar names.  Each is the one owned object of its name, bound
+here in this module's body so that the session imports it from this module's
+``__all__`` like every other name it publishes: a name's definition and its
+binding are the same statement, and no function of another module writes the
+session's namespace while it imports (AGENTS, §4 "One source of truth, stated
+once, inline").
+
+The two classes of real algebraic integers that the growth rate of a Coxeter
+system lies in: a Perron number is the growth rate of an entropy, and a
+cocompact hyperbolic reflection group has a Salem number (Parry).
+
+AGENTS.md, *The preamble is a universe over Sage*: "where Sage spells one
+mathematical operation several ways, the preamble picks one spelling and the
+others do not exist in the session".  The session spells F_q and ZZ/(n) as
+GF and Zmod (and the category constructor PrimeFields()(p)); Sage's other
+spellings of the same constructors -- IntegerModRing and Integers
+(sage/rings/all.py), FiniteField (sage/rings/finite_rings/all.py) -- are
+removed from a session scope that sage.all populated, not rebound to stubs.
+"""
 
 from sage_extensions.categories.rings.commutative_algebra import (
     AdicCompletions,
@@ -18,6 +38,7 @@ from sage_extensions.categories.rings.number_fields import (
     CyclotomicField as _CyclotomicField,
 )
 from sage_extensions.categories.rings.number_fields import (
+    NumberFields,
     NumberFieldsWithChosenPrimitiveElement,
     OwnedNumberFields,
 )
@@ -155,18 +176,9 @@ def QuadraticField(discriminant, name="a"):
     return _QuadraticField(discriminant, name)
 
 
-# The session's scalar names.  Each is the one owned object of its name, bound
-# here in this module's body so that the session imports it from this module's
-# ``__all__`` like every other name it publishes: a name's definition and its
-# binding are the same statement, and no function of another module writes the
-# session's namespace while it imports (AGENTS, §4 "One source of truth, stated
-# once, inline").
 ZZ = _owned_integers()
 QQ = _owned_rationals()
 AA = _public_commutative_ring(_owned_real_algebraic_numbers())
-# The two classes of real algebraic integers that the growth rate of a Coxeter
-# system lies in: a Perron number is the growth rate of an entropy, and a
-# cocompact hyperbolic reflection group has a Salem number (Parry).
 PerronNumbers = _perron_numbers()
 SalemNumbers = _salem_numbers()
 QQbar = _public_commutative_ring(_owned_algebraic_numbers())
@@ -211,13 +223,6 @@ def _restore_session_ring_bindings(scope: dict) -> None:
         scope.pop(name, None)
 
 
-# AGENTS.md, *The preamble is a universe over Sage*: "where Sage spells one
-# mathematical operation several ways, the preamble picks one spelling and the
-# others do not exist in the session".  The session spells F_q and ZZ/(n) as
-# GF and Zmod (and the category constructor PrimeFields()(p)); Sage's other
-# spellings of the same constructors -- IntegerModRing and Integers
-# (sage/rings/all.py), FiniteField (sage/rings/finite_rings/all.py) -- are
-# removed from a session scope that sage.all populated, not rebound to stubs.
 _REMOVED_ENGINE_SPELLINGS = ("FiniteField", "IntegerModRing", "Integers")
 
 
@@ -247,6 +252,7 @@ __all__ = [
     "LocalRings",
     "NoetherianRings",
     "NonNegativeReals",
+    "NumberFields",
     "NumberFieldsWithChosenPrimitiveElement",
     "OrderedRings",
     "Orders",

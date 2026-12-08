@@ -82,6 +82,15 @@ def _number_field_engine(polynomial):
     A cyclotomic ``f = Phi_n`` is realized by Sage's cyclotomic field, whose
     arithmetic converts GAP's cyclotomic numbers (the character values of
     ``groups.py``); any other ``f`` by Sage's number field with no embedding.
+
+    No embedding (CON-08): Sage's default cyclotomic field carries
+    zeta_n -> e^{2 pi i/n}; embedding=None is accepted by
+    CyclotomicFieldFactory.create_key (number_field.py:1122).
+    GAP conversion does not read the embedding: _coerce_from_gap
+    writes CoeffsCyc in self.gen(), and a UCF element converts
+    through _coerce_from_other_cyclotomic_field's
+    _lift_cyclotomic_element (number_field.py:11376, 11431;
+    universal_cyclotomic_field.py to_cyclotomic_field).
     """
     ring = element_parent(polynomial)
     (label,) = ring.variable_names()
@@ -89,14 +98,6 @@ def _number_field_engine(polynomial):
     if all(coefficient in SageZZ for coefficient in engine_polynomial.list()):
         order = engine_polynomial.change_ring(SageZZ).is_cyclotomic(certificate=True)
         if order:
-            # No embedding (CON-08): Sage's default cyclotomic field carries
-            # zeta_n -> e^{2 pi i/n}; embedding=None is accepted by
-            # CyclotomicFieldFactory.create_key (number_field.py:1122).
-            # GAP conversion does not read the embedding: _coerce_from_gap
-            # writes CoeffsCyc in self.gen(), and a UCF element converts
-            # through _coerce_from_other_cyclotomic_field's
-            # _lift_cyclotomic_element (number_field.py:11376, 11431;
-            # universal_cyclotomic_field.py to_cyclotomic_field).
             return _SageCyclotomicField(int(order), label, embedding=None)
     return _SageNumberField(engine_polynomial, label)
 
@@ -261,6 +262,22 @@ def _order_in(field, engine_order):
     with one lattice are one order.  Its integral basis is the basis the
     realization holds.  ``ZZ`` is the order of ``QQ``, and is not reached
     here (``K.ring_of_integers()`` answers it for ``QQ``).
+
+    The cache key is the lattice in the canonical power basis, not the
+    supplied Sage order object. Rebuild from the echelonized lattice rows so
+    two engine orders with the same lattice cannot select different bases
+    merely because they arrived with different generator families.
+
+    Dedekind placement is intrinsic to the canonical lattice, not to which
+    constructor first interns it. The integral closure is the distinguished
+    lattice supplied by the field's ring_of_integers construction. Compare
+    exact lattice data against that defining object; do not call the
+    engine's is_maximal() oracle and do not key the cache by a route flag.
+
+    A maximal order is a PID exactly when its field has class number one;
+    the decision is the owned exact one, taken here so the placement states a
+    theorem rather than a guess.  Non-maximal orders are left unplaced: h = 1
+    does not make an arbitrary order a PID.
     """
     if field is _owned_rationals():
         return _owned_integers()
@@ -274,16 +291,7 @@ def _order_in(field, engine_order):
     assert engine_order.number_field() is canonical_field, (
         f"{engine_order} is not an order of {field}"
     )
-    # The cache key is the lattice in the canonical power basis, not the
-    # supplied Sage order object. Rebuild from the echelonized lattice rows so
-    # two engine orders with the same lattice cannot select different bases
-    # merely because they arrived with different generator families.
     lattice_rows = _power_basis_lattice(engine_order)
-    # Dedekind placement is intrinsic to the canonical lattice, not to which
-    # constructor first interns it. The integral closure is the distinguished
-    # lattice supplied by the field's ring_of_integers construction. Compare
-    # exact lattice data against that defining object; do not call the
-    # engine's is_maximal() oracle and do not key the cache by a route flag.
     integral_closure_rows = _power_basis_lattice(canonical_field.ring_of_integers())
     dedekind = lattice_rows == integral_closure_rows
     canonical_generators = tuple(
@@ -298,10 +306,6 @@ def _order_in(field, engine_order):
     assert _power_basis_lattice(canonical_order) == lattice_rows, (
         f"reconstructing the canonical lattice rows changed the order lattice of {engine_order}"
     )
-    # A maximal order is a PID exactly when its field has class number one;
-    # the decision is the owned exact one, taken here so the placement states a
-    # theorem rather than a guess.  Non-maximal orders are left unplaced: h = 1
-    # does not make an arbitrary order a PID.
     principal_ideal_domain = bool(dedekind and field.class_number() == 1)
     return _OwnedRingParent(
         canonical_order,
@@ -404,6 +408,10 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
 
     def super_categories(self):
         return [OwnedRings().Division().Commutative()]
+
+    def ring_of_integers(self):
+        r"""Return the functor from number fields to orders."""
+        return OwnedOrders().fraction_field_adjunction().right_adjoint()
 
     class ParentMethods:
 
@@ -517,6 +525,10 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
             Every embedding is a ring map, an element of ``Mor(K, target)``.
             The codomain ``AA``, ``RR`` or ``CC`` is not promoted to a finite
             extension of ``QQ``.
+
+            An embedding K -> RR (K -> CC) has image in the real (complex)
+            algebraic numbers AA (QQbar), since every element of K is
+            algebraic over QQ.
             """
 
             if target not in OwnedRings().Division().Commutative():
@@ -534,9 +546,6 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
             from sage.rings.qqbar import AA as SageAA
             from sage.rings.qqbar import QQbar as SageQQbar
 
-            # An embedding K -> RR (K -> CC) has image in the real (complex)
-            # algebraic numbers AA (QQbar), since every element of K is
-            # algebraic over QQ.
             match target:
                 case ExactRealField():
                     algebraic_numbers = SageAA
@@ -697,7 +706,13 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
 
         @cached_method
         def as_algebra(self):
-            r"""Return this field with its selected finite ``QQ``-algebra presentation."""
+            r"""Return this field with its selected finite ``QQ``-algebra presentation.
+
+            A relative generator need not generate K over QQ.  Sage's
+            absolute model supplies both the chosen absolute primitive
+            element in this same engine and exact conversion to its
+            one-variable QQ presentation.
+            """
             from sage_extensions.categories.algebras.free_algebras import (
                 _presented_algebra_on_engine,
             )
@@ -710,10 +725,6 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
             presentation_lift = None
             finite_free_coordinates = None
             if not engine.is_absolute():
-                # A relative generator need not generate K over QQ.  Sage's
-                # absolute model supplies both the chosen absolute primitive
-                # element in this same engine and exact conversion to its
-                # one-variable QQ presentation.
                 absolute = engine.absolute_field("absolute_generator")
                 from_absolute, to_absolute = absolute.structure()
                 primitive = from_absolute(absolute.gen())
@@ -757,6 +768,13 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
             ``a``.  Elements cross between ``K`` and that presentation through
             the identification :meth:`multiplication_morphism` uses.  A map
             out of any other field takes the general contract.
+
+            The number-field constructor already selected the power
+            basis over its defining coefficient field. Do not rebuild
+            that basis by asking ``as_algebra()`` for its framing: the
+            latter is the algebra-generator presentation and may not
+            yet have installed its framing while ring construction is
+            asking for the module basis.
             """
             from sage_extensions.categories.modules.native_modules import (
                 _NativeModuleBasis,
@@ -772,12 +790,6 @@ class OwnedNumberFields(CategoryPacketMethods, OwnedCategory):
                 and native_basis.is_basis()
                 and native_basis.source().base_ring() is ring_map.domain()
             ):
-                # The number-field constructor already selected the power
-                # basis over its defining coefficient field. Do not rebuild
-                # that basis by asking ``as_algebra()`` for its framing: the
-                # latter is the algebra-generator presentation and may not
-                # yet have installed its framing while ring construction is
-                # asking for the module basis.
                 return native_basis
             algebra = self.as_algebra()
             framing = algebra.framing_morphism()
@@ -1056,7 +1068,11 @@ class OrdersWithChosenIntegralBasis(OwnedCategory):
             return cardinal(1 if engine is SageZZ else engine.rank())
 
 
+NumberFields = OwnedNumberFields
+
+
 __all__ = [
+    "NumberFields",
     "NumberFieldsWithChosenPrimitiveElement",
     "OrdersWithChosenIntegralBasis",
     "OwnedNumberFields",
