@@ -1,5 +1,4 @@
 from sage_extensions.all import *
-from sage_extensions.categories.algebras.algebras import Algebras
 
 
 def test_the_integers_are_the_initial_ring() -> None:
@@ -11,6 +10,15 @@ def test_the_integers_are_the_initial_ring() -> None:
 
 def test_the_integers_are_the_ring_of_integers_of_the_rationals() -> None:
     assert NumberFields().ring_of_integers()(QQ) is ZZ
+
+
+def test_ring_of_integers_is_the_existing_right_adjoint() -> None:
+    field = QuadraticField(2, "a")
+    functor = NumberFields().ring_of_integers()
+    assert functor.domain() == NumberFields()
+    assert functor.codomain() == Orders()
+    assert functor is Orders().fraction_field_adjunction().right_adjoint()
+    assert functor(field) is field.ring_of_integers()
 
 
 def test_the_categories_of_the_integers() -> None:
