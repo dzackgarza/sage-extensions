@@ -99,6 +99,7 @@ aggregate high-water mark of the whole job) and `memory.events`.
 | `memory.events` | `max 0 oom 0 oom_kill 0` | `max 0 oom 0 oom_kill 0` |
 | edges / line / plane cusps | 569160 / 527 / 189720 | 569160 / 527 / 189720 |
 | distinct spans / primitive representatives | 189720 / 189720 | 189720 / 189720 |
+| driver work / incidence calls | 3407.6 s / 2125.4 s | 5031.6 s / 2291.4 s |
 | ordered endpoint SHA-256 | `0b9b01d7…c04f` | `153f054f…7271` |
 | exit | 0 | 0 |
 

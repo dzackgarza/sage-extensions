@@ -1,0 +1,8 @@
+# PR creation attempt at 5579c9eadd19e5fd2952a711355d7ff378790e94 (2026-12-08T16:57:52Z)
+
+## gh pr create
+Warning: 2 uncommitted changes
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+gh_exit=1
+
+## gh pr list --head itree/588
