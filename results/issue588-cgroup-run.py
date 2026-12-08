@@ -39,18 +39,55 @@ IMAGE = "ghcr.io/dzackgarza/sage:develop"
 WORK_ROOT = "/home/runner/work"
 CONTAINER_ROOT = "/__w"
 REPOSITORY = "/__w/sage-extensions/sage-extensions"
+SOURCE_ROOT = REPOSITORY + "/src"
 MEMORY_BYTES = 4 * 1024**3
 
 DRIVER = REPOSITORY + "/results/issue588-kernel-incidence-acceptance.py"
+
+# The image bakes an editable `sage_extensions` whose `.pth` names
+# `/repos/sage-extensions/src`, a copy of the repository at image-build time.
+# That copy predates the #588 release, so a run that lets the baked `.pth` win
+# measures the old source.  `PYTHONPATH` precedes `site-packages` on `sys.path`,
+# so it names the branch's bytes; the wrapper then proves the imported module is
+# that copy and that it carries the release before the row is measured.
+PREFLIGHT = r"""
+/sage/.venv/bin/python - <<'PY'
+import hashlib
+
+import sage_extensions
+from sage_extensions.categories import orthogonal_quotients
+
+module = sage_extensions.__file__
+source_path = orthogonal_quotients.__file__
+if not module.startswith("/__w/sage-extensions/sage-extensions/src/"):
+    raise SystemExit("wrong sage_extensions source: " + module)
+with open(source_path) as handle:
+    source = handle.read()
+if "released instead of holding one group element" not in source:
+    raise SystemExit("the measured source lacks the #588 release: " + source_path)
+print("sage_extensions=" + module)
+print("orthogonal_quotients=" + source_path)
+print("source_sha256=" + hashlib.sha256(source.encode()).hexdigest())
+PY
+"""
 
 WRAPPER = r"""
 set -u
 export HOME=/tmp/issue588home
 mkdir -p "$HOME"
 cd {repository}
+git config --global --add safe.directory {repository}
+echo "git_head=$(git -C {repository} rev-parse HEAD)"
 echo "cgroup.memory.max=$(cat /sys/fs/cgroup/memory.max)"
 echo "cgroup.memory.swap.max=$(cat /sys/fs/cgroup/memory.swap.max)"
 echo "cgroup.memory.peak.before=$(cat /sys/fs/cgroup/memory.peak)"
+{preflight}
+preflight_status=$?
+echo "preflight_status=$preflight_status"
+if [ "$preflight_status" -ne 0 ]; then
+    echo "the measured source is not the branch's; refusing to run the row"
+    exit 90
+fi
 {command}
 status=$?
 echo "exit_status=$status"
@@ -113,6 +150,7 @@ def container_body(command: str) -> dict:
         "PYTHON_JULIAPKG_EXE=/opt/julia/bin/julia",
         "PKG_CONFIG_PATH=/sage/.venv/lib/pkgconfig",
         "NORMALIZ_LOCAL_DIR=/sage/.venv",
+        f"PYTHONPATH={SOURCE_ROOT}",
     ]
     return {
         "Image": IMAGE,
@@ -163,6 +201,7 @@ def main(argv: list[str]) -> int:
         parser.error("--group is required unless --control is given")
     command = WRAPPER.format(
         repository=REPOSITORY,
+        preflight=PREFLIGHT,
         command=f"/sage/.venv/bin/python {DRIVER} --group {arguments.group} --cap 5400",
     )
     print(f"# {arguments.group}: complete row under memory.max={MEMORY_BYTES} bytes, swap.max=0")

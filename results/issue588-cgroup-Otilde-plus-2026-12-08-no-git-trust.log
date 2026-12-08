@@ -1,0 +1,54 @@
+# Otilde+: complete row under memory.max=4294967296 bytes, swap.max=0
+cgroup.memory.max=4294967296
+cgroup.memory.swap.max=0
+cgroup.memory.peak.before=4857856
+sage_extensions=/__w/sage-extensions/sage-extensions/src/sage_extensions/__init__.py
+orthogonal_quotients=/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/orthogonal_quotients.py
+source_sha256=e975c7d1910713c9e3cd03f41ef2a9a3720146af9392f20c7428cbc49f5639b6
+preflight_status=0
+[Otilde+] the row's route: divided-class, as the run asked (decided in 0.0 s)
+Traceback (most recent call last):
+  File "/__w/sage-extensions/sage-extensions/tests/coble_gamma_co_2_incidence_rows.py", line 762, in run_row
+    incidences = row_relation(subgroup, taken)
+  File "/__w/sage-extensions/sage-extensions/tests/coble_gamma_co_2_incidence_rows.py", line 495, in row_relation
+    return subgroup.tits_building_incidence_by_divided_classes()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/group/predicate_subgroups.py", line 1272, in tits_building_incidence_by_divided_classes
+    for _plane_cusp, entries in self.divided_class_incidence_of_planes(
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.cusps(2)
+        ^^^^^^^^^^^^^
+    ):
+    ^
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/group/predicate_subgroups.py", line 1346, in divided_class_incidence_of_planes
+    line_cusps_by_key = self._divided_class_incidence_basis(quotient)
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/group/predicate_subgroups.py", line 1366, in _divided_class_incidence_basis
+    for cusp in self.cusps(1):
+                ~~~~~~~~~~^^^
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/sets/finite_ordered_sets.py", line 1161, in __iter__
+    point = next(self._points)
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/group/predicate_subgroups.py", line 858, in <genexpr>
+    for representative in _yield_subgroup_isotropic_orbit_representatives(
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, rank, resume_after=resume_after
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/categories/orthogonal_quotients.py", line 5041, in _yield_subgroup_isotropic_orbit_representatives
+    with stage("discriminant image", row):
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/uv-python/cpython-3.14.10-linux-x86_64-gnu/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/timing.py", line 460, in stage
+    "commit": current_commit(),
+              ~~~~~~~~~~~~~~^^
+  File "/__w/sage-extensions/sage-extensions/src/sage_extensions/timing.py", line 356, in current_commit
+    assert checkout is not None, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: /__w/sage-extensions/sage-extensions/src/sage_extensions carries no source_revision, and the tree above it is not a source checkout of sage-extensions -- none of its pyproject.toml declares that project, or its git does not track this module -- so this installation knows no revision to attribute its timing records to
+[Otilde+] error: the row step raised AssertionError: /__w/sage-extensions/sage-extensions/src/sage_extensions carries no source_revision, and the tree above it is not a source checkout of sage-extensions -- none of its pyproject.toml declares that project, or its git does not track this module -- so this installation knows no revision to attribute its timing records to
+exit_status=4
+cgroup.memory.peak.bytes=450322432
+cgroup.memory.events=low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 sock_throttled 0 
+# wall_seconds=13.2
+EXIT=4

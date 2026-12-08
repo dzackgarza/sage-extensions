@@ -1,5 +1,24 @@
-# pull-request route probe at 7a89d0edba652987a45e9ce4535ad301d33fc41d (2026-12-08T03:28:06Z)
-Warning: 1 uncommitted change
+# #588 pull-request probe at a6afe79d76b9f888cfe297d4df4602dd91496eb0, 2026-12-08T15:32:02Z
+## gh pr create
+Warning: 10 uncommitted changes
 pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
---- REST
-{"message":"GitHub Actions is not permitted to create or approve pull requests.","documentation_url":"https://docs.github.com/rest/pulls/pulls#create-a-pull-request","status":"403"}gh: GitHub Actions is not permitted to create or approve pull requests. (HTTP 403)
+EXIT=1
+
+## REST POST /pulls (draft)
+HTTP/2 403 
+date: Tue, 08 Dec 2026 15:32:04 GMT
+content-type: application/json; charset=utf-8
+content-length: 195
+x-github-media-type: github.v3; format=json
+x-accepted-github-permissions: pull_requests=write
+x-github-api-version-selected: 2022-11-28
+access-control-expose-headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+access-control-allow-origin: *
+strict-transport-security: max-age=31536000; includeSubdomains; preload
+x-frame-options: deny
+x-content-type-options: nosniff
+
+## pr list
+
+## permissions
+{"admin":false,"maintain":false,"pull":false,"push":false,"triage":false}

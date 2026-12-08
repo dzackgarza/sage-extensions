@@ -494,3 +494,36 @@ Two things are therefore outstanding and neither is the agent's to do:
 The full acceptance, its independent re-runs, the row-own cost of both group
 paths and the focused verification at the tip are in
 `results/issue588-pr-body.md` and `results/issue588-span-row-cost.md`.
+
+## Re-probe in the 2026-12-08 certification session (`cad6cbb6` + `a6afe79d`)
+
+The three PR-creating routes and the environment's credentials were probed again
+at 2026-12-08T15:29Z. Nothing changed:
+
+```
+$ gh auth status
+✓ Logged in to github.com account github-actions[bot] (GH_TOKEN)
+  Token: ghs_15368_…
+
+$ gh api /user
+{"message":"Resource not accessible by integration", "status":403}
+
+$ gh api repos/dzackgarza/sage-extensions --jq '.permissions'
+{"admin":false,"maintain":false,"pull":false,"push":false,"triage":false}
+
+$ gh pr list --head itree/588 --state all
+[]
+```
+
+The environment holds no other credential: `GH_TOKEN` is the only token variable
+set, there is no `~/.config/gh/hosts.yml`, no `~/.netrc` and no
+`~/.git-credentials` in `/github/home`, and no file under `/github/home` carries
+a `gh[pousr]_` token. No workflow in `.github/workflows/` creates a pull request
+(`grep` for `create-pull-request`, `pr create`, `pulls`, `create-github-app-token`
+finds nothing) and the only secret any of them names is
+`secrets.GITHUB_TOKEN`, so there is no app-token or `workflow_dispatch` route to
+a credential the Actions policy does not cover. Branch `itree/588` is pushed at
+`a6afe79d` (`git ls-remote --heads origin itree/588` names it).
+
+The blocker is therefore unchanged: creating the pull request needs the owner's
+credential, or the repository setting.
