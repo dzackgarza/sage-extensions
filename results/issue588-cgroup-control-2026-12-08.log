@@ -1,0 +1,80 @@
+# #588 cgroup control at 2026-12-08T14:50:03Z, db97db2d1f829bcf19d44916f3d4248142c9bc46
+# control: allocating past 4 GiB under memory.max; an OOM kill is the pass
+cgroup.memory.max=4294967296
+allocated_mib=64
+allocated_mib=128
+allocated_mib=192
+allocated_mib=256
+allocated_mib=320
+allocated_mib=384
+allocated_mib=448
+allocated_mib=512
+allocated_mib=576
+allocated_mib=640
+allocated_mib=704
+allocated_mib=768
+allocated_mib=832
+allocated_mib=896
+allocated_mib=960
+allocated_mib=1024
+allocated_mib=1088
+allocated_mib=1152
+allocated_mib=1216
+allocated_mib=1280
+allocated_mib=1344
+allocated_mib=1408
+allocated_mib=1472
+allocated_mib=1536
+allocated_mib=1600
+allocated_mib=1664
+allocated_mib=1728
+allocated_mib=1792
+allocated_mib=1856
+allocated_mib=1920
+allocated_mib=1984
+allocated_mib=2048
+allocated_mib=2112
+allocated_mib=2176
+allocated_mib=2240
+allocated_mib=2304
+allocated_mib=2368
+allocated_mib=2432
+allocated_mib=2496
+allocated_mib=2560
+allocated_mib=2624
+allocated_mib=2688
+allocated_mib=2752
+allocated_mib=2816
+allocated_mib=2880
+allocated_mib=2944
+allocated_mib=3008
+allocated_mib=3072
+allocated_mib=3136
+allocated_mib=3200
+allocated_mib=3264
+allocated_mib=3328
+allocated_mib=3392
+allocated_mib=3456
+allocated_mib=3520
+allocated_mib=3584
+allocated_mib=3648
+allocated_mib=3712
+allocated_mib=3776
+allocated_mib=3840
+allocated_mib=3904
+allocated_mib=3968
+bash: line 15:    11 Killed                  /sage/.venv/bin/python - <<'PY'
+blocks = []
+try:
+    while True:
+        blocks.append(bytearray(64 * 1024 * 1024))
+        print("allocated_mib=%d" % (len(blocks) * 64), flush=True)
+except MemoryError:
+    print("MemoryError after allocated_mib=%d" % (len(blocks) * 64), flush=True)
+    raise SystemExit(3)
+PY
+
+exit_status=137
+cgroup.memory.events=low 0 high 0 max 20 oom 1 oom_kill 1 oom_group_kill 0 sock_throttled 0 
+# wall_seconds=2.6
+EXIT=137
