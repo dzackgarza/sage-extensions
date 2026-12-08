@@ -1,0 +1,13 @@
+# final pull-request route probe at c7ff802615d15bcf0137f4b3934bda0c65bdaeeb (2026-12-08T08:59:33Z)
+## gh pr create
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+gh_exit=1
+## REST
+{
+  "message": "GitHub Actions is not permitted to create or approve pull requests.",
+  "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+  "status": "403"
+}
+
+http=403
