@@ -18,32 +18,47 @@ reads `VmHWM` again. No `representative()` is called, so no plane is
 constructed — the row's cost is the spans, the registered finite elements and
 the cusp objects, which is what `#588` replaces the subobjects with.
 
-## Measured (2026-12-07, this branch, `/sage/.venv/bin/python`, 4 CPU, 15 GiB)
+## Measured (2026-12-07 and 2026-12-08, this branch, `/sage/.venv/bin/python`, 4 CPU)
 
 `VmHWM` is the process high-water mark and GAP is loaded as `libgap` in this
 process, so the reading covers the engine too.
 
-| group | baseline | after `cusps(2)` | row increment | bytes per cusp | per-cusp time |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `Otilde+` (`stable_positive_orthogonal_group`) | 304.06 MiB | 465.77 MiB | **161.70 MiB** | **893.7 B** | 0.082 ms |
-| `Otilde` (`stable_orthogonal_group`) | 301.73 MiB | not isolated | not isolated | not isolated | not isolated |
+| group | route `cusps(2)` takes | baseline | after the row | row increment | bytes per cusp | per-cusp time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `Otilde+` (`stable_positive_orthogonal_group`) | proved direct Coble section, **lazy** | 305.54 MiB | 467.38 MiB | **161.84 MiB** | **894.5 B** | 0.056 ms |
+| `Otilde` (`stable_orthogonal_group`) | generic orbit row, **materialized** | 297.75 MiB | 2157.57 MiB | **1859.82 MiB** | **10279 B** | 17.48 ms |
 
-Two runs of the `Otilde+` probe agree: 161.80 MiB / 894.2 B per cusp in the
-first, 161.70 MiB / 893.7 B per cusp in the second.
+Both groups were measured; neither cell is an extrapolation. `Otilde+` was read
+three times — 161.80 MiB / 894.2 B (first), 161.70 MiB / 893.7 B (second,
+`results/issue588-span-row-Otilde-plus.log`) and 161.84 MiB / 894.5 B (third,
+`results/issue588-span-row-Otilde-plus-head.log`) — and `Otilde` once,
+(`results/issue588-span-row-Otilde.log`), whose four events are the baseline,
+the row, the 189 720 distinct spans and `"acceptance": "complete"`. Earlier
+`Otilde` attempts were cut off by this container and are kept as attempts in
+`results/issue588-span-row-Otilde-bound.log`; the completed reading supersedes
+them.
 
-Against the removed cost of 69 570 B per plane, the retained row is **77.8x**
-smaller per plane: 189 720 planes cost 161.70 MiB instead of 12.29 GiB.
+Against the removed cost of 69 570 B and 5.98 ms per plane:
 
-The `Otilde` cell is left empty rather than extrapolated. Its generic build was
-attempted four times and every attempt was cut off by this container — the shell
-harness moved two to the background after their foreground timeout (30 min and
-45 min of user time, `exit=143`) and the server restarted under a third at 4 min
-(`results/issue588-span-row-Otilde-bound.log` ends at the baseline line for that
-reason). `VmHWM` was at least 1.5 GiB while the build ran. What the record does
-establish for `Otilde` is a fact about the acceptance log, not an extrapolation:
-its 1949.82 MiB peak is already the recorded mark at audit position 10000, with
-179720 representatives still to build, so the whole row's peak *is* the row
-build's peak.
+| group | per plane before | per plane after | factor |
+| --- | ---: | ---: | ---: |
+| `Otilde+` | 69 570 B | 894.5 B | **77.8x** |
+| `Otilde` | 69 570 B | 10 279 B | **6.8x** |
+
+So 189 720 planes cost 161.84 MiB on the direct section and 1.82 GiB on the
+generic row, instead of 12.29 GiB in both cases. The generic row is the larger
+of the two because it is a *materialized* row of 189 720 cusp objects, one Sage
+parent a plane, while the direct section's row is lazy — it retains the split
+and the finite transports, not the cusps — and builds each cusp only while a
+reader walks it.
+
+Both readings sit under the 2560 MiB bound, and `Otilde`'s is what the whole-row
+acceptance's own peak records: its 1949.82 MiB is already the mark at audit
+position 10000, with 179 720 representatives still to build, so the whole run's
+peak is the row build's peak and not the representatives'. The probe's 2157.57
+MiB and that run's 1949.82 MiB are two independent readings of the same row on
+the same source, 10% apart on allocator behaviour; neither is extrapolated, and
+neither is above the bound.
 
 ## Why the two groups take different routes
 

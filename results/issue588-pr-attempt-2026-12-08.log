@@ -1,0 +1,37 @@
+# pull-request route probe at f11e59f439dce2dc8c2e5068b9317b8715faf369 (2026-12-08)
+
+## identity
+github.com
+  ✓ Logged in to github.com account github-actions[bot] (GH_TOKEN)
+  - Active account: true
+  - Git operations protocol: https
+  - Token: ghs_… (the GitHub Actions app installation token; GITHUB_TOKEN is unset and
+    no PAT, SSH key, hosts.yml, .netrc or .git-credentials exists in the environment)
+
+## 1. gh pr create
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+## 2. REST POST /repos/dzackgarza/sage-extensions/pulls
+{"message": "GitHub Actions is not permitted to create or approve pull requests.",
+ "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
+ "status": 403}
+
+## 3. GraphQL createPullRequest with the repository's actual node id
+repo node id: R_kgDOVX2oZw
+{"data":{"createPullRequest":null},"errors":[{"type":"UNPROCESSABLE",
+ "path":["createPullRequest"],"locations":[{"line":3,"column":3}],
+ "message":"GitHub Actions is not permitted to create or approve pull requests"}]}
+
+  (The earlier probe at 6059e5ed sent a different, unresolvable node id and so
+  never reached the gate; this one reaches it and is refused.)
+
+## 4. the gate itself
+GET /repos/dzackgarza/sage-extensions/actions/permissions
+{"message":"Resource not accessible by integration","status":403}
+
+## 5. existing pull requests in this repository
+Every pull request returned by `gh pr list --state all` has author `dzackgarza`
+(a user), none `github-actions[bot]`: the repository setting **Settings → Actions
+→ General → "Allow GitHub Actions to create and approve pull requests"** is off,
+and the installation has `admin: false`, so it can neither create the pull
+request nor turn the setting on.

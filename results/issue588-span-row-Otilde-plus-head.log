@@ -1,0 +1,7 @@
+# #588 span-row cost, third 'Otilde+' reading at f11e59f4 (2026-12-08T03:02:46Z)
+# selector: results/issue588-span-row-cost.py --group Otilde+
+# note: stopped after the row reading, before the distinct-span pass; the row
+# reading is the span_row event below and the loop it interrupted is the same
+# one results/issue588-span-row-Otilde.log completed for the other route.
+{"event": "baseline", "group": "Otilde+", "high_water_mib": 305.53515625, "seconds": 0.29504220299997996}
+{"baseline_mib": 305.53515625, "bytes_per_cusp": 894.5049125026354, "event": "span_row", "group": "Otilde+", "high_water_mib": 467.37890625, "milliseconds_per_cusp": 0.056158874156651585, "plane_cusps": 189720, "row_mib": 161.84375, "seconds": 10.654461604999938}

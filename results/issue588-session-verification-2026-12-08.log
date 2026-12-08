@@ -1,0 +1,38 @@
+# #588 session verification at f11e59f439dce2dc8c2e5068b9317b8715faf369 (2026-12-08T03:21:04Z)
+# host 4 cores; sage 11.0.beta5
+
+## the source is the measured bytes
+$ git diff --name-only 575c7b39..HEAD -- src tests
+
+## focused owner tests
+### tests/lattices/test_a_cusp_names_its_plane_by_span.sage
+============================== 3 passed in 21.44s ==============================
+exit=0
+### tests/lattices/test_the_lift_registry_carries_the_finite_element.sage
+============================== 2 passed in 7.95s ===============================
+exit=0
+### tests/lattices/test_a_cusp_row_admits_its_orbits.sage
+============================== 5 passed in 20.68s ==============================
+exit=0
+### tests/lattices/test_a_proper_stabilizer_image_splits_the_divided_class_fibre.sage
+============================== 2 passed in 4.46s ===============================
+exit=0
+### tests/lattices/test_a_dropped_plane_is_collected.sage
+============================== 1 passed in 0.80s ===============================
+exit=0
+### tests/lattices/test_a_plane_transport_builds_one_span.sage
+============================== 1 passed in 0.71s ===============================
+exit=0
+
+## lint
+1 files, 0 findings
+
+## small kernel rows (the relation and the cusp identities)
+[Otilde] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde] decided: 4 edges over 3 line cusps and 2 plane cusps
+[Otilde+] the degree sequence of the relation: line cusps [1, 2] over 3, plane cusps [2] over 2
+[Otilde+] audited 4 distinct edges; ordered endpoint SHA-256: 47249bbc0b3c33030c76c7eade984ee8e00bb22525c94a145d1c1c33a6d79085
+[Otilde+] decided: 4 edges over 3 line cusps and 2 plane cusps
+recorded counts: Otilde 4 edges over 3 line and 2 plane cusps; Otilde+ 4 edges over 3 line and 2 plane cusps
+exit=0

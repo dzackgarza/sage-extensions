@@ -88,21 +88,26 @@ are inside the 2560 MiB bound of a 4 GiB runner.
 lattice and the subgroup, reads `VmHWM`, builds `subgroup.cusps(2)`, and reads again.
 No `representative()` is called, so no plane is constructed.
 
-| group | baseline | after `cusps(2)` | row increment | per plane |
-| --- | ---: | ---: | ---: | ---: |
-| `Otilde+` (direct Coble section) | 304.06 MiB | 465.77 MiB | **161.70 MiB** | **893.7 B** |
-| `Otilde` (generic distinct-set route) | 301.73 MiB | not isolated | not isolated | not isolated |
+| group | route `cusps(2)` takes | baseline | after the row | row increment | per plane |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `Otilde+` (`stable_positive_orthogonal_group`) | proved direct Coble section, lazy | 305.54 MiB | 467.38 MiB | **161.84 MiB** | **894.5 B** |
+| `Otilde` (`stable_orthogonal_group`) | generic orbit row, materialized | 297.75 MiB | 2157.57 MiB | **1859.82 MiB** | **10279 B** |
 
-The removed representation cost 69 570 B per plane; the direct section's row is
-78x smaller per plane. `Otilde`'s cell is empty rather than extrapolated — its
-cold generic build was cut off by this container on every attempt (30 min, 45 min
-at the harness's foreground timeout; a server restart at 4 min) with `VmHWM` at
-least 1.5 GiB, so no completed reading exists. What the acceptance log does
-establish is that its 1949.82 MiB peak is already the mark at audit position
-10000, with 179720 representatives still to build: the whole row's peak *is* the
-row build's peak, so the representatives add nothing on top of it. `cusps(2)`
-takes the direct section only for `stable_positive_orthogonal_group()`; the probe
-takes whichever route the public call takes. Full numbers, timings and the route
+Both groups were measured; neither cell is an extrapolation. `Otilde+`'s row was
+read three times (161.80, 161.70 and 161.84 MiB); `Otilde`'s once, when its cold
+generic build finally completed in this container
+(`results/issue588-span-row-Otilde.log`, 3315 s, all 189720 distinct spans,
+`"acceptance": "complete"`). Against the removed representation's 69 570 B per
+plane, the direct section is **77.8x** smaller and the generic row **6.8x**;
+189720 planes cost 161.84 MiB and 1.82 GiB respectively instead of 12.29 GiB.
+The generic row is larger because it is a *materialized* row of 189720 cusp
+objects, while the direct section's row is lazy and builds each cusp only while
+a reader walks it. `cusps(2)` takes the direct section only for
+`stable_positive_orthogonal_group()`; the probe takes whichever route the
+public call takes. Both readings are under the 2560 MiB bound, and `Otilde`'s
+matches the whole-run peak's own account of itself: 1949.82 MiB is already the
+mark at audit position 10000, with 179720 representatives still to build, so the
+whole row's peak *is* the row build's peak. Full numbers, timings and the route
 difference are in `results/issue588-span-row-cost.md`.
 
 ## The specification audit of 2026-12-06
@@ -117,8 +122,10 @@ answered by the driver at the same full-size input.
 
 ## Tests
 
-All run at this branch head. `git diff --name-only 575c7b39..HEAD -- src/ tests/
-results/*.py` is empty, so the source is the bytes the full rows measured.
+All run at this branch head. `git diff --name-only 575c7b39..HEAD -- src/
+tests/` is empty, so the source is the bytes the full rows measured; the only
+added `results/*.py` is the row-cost probe
+(`results/issue588-span-row-cost.py`), which the driver does not import.
 
 | command | result |
 | --- | --- |
@@ -175,10 +182,11 @@ grows with each verification record and carries no claim of its own.
 ## Verification history
 
 Every head on this branch re-ran the focused contracts, the small kernel rows and
-both 3000-plane slices; `src/`, `tests/` and `results/*.py` are byte-identical to
-`575c7b39` throughout (`git diff --name-only 575c7b39..HEAD -- src tests
-'results/*.py'` is empty at the branch tip), so those full-row numbers
-are measurements of these bytes. The re-runs are recorded in, in order:
+both 3000-plane slices; `src/` and `tests/` are byte-identical to `575c7b39`
+throughout (`git diff --name-only 575c7b39..HEAD -- src tests` is empty at the
+branch tip), so those full-row numbers are measurements of these bytes.
+`results/*.py` differs only by the added row-cost probe, which the driver does
+not import. The re-runs are recorded in, in order:
 `results/issue588-head-b3c38602-2026-12-06.log`,
 `results/issue588-head-b3463fb6-2026-12-06.log`,
 `results/issue588-tip-ef22b351-reverification-2026-12-07.log`,
@@ -187,12 +195,16 @@ are measurements of these bytes. The re-runs are recorded in, in order:
 `results/issue588-plan-focused-tests-2026-12-07.log`,
 `results/issue588-head-25b6038a-reverification-2026-12-07.log`, and
 `results/issue588-session-verification-2026-12-07b.log`,
-`results/issue588-session-verification-2026-12-07c.log` and
-`results/issue588-session-verification-2026-12-07d.log` (at the branch tip, and
-re-run at `a96ad038` in the last: five owner files pass 3/2/5/1/1, lint 0
-findings, small kernel rows 4 edges over 3 line and 2 plane cusps with digest
-`47249bbc…9085`, `6JRS` 1 edge per group with digest `99a357b6…a66c`, kernel
-rows agreeing with the ambient row).
+`results/issue588-session-verification-2026-12-07c.log`,
+`results/issue588-session-verification-2026-12-07d.log` and
+`results/issue588-session-verification-2026-12-08.log` (the last at
+`f11e59f4`: `src/` and `tests/` byte-identical to `575c7b39`, six owner files
+3/2/5/2/1/1, lint 0 findings, both small kernel rows 4 edges over 3 line and
+2 plane cusps with digest `47249bbc…9085`). The earlier records are at the
+branch tip, and the last of them also re-ran at `a96ad038`: five owner files
+pass 3/2/5/1/1, lint 0 findings, small kernel rows 4 edges over 3 line and 2
+plane cusps with digest `47249bbc…9085`, `6JRS` 1 edge per group with digest
+`99a357b6…a66c`, kernel rows agreeing with the ambient row.
 
 ## Pull-request status
 
@@ -201,9 +213,14 @@ No open pull request could be created from this job: `gh pr create`, the REST
 create or approve pull requests`, and the repository's Actions setting is not
 readable or writable by the installation (`403 Resource not accessible by
 integration`, `admin: false`). Workflow dispatch is refused the same way, so no
-CI run has started on this branch. The full probe record and the one-click
-compare page are in `results/issue588-open-pr-blocker.md`; the probes at this head
-are `results/issue588-pr-attempt-2026-12-07d.log`,
+CI run has started on this branch. At `f11e59f4` on 2026-12-08 the three routes
+were probed once more and refused identically (`gh pr create`, REST `POST
+/pulls`, GraphQL `createPullRequest` with the repository's actual node id
+`R_kgDOVX2oZw`), and `GET /repos/…/actions/permissions` still answers `403
+Resource not accessible by integration`; the record is
+`results/issue588-pr-attempt-2026-12-08.log`. The full probe record and the
+one-click compare page are in `results/issue588-open-pr-blocker.md`; the probes
+at this head are `results/issue588-pr-attempt-2026-12-07d.log`,
 `results/issue588-pr-attempt-2026-12-07h.log` and, at `0348ac8c`,
 `results/issue588-pr-attempt-2026-12-07i.log` (which also re-runs the five owner
 tests 3/2/5/1/1, lint 0 findings, and both small kernel rows at 4 edges over 3
