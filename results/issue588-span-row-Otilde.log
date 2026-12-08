@@ -1,0 +1,4 @@
+{"event": "baseline", "group": "Otilde", "high_water_mib": 297.74609375, "seconds": 0.2990969570000743}
+{"baseline_mib": 297.74609375, "bytes_per_cusp": 10279.185325743201, "event": "span_row", "group": "Otilde", "high_water_mib": 2157.5703125, "milliseconds_per_cusp": 17.475120969729073, "plane_cusps": 189720, "row_mib": 1859.82421875, "seconds": 3315.3799503769997}
+{"distinct_plane_spans": 189720, "event": "distinct_spans", "group": "Otilde", "high_water_mib": 2157.5703125, "seconds": 3315.6573154490006}
+{"acceptance": "complete", "distinct_plane_spans": 189720, "group": "Otilde", "high_water_mib": 2157.5703125, "plane_cusps": 189720}
