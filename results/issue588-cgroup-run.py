@@ -174,7 +174,11 @@ def container_body(command: str) -> dict:
 def run(command: str, label: str) -> int:
     engine = Docker()
     name = f"issue588-{label}-{uuid.uuid4().hex[:8]}"
-    created = json.loads(engine.request("POST", f"/containers/create?name={name}", container_body(command)))
+    created = json.loads(
+        engine.request(
+            "POST", f"/containers/create?name={name}", container_body(command)
+        )
+    )
     container = created["Id"]
     try:
         engine.request("POST", f"/containers/{container}/start")
@@ -191,11 +195,19 @@ def run(command: str, label: str) -> int:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--group", choices=("Otilde", "Otilde+"), help="kernel row to certify")
-    parser.add_argument("--control", action="store_true", help="allocate past 4 GiB; the OOM kill proves the limit")
+    parser.add_argument(
+        "--group", choices=("Otilde", "Otilde+"), help="kernel row to certify"
+    )
+    parser.add_argument(
+        "--control",
+        action="store_true",
+        help="allocate past 4 GiB; the OOM kill proves the limit",
+    )
     arguments = parser.parse_args(argv)
     if arguments.control:
-        print(f"# control: allocating past {MEMORY_BYTES // 1024**3} GiB under memory.max; an OOM kill is the pass")
+        print(
+            f"# control: allocating past {MEMORY_BYTES // 1024**3} GiB under memory.max; an OOM kill is the pass"
+        )
         return run(CONTROL, "control")
     if not arguments.group:
         parser.error("--group is required unless --control is given")
@@ -204,7 +216,9 @@ def main(argv: list[str]) -> int:
         preflight=PREFLIGHT,
         command=f"/sage/.venv/bin/python {DRIVER} --group {arguments.group} --cap 5400",
     )
-    print(f"# {arguments.group}: complete row under memory.max={MEMORY_BYTES} bytes, swap.max=0")
+    print(
+        f"# {arguments.group}: complete row under memory.max={MEMORY_BYTES} bytes, swap.max=0"
+    )
     return run(command, arguments.group.lower().replace("+", "plus"))
 
 
