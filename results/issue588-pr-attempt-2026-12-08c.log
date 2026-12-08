@@ -1,0 +1,28 @@
+# PR creation attempt at 090c6551b1b253fa0e65ba68c4aca2e4ac1844a7 (2026-12-08T16:57:07Z)
+
+## gh pr create
+Warning: 1 uncommitted change
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+gh_exit=0
+
+## REST POST /pulls
+HTTP/2 403 
+x-accepted-github-permissions: pull_requests=write
+access-control-expose-headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+message: GitHub Actions is not permitted to create or approve pull requests.
+errors: None
+
+## GET /repos/.../actions/permissions
+status=403
+{
+  "message": "Resource not accessible by integration",
+  "documentation_url": "https://docs.github.com/rest/actions/permissions#get-github-actions-permissions-for-a-repository",
+  "status": "403"
+}
+
+## auth
+github.com
+  ✓ Logged in to github.com account github-actions[bot] (GH_TOKEN)
+  - Active account: true
+  - Git operations protocol: https
+  - Token: ghs_15368_*******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************

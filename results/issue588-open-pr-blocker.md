@@ -527,3 +527,32 @@ a credential the Actions policy does not cover. Branch `itree/588` is pushed at
 
 The blocker is therefore unchanged: creating the pull request needs the owner's
 credential, or the repository setting.
+
+## Probed again at the certified head `090c6551`
+
+The branch now carries the enforced-4-GiB-cgroup certification of both complete
+rows, and the three routes were probed once more at 2026-12-08T16:57Z
+(`results/issue588-pr-attempt-2026-12-08c.log`):
+
+```
+$ gh pr create --base main --head itree/588 --body-file results/issue588-pr-body.md
+pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)
+
+$ POST /repos/dzackgarza/sage-extensions/pulls
+HTTP/2 403
+x-accepted-github-permissions: pull_requests=write
+message: GitHub Actions is not permitted to create or approve pull requests.
+
+$ GET /repos/dzackgarza/sage-extensions/actions/permissions
+status=403  {"message": "Resource not accessible by integration"}
+
+$ gh auth status
+✓ Logged in to github.com account github-actions[bot] (GH_TOKEN)   Token: ghs_15368_…
+
+$ gh pr list --head itree/588 --state all
+```
+
+The repository setting is still not readable or writable by the job's
+installation token, no pull request exists for the branch, and no other
+credential is present. The work is complete and pushed; only the opening of the
+pull request remains, and it is the owner's action.
