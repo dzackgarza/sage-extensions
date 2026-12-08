@@ -86,22 +86,24 @@ rows. Each table cell is read from the run's log in this directory.
 | --- | ---: | ---: |
 | cgroup limit `memory.max` | 4294967296 B | 4294967296 B |
 | cgroup swap limit `memory.swap.max` | 0 | 0 |
-| **cgroup aggregate peak `memory.peak`** | **1962532864 B (1871.62 MiB)** | TBD |
-| driver process `VmHWM` | 1938.27 MiB | TBD |
-| `memory.events` | `max 0 oom 0 oom_kill 0` | TBD |
+| **cgroup aggregate peak `memory.peak`** | **1962532864 B (1871.62 MiB)** | **2181791744 B (2080.72 MiB)** |
+| driver process `VmHWM` | 1938.27 MiB | 2148.02 MiB |
+| `memory.events` | `max 0 oom 0 oom_kill 0` | `max 0 oom 0 oom_kill 0` |
 | edges / line cusps / plane cusps | 569160 / 527 / 189720 | 569160 / 527 / 189720 |
 | distinct plane spans | 189720 | 189720 |
 | primitive totally isotropic representatives | 189720 | 189720 |
 | ordered endpoint SHA-256 | `0b9b01d7…c04f` | `153f054f…7271` |
-| driver exit status | 0 | TBD |
+| driver exit status | 0 | 0 |
 
 `Otilde` finished in 3407.6 s of driver work (its public incidence calls took
 2125.4 s) with `memory.events = low 0 high 0 max 0 oom 0 oom_kill 0`: the row
 never reached the cgroup limit, let alone tripped it, and the aggregate peak is
-1871.62 MiB against the 4096 MiB cap — 2224 MiB of headroom. Its `VmHWM`
-(1938.27 MiB) is a different measurement: the driver process's own resident
-high-water mark from `/proc/self/status`, not the quantity the cgroup limit
-enforces. Both are reported; the enforced one is `memory.peak`.
+1871.62 MiB against the 4096 MiB cap — 2224 MiB of headroom. `Otilde+` finished
+in 5031.6 s (calls 2291.4 s) with the same zero events and a peak of 2080.72
+MiB, 2015 MiB of headroom. The `VmHWM` column (1938.27 and 2148.02 MiB) is a
+different measurement: the driver process's own resident high-water mark from
+`/proc/self/status`, not the quantity the cgroup limit enforces. Both are
+reported; the enforced one is `memory.peak`.
 
 Logs: `results/issue588-cgroup-Otilde-2026-12-08.log`,
 `results/issue588-cgroup-Otilde-plus-2026-12-08.log`.
@@ -110,6 +112,8 @@ Logs: `results/issue588-cgroup-Otilde-2026-12-08.log`,
 
 The two rows complete with the same counts, the same ordered endpoint digests
 and the same all-representative audit as the earlier 16 GiB-host measurements,
-while the kernel enforces a 4 GiB ceiling on the whole job. The third acceptance
-clause is therefore measured, not inferred from a smaller run, a prefix, a slope
-or a process-local mark on a larger host.
+while the kernel enforces a 4 GiB ceiling on the whole job. The larger row's
+aggregate peak, 2080.72 MiB, leaves 2015 MiB of headroom under the cap, and
+neither row records a single `max` or `oom` event. The third acceptance clause
+is therefore measured, not inferred from a smaller run, a prefix, a slope or a
+process-local mark on a larger host.

@@ -82,6 +82,45 @@ distinct spans, which the check must hold to state that they are distinct. The
 representatives themselves are built, checked and dropped, not retained. Both peaks
 are inside the 2560 MiB bound of a 4 GiB runner.
 
+### The complete rows inside an enforced 4 GiB cgroup
+
+A per-process `VmHWM` on a 16 GiB host is not the deployment runner's enforced
+envelope, so both complete rows were also run inside a container whose memory
+cgroup the kernel caps: `memory.max = 4294967296` (4 GiB) and `memory.swap.max = 0`,
+with `CgroupnsMode: private` so `/sys/fs/cgroup` is the job's own cgroup
+(`results/issue588-cgroup-run.py`). The wrapper records `memory.peak` (the
+aggregate high-water mark of the whole job) and `memory.events`.
+
+| quantity | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| cgroup limit `memory.max` | 4294967296 B | 4294967296 B |
+| **cgroup peak `memory.peak`** | **1962532864 B (1871.62 MiB)** | **2181791744 B (2080.72 MiB)** |
+| driver `VmHWM` | 1938.27 MiB | 2148.02 MiB |
+| `memory.events` | `max 0 oom 0 oom_kill 0` | `max 0 oom 0 oom_kill 0` |
+| edges / line / plane cusps | 569160 / 527 / 189720 | 569160 / 527 / 189720 |
+| distinct spans / primitive representatives | 189720 / 189720 | 189720 / 189720 |
+| ordered endpoint SHA-256 | `0b9b01d7…c04f` | `153f054f…7271` |
+| exit | 0 | 0 |
+
+The larger row's aggregate peak leaves 2015 MiB of headroom under the cap, and
+neither row records a single `max` or `oom` event. A control that allocates past
+the cap is killed at 3968 MiB with `oom_kill 1` and exit 137 in the same
+container, so the ceiling is enforced before the rows are measured under it.
+
+The measured bytes are pinned twice: the harness sets `PYTHONPATH` to the
+branch's `src` (the image bakes an editable install that names an image-build
+copy of the repository), and a preflight refuses to start the row unless the
+imported module is that copy, carries the release, and reports
+`source_sha256=e975c7d1…f5639b6` — the branch file. The first launch pair
+measured the baked pre-fix copy (peak 2683.68 MiB, the red level) and was
+discarded; its log is kept as
+`results/issue588-cgroup-Otilde-2026-12-08-wrong-source.log`.
+
+Logs: `results/issue588-cgroup-control-2026-12-08.log`,
+`results/issue588-cgroup-Otilde-2026-12-08.log`,
+`results/issue588-cgroup-Otilde-plus-2026-12-08.log`; full record in
+`results/issue588-cgroup-runner-certification.md`.
+
 ### The row's own cost, separated from the run's peak
 
 `results/issue588-span-row-cost.py` measures the retained row alone: it builds the
@@ -109,6 +148,39 @@ matches the whole-run peak's own account of itself: 1949.82 MiB is already the
 mark at audit position 10000, with 179720 representatives still to build, so the
 whole row's peak *is* the row build's peak. Full numbers, timings and the route
 difference are in `results/issue588-span-row-cost.md`.
+
+### The 4 GiB runner, enforced
+
+The 2026-12-08 re-audit (`SE-588-PERF-01`) drew the right boundary: a process
+`VmHWM` on a 16 GiB host is not the deployment runner's enforced envelope, so
+the row has to be run *under* that limit, not beside it.
+`results/issue588-cgroup-run.py` runs each complete row in a container with
+`memory.max = 4294967296`, `memory.swap.max = 0` and a private cgroup namespace,
+after a preflight that refuses to start unless the imported `sage_extensions` is
+the branch's copy and carries the release (`source_sha256=e975c7d1…f5639b6`).
+`memory.peak` is the aggregate high-water mark of the whole job. A control run
+that allocates past the cap is OOM-killed at 3968 MiB (`oom_kill 1`, exit 137),
+so the envelope is real before either row is measured under it.
+
+| | `Otilde` | `Otilde+` |
+| --- | ---: | ---: |
+| cgroup aggregate peak `memory.peak` | 1962532864 B (**1871.62 MiB**) | 2181791744 B (**2080.72 MiB**) |
+| driver `VmHWM` | 1938.27 MiB | 2148.02 MiB |
+| `memory.events` | `max 0 oom 0 oom_kill 0` | `max 0 oom 0 oom_kill 0` |
+| driver work / incidence calls | 3407.6 s / 2125.4 s | 5031.6 s / 2291.4 s |
+| plane cusps / distinct spans / representatives | 189720 / 189720 / 189720 | 189720 / 189720 / 189720 |
+| edges over line cusps | 569160 over 527 | 569160 over 527 |
+| ordered endpoint SHA-256 | `0b9b01d7…c04f` | `153f054f…7271` |
+| driver exit | 0 | 0 |
+
+Both rows peak below 2.1 GiB against the 4 GiB cap — 2224 and 2015 MiB of
+headroom — and neither records a single `max` or `oom` event, so the third
+acceptance clause is measured inside the bound rather than inferred from a
+smaller run, a prefix, a slope or a process-local mark on a larger host. Logs:
+`results/issue588-cgroup-Otilde-2026-12-08.log`,
+`results/issue588-cgroup-Otilde-plus-2026-12-08.log`; control:
+`results/issue588-cgroup-control-2026-12-08.log`; record:
+`results/issue588-cgroup-runner-certification.md`.
 
 ## The specification audit of 2026-12-06
 
@@ -142,6 +214,13 @@ added `results/*.py` is the row-cost probe
 
 A vertex of the incidence is still the finite-image-separated cusp, not its span,
 which is why the small kernel rows keep their digest through this change.
+
+Re-run again at this head (`ed3098a2` plus the cgroup record): the cusp/span
+owner file passes 3, lint is 1 file 0 findings, and both small kernel rows of
+`U+U(2)+<-2>` decide 4 edges over 3 line and 2 plane cusps with digest
+`47249bbc…9085`. The two complete rows are then run under the enforced 4 GiB
+cgroup, not merely under the driver's own `VmHWM` bound; see *The 4 GiB runner,
+enforced* above.
 
 The wider plane/cusp/split family — sixteen files that walk the same split
 iterator, 50 test calls — passes every mathematical assertion
@@ -225,6 +304,11 @@ at this head are `results/issue588-pr-attempt-2026-12-07d.log`,
 `results/issue588-pr-attempt-2026-12-07h.log` and, at `0348ac8c`,
 `results/issue588-pr-attempt-2026-12-07i.log` (which also re-runs the five owner
 tests 3/2/5/1/1, lint 0 findings, and both small kernel rows at 4 edges over 3
-line and 2 plane cusps with digest `47249bbc…9085`).
+line and 2 plane cusps with digest `47249bbc…9085`). Probed again at
+`a6afe79d` on 2026-12-08 (`results/issue588-pr-attempt-2026-12-08b.log`):
+GraphQL `createPullRequest` and the REST `POST /pulls` both still return
+`GitHub Actions is not permitted to create or approve pull requests`, the REST
+refusal still carries `x-accepted-github-permissions: pull_requests=write`, and
+the only credential in the job is the `github-actions[bot]` installation token.
 
 Closes #588
