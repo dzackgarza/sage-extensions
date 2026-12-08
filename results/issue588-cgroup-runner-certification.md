@@ -86,14 +86,22 @@ rows. Each table cell is read from the run's log in this directory.
 | --- | ---: | ---: |
 | cgroup limit `memory.max` | 4294967296 B | 4294967296 B |
 | cgroup swap limit `memory.swap.max` | 0 | 0 |
-| **cgroup aggregate peak `memory.peak`** | TBD | TBD |
-| driver process `VmHWM` | TBD | TBD |
-| `memory.events` | TBD | TBD |
+| **cgroup aggregate peak `memory.peak`** | **1962532864 B (1871.62 MiB)** | TBD |
+| driver process `VmHWM` | 1938.27 MiB | TBD |
+| `memory.events` | `max 0 oom 0 oom_kill 0` | TBD |
 | edges / line cusps / plane cusps | 569160 / 527 / 189720 | 569160 / 527 / 189720 |
 | distinct plane spans | 189720 | 189720 |
 | primitive totally isotropic representatives | 189720 | 189720 |
 | ordered endpoint SHA-256 | `0b9b01d7…c04f` | `153f054f…7271` |
-| driver exit status | TBD | TBD |
+| driver exit status | 0 | TBD |
+
+`Otilde` finished in 3407.6 s of driver work (its public incidence calls took
+2125.4 s) with `memory.events = low 0 high 0 max 0 oom 0 oom_kill 0`: the row
+never reached the cgroup limit, let alone tripped it, and the aggregate peak is
+1871.62 MiB against the 4096 MiB cap — 2224 MiB of headroom. Its `VmHWM`
+(1938.27 MiB) is a different measurement: the driver process's own resident
+high-water mark from `/proc/self/status`, not the quantity the cgroup limit
+enforces. Both are reported; the enforced one is `memory.peak`.
 
 Logs: `results/issue588-cgroup-Otilde-2026-12-08.log`,
 `results/issue588-cgroup-Otilde-plus-2026-12-08.log`.
