@@ -107,20 +107,23 @@ class ProfiniteCharacter(metaclass=ClasscallMetaclass):
 
 
 def _finite_root_at_stage(root, stage):
-    total_degree = ZZ(_engine_ring(stage.field()).degree())
-    lifted = root.change_level(total_degree)
-    field, value, embedding = lifted.as_finite_field_element()
-    if field is not _engine_ring(stage.field()):
+    r"""Transport a root from the canonical native subfield to the selected stage.
+
+    The stage is constructed from the same subfield modulus and generator
+    image, so the map sending the native generator to the stage generator
+    commutes with the retained embedding into the closure.
+    """
+    stage_engine = _engine_ring(stage.field())
+    lifted = root.change_level(ZZ(stage_engine.degree()))
+    field, value, _ = lifted.as_finite_field_element()
+    transport = field.hom([stage_engine.gen()], stage_engine)
+    owned_value = _owned_engine_element(stage.field(), transport(value))
+    if stage.embedding()(owned_value) != _owned_engine_element(stage.algebraic_closure(), root):
         raise ValueError(
-            f"the finite field {stage.field()} does not contain the root of unity {root}, "
-            f"which lies in {field}"
-        )
-    if embedding(value) != root:
-        raise ValueError(
-            f"the element {value} of {field} does not map to the chosen root {root} "
+            f"the element {owned_value} of {stage.field()} does not map to the chosen root {root} "
             f"of the algebraic closure"
         )
-    return _owned_engine_element(stage.field(), value)
+    return owned_value
 
 
 def _cyclotomic_stage(domain, n):
@@ -143,16 +146,13 @@ def _cyclotomic_stage(domain, n):
     match domain:
         case _ if domain in AbsoluteGaloisGroupsOfFiniteFields():
             integers = _owned_integers()
-            residues = integers.quotient_ring(integers.ideal(integers(n)))
+            residues = integers.quotient_ring(integers.ideal(n))
             q = residues.unit_group()(residues(int(domain.base_field_order())))
             stage = domain.finite_extension(q.multiplicative_order())
             return owned_root, _finite_root_at_stage(root, stage), stage
         case _ if base_field in OwnedNumberFields() and base_field in PrimeFields() and n == 2:
             return owned_root, base_field(-1), domain.extension_data(base_field)
         case _ if base_field in OwnedNumberFields() and base_field in PrimeFields():
-            # Phi_n is irreducible over QQ (Gauss), so QQ[x]/(Phi_n) is the
-            # field QQ(zeta_n), embedded by x -> zeta_n.  The embedding and
-            # the generator are built on the owned field's own realization.
             from sage_extensions.categories.rings.number_fields import CyclotomicField
 
             owned_field = CyclotomicField(int(n), f"zeta_{n}")
@@ -195,7 +195,8 @@ class CyclotomicCharacter(ProfiniteCharacter):
 
     @staticmethod
     def __classcall_private__(cls, domain, n):
-        n = ZZ(n)
+        integers = _owned_integers()
+        n = integers(n)
         if n < 2:
             raise ValueError(
                 f"the cyclotomic character chi_n needs n >= 2, but n = {n}"
@@ -206,8 +207,7 @@ class CyclotomicCharacter(ProfiniteCharacter):
                 f"the cyclotomic character chi_{n} of {domain} needs n prime to the "
                 f"characteristic, but the base field has characteristic {characteristic}"
             )
-        integers = _owned_integers()
-        residues = integers.quotient_ring(integers.ideal(integers(n)))
+        residues = integers.quotient_ring(integers.ideal(n))
         target = residues.unit_group()
         owned_root, root_at_stage, stage = _cyclotomic_stage(domain, n)
         return domain.continuous_morphisms_to(target)._from_realization_engine(
@@ -312,15 +312,11 @@ class QuadraticCharacter(ProfiniteCharacter):
         if backend_a.is_square():
             stage = domain.extension_data(domain.base_field())
             root_at_stage = _owned_engine_element(domain.base_field(), backend_a.sqrt())
-            # Retain the exact image of the selected stage root: independent
-            # square-root choices in K and its closure can differ by a sign.
             owned_root = domain.base_embedding()(root_at_stage)
         elif domain in AbsoluteGaloisGroupsOfFiniteFields():
             stage = domain.finite_extension(2)
             root_at_stage = _finite_root_at_stage(root, stage)
         else:
-            # K(sqrt a) = K[t]/(t^2 - a), a not a square in K; the embedding
-            # and the generator are built on its own realization.
             polynomial_ring = base_field.polynomial_ring("t")
             t = polynomial_ring.algebra_generator("t")
             owned_field = (t**2 - polynomial_ring(owned_a)).number_field("sqrt_a")

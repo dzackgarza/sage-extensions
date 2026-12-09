@@ -1,6 +1,6 @@
 r"""Continuous characters of $G_{\mathbb{F}_5}$."""
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
 
 
 def test_the_mod_three_cyclotomic_character_of_f5_factors_through_f25() -> None:
@@ -10,7 +10,8 @@ def test_the_mod_three_cyclotomic_character_of_f5_factors_through_f25() -> None:
     frobenius = group.frobenius()
 
     assert character.factor_extension().degree() == 2
-    assert character(frobenius).value() == 2
+    residues = Zmod(3)
+    assert character(frobenius) == residues.unit_group()(residues(2))
     assert character(group.one()) == character.codomain().one()
     assert character(frobenius**5) == character(frobenius**2) * character(frobenius**3)
 

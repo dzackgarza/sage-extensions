@@ -1,6 +1,6 @@
 r"""The mod-3 cyclotomic character of the absolute Galois group of $\mathbf{F}_5$."""
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
 
 
 def test_mod_three_cyclotomic_character_of_f5_has_kernel_of_index_two() -> None:
@@ -14,6 +14,8 @@ def test_mod_three_cyclotomic_character_of_f5_has_kernel_of_index_two() -> None:
     frobenius = group.frobenius()
     one = character.codomain().one()
 
+    assert character.modulus().parent() is ZZ
+    assert character.modulus() == ZZ(3)
     assert character(frobenius) != one
     assert character(frobenius) ** 2 == one
     assert character.kernel().index() == 2
