@@ -5080,7 +5080,8 @@ class IndexedFreeGroupMor(_GroupMorRealizationMixin, CategoricalMor):
         r"""The morphism ``F(S) -> H`` determined by the images of the basis ``S``.
 
         The images are a set morphism ``S -> H``, a function on ``S``, or, for
-        a finite ``S``, a dictionary naming every basis point.
+        a finite ``S``, a dictionary naming every basis point or every free
+        generator. A complete basis-point dictionary retains its meaning.
         """
         indices = self.domain().free_basis()
         match images:
@@ -5096,10 +5097,13 @@ class IndexedFreeGroupMor(_GroupMorRealizationMixin, CategoricalMor):
                     f"a dictionary cannot define a homomorphism out of {self.domain()}: its free basis {indices} is not "
                     f"known to be finite; give a map from {indices} to {self.codomain()} instead"
                 )
-                assert all(index in images for index in indices), (
-                    f"the dictionary does not define a homomorphism out of {self.domain()}: it must give an image for every "
-                    f"element of the free basis {indices}, but it has keys {tuple(images)}"
-                )
+                if not all(index in images for index in indices):
+                    letters = tuple((index, self.domain().free_generator(index)) for index in indices)
+                    assert all(letter in images for _, letter in letters), (
+                        f"the dictionary does not define a homomorphism out of {self.domain()}: it must give an image for every "
+                        f"element of the free basis {indices} or every free generator, but it has keys {tuple(images)}"
+                    )
+                    images = {index: images[letter] for index, letter in letters}
                 set_mor = Sets().Mor(indices, self.codomain())
                 generator_morphism = set_mor(images.__getitem__)
             case Map():
