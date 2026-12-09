@@ -5,7 +5,27 @@ left and right actions agree, and ``v / r`` is ``r^{-1} v`` for ``r != 0``
 (Bourbaki, Algebra I, Ch. II, Section 1.1).  Regression for sage-extensions#150.
 """
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
+
+
+def test_integer_and_rational_division_meet_in_the_rationals() -> None:
+    r"""The four quotients of 1 by 2 have the unique value x in QQ with 2x = 1."""
+    quotient = ZZ(1) / QQ(2)
+    assert quotient.parent() is QQ
+    assert QQ(2) * quotient == QQ(1)
+
+    for numerator, divisor in (
+        (ZZ(1), ZZ(2)),
+        (QQ(1), ZZ(2)),
+        (QQ(1), QQ(2)),
+    ):
+        quotient = numerator / divisor
+        assert quotient.parent() is QQ
+        assert QQ(2) * quotient == QQ(1)
+
+    reciprocal = ZZ(1) / (QQ(1) / QQ(2))
+    assert reciprocal.parent() is QQ
+    assert reciprocal == QQ(2)
 
 
 def test_left_right_and_division_by_a_rational_agree() -> None:
