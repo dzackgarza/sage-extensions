@@ -1,6 +1,6 @@
 r"""Absolute Galois groups of finite fields and of $\mathbb{Q}$, through finite Galois theory."""
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
 
 
 def _cubic_field(radicand):
@@ -125,4 +125,5 @@ def test_cyclotomic_and_kummer_characters_of_finite_fields_take_their_frobenius_
         assert frobenius**2 in character.kernel()
 
     field_nine = GF(9, "u").absolute_galois_group()
-    assert field_nine.cyclotomic_character(5)(field_nine.frobenius()).value() == 4
+    residues = Zmod(5)
+    assert field_nine.cyclotomic_character(5)(field_nine.frobenius()) == residues.unit_group()(residues(4))
