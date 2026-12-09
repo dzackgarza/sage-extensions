@@ -1,6 +1,6 @@
 r"""Hom-sets of opposite and product categories of finite sets."""
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
 
 
 def test_hom_set_cardinalities_in_the_opposite_and_product_of_finite_sets() -> None:
@@ -29,3 +29,14 @@ def test_composition_in_the_opposite_category_is_reversed_composition() -> None:
     op_g = opposite.Mor(opposite(c), opposite(b))(g)
 
     assert op_f * op_g == opposite.Mor(opposite(c), opposite(a))(g * f)
+
+
+def test_the_opposite_of_commutative_rings_retains_its_mathematical_supercategory() -> None:
+    r"""Commutative ring maps, reversed, are also reversed ring maps."""
+    opposite = Rings().Commutative().opposite()
+    assert opposite.is_subcategory(Rings().opposite())
+    assert opposite(ZZ).underlying_object() is ZZ
+    assert opposite(QQ).underlying_object() is QQ
+    inclusion = Rings().Mor(ZZ, QQ)(lambda n: QQ(n))
+    reversed_inclusion = opposite.Mor(opposite(QQ), opposite(ZZ))(inclusion)
+    assert reversed_inclusion.underlying_arrow() is inclusion
