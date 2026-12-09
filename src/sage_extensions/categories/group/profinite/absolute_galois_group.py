@@ -186,8 +186,6 @@ class AbsoluteGaloisGroupElement(Element):
         required of an arbitrary base field.
         """
         if self._stage_rule is not None:
-            # Each value of the stage rule is an element of Gal(L/K), which
-            # fixes K by construction of that quotient.
             return True
         parent = cast("_AbsoluteGaloisGroupEngine", self.parent())
         embedding = parent.base_embedding()
@@ -287,7 +285,6 @@ class AbsoluteGaloisGroupElement(Element):
         ):
             return self._frobenius_exponent == other._frobenius_exponent
         if self._stage_rule is not None or other._stage_rule is not None:
-            # Agreement on finitely many stages does not decide equality in G_K.
             return AtomicProposition("equal_automorphisms", self, other)
         return self.as_morphism() == other.as_morphism()
 
@@ -674,8 +671,6 @@ class _AbsoluteGaloisGroupEngine:
                 self, left.frobenius_exponent() + right.frobenius_exponent()
             )
         if not (left.is_globally_evaluable() and right.is_globally_evaluable()):
-            # Restriction to a finite Galois stage is a group morphism, so the
-            # composite restricts to the composite of the restrictions.
             return AbsoluteGaloisGroupElement(
                 self,
                 stage_rule=lambda stage: self.restriction_map(stage)(left)
@@ -685,8 +680,6 @@ class _AbsoluteGaloisGroupEngine:
             return right
         if (right == self.one()) is True:
             return left
-        # Both admitted maps fix the same e: K -> Kbar, so their composite
-        # fixes e too, independently of whether that equation is decidable.
         return self(left.as_morphism() * right.as_morphism())
 
     def _inverse_element(self, element):
@@ -760,6 +753,9 @@ class _AbsoluteGaloisGroupEngine:
         closure is its subfield of order ``q^d``, so the degree is the whole
         defining datum and one degree names one stage.
 
+        The embedding retains the selected generator image from the native
+        subfield computation, on the exact realization of the owned field.
+
         The cache key uses the same exact integer conversion as construction;
         truncating with ``int`` would admit a nonintegral degree on a cache hit.
         """
@@ -775,9 +771,6 @@ class _AbsoluteGaloisGroupEngine:
         field_engine, embedding_engine = _engine_ring(self._closure).subfield(
             total_degree
         )
-        # The subfield is defined by its finite-field characteristic, selected
-        # variable label and exact modulus. Raise those data through the named
-        # finite-field constructor rather than adopting the native parent.
         from sage_extensions.categories.rings.ring_foundation import (
             _finite_field_with_modulus,
         )
@@ -787,7 +780,12 @@ class _AbsoluteGaloisGroupEngine:
             field_engine.variable_name(),
             tuple(int(coefficient) for coefficient in field_engine.modulus().list()),
         )
-        closure_embedding = extension_field.Mor(self._closure)(embedding_engine)
+        embedding_engine = _engine_ring(extension_field).hom(
+            [embedding_engine(field_engine.gen())], _engine_ring(self._closure)
+        )
+        closure_embedding = extension_field.Mor(self._closure)._from_engine_morphism(
+            embedding_engine
+        )
         return self.extension_data(extension_field, embedding=closure_embedding)
 
     def finite_quotient(self, extension):
@@ -925,8 +923,6 @@ class OpenSubgroupInclusion:
         supergroup = self.codomain()
         exponent = element.frobenius_exponent()
         if exponent is not None:
-            # A Frobenius power exists only over a finite field, where the
-            # q^[E:K]-Frobenius of G_E is the [E:K]-th power of G_K's.
             return FrobeniusElement(supergroup, subgroup.index() * exponent)
         return supergroup(element.exact_action())
 
@@ -987,8 +983,6 @@ class _OpenAbsoluteGaloisSubgroupEngine(_AbsoluteGaloisGroupEngine):
     def core(self):
         if self.is_normal():
             return self
-        # A non-normal open subgroup occurs only over a number field, whose
-        # Sage engine names the field it is defined over by base_field().
         field = _engine_ring(self.fixed_field())
         base = _engine_ring(self.supergroup().base_field())
         defining_base = field.base_field()
@@ -1014,14 +1008,11 @@ class _OpenAbsoluteGaloisSubgroupEngine(_AbsoluteGaloisGroupEngine):
         )
 
         normal_field = _number_field_from_engine(normal_engine)
-        # K -> N on N's own realization (generator to generator).
         base_backend = (
             _engine_number_field_isomorphism(normal_engine, _engine_ring(normal_field))
             * base_backend
         )
         base_embedding = self.supergroup().base_field().Mor(normal_field)(base_backend)
-        # The embeddings N -> Kbar of the normal closure extending the chosen
-        # E -> Kbar through some K-embedding E -> N.
         compatible_closure_embeddings = tuple(
             normal_to_closure
             for fixed_to_normal in self.fixed_field().exact_embeddings(normal_field)
@@ -1141,8 +1132,6 @@ def OpenGaloisSubgroupConjugacyClass(supergroup, extension_field):
     ``E -> Kbar``.  ``extension_field`` is a stage ``K -> E -> Kbar``, or an
     owned field ``E`` with exactly one embedding of ``K``.
     """
-    # A stage itself also lies in Fields through its slice and coslice.
-    # Its retained K -> E therefore takes precedence over bare-field data.
     if (
         extension_field not in supergroup.stage_category()
         and extension_field in OwnedRings()
