@@ -7,6 +7,18 @@ def test_the_integers_are_the_initial_ring() -> None:
     assert ZZ.Mor(GF(5)).cardinality() == 1
     assert ZZ.Mor(QQ).cardinality() == 1
 
+    for ring in (GF(5), QQ, ZZ):
+        maps = Rings().Mor(ZZ, ring)
+        canonical = Rings().initial_morphism(ring)
+        assert canonical.parent() is maps
+        assert tuple(maps) == (canonical,)
+        assert canonical(ZZ(-7)) == ring(-7)
+        assert canonical(ZZ.zero()) == ring.zero()
+        assert canonical(ZZ.one()) == ring.one()
+        algebra = ring.as_ZZ_algebra()
+        assert algebra.algebra_structure_morphism()(ZZ(-7)) == algebra(-7)
+    assert Rings().initial_morphism(ZZ) == Rings().Mor(ZZ, ZZ).identity()
+
 
 def test_the_integers_are_the_ring_of_integers_of_the_rationals() -> None:
     assert NumberFields().ring_of_integers()(QQ) is ZZ

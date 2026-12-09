@@ -995,14 +995,18 @@ class RingMor(CategoricalMor):
         return _ringlike_mor_identity(self)
 
     def _cardinality_decision(self):
-
-
-
         domain, codomain = self.domain(), self.codomain()
+        if domain is OwnedRings().initial_object():
+            return 1
         if codomain in OwnedOrderedRings() and domain in OwnedFields():
             if domain is _owned_algebraic_numbers():
                 return 0
         return _free_commutative_hom_cardinality(self)
+
+    def __iter__(self):
+        if self.domain() is OwnedRings().initial_object():
+            return iter((OwnedRings().initial_morphism(self.codomain()),))
+        return super().__iter__()
 
     def embeddings(self):
         r"""The elements of ``Mor(K, L)`` for fields ``K`` and ``L``, in the engine's deterministic order.
@@ -3148,7 +3152,28 @@ class OwnedRings(CategoryPacketMethods, OwnedCategory):
 
     def an_object(self):
         r"""The integers, the initial object of this category."""
+        return self.initial_object()
+
+    def initial_object(self):
+        r"""Return the integers, initial among unital rings."""
         return _owned_integers()
+
+    def initial_morphism(self, codomain):
+        r"""Return the unique unital ring map, determined by the image of one.
+
+        Extend the initial semiring map by additive inverses.
+        """
+        source = self.initial_object()
+        morphisms = self.Mor(source, codomain)
+        if codomain is source:
+            return morphisms.identity()
+        natural_map = OwnedSemirings().initial_morphism(codomain)
+
+        def image(integer):
+            value = int(integer)
+            return natural_map(value) if value >= 0 else -natural_map(-value)
+
+        return morphisms(image)
 
     def super_categories(self):
         r"""The owned semirings, the owned rngs, the additive group, and Sage's ``Sets()``.
@@ -4564,13 +4589,7 @@ class OwnedRings(CategoryPacketMethods, OwnedCategory):
             integers = _owned_integers()
             if self.base_ring() is integers and self in Algebras(integers).Associative().Unital():
                 return self
-            natural_map = OwnedSemirings().initial_morphism(self)
-
-            def image(integer):
-                value = int(integer)
-                return natural_map(value) if value >= 0 else -natural_map(-value)
-
-            return OwnedRings().Mor(integers, self)(image).as_algebra()
+            return OwnedRings().initial_morphism(self).as_algebra()
 
         def _integral_domain_decision(self):
             return AtomicProposition("is_integral_domain", self)
