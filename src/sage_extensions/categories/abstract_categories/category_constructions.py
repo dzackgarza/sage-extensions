@@ -171,10 +171,19 @@ class _OppositeCategory(OwnedCategory):
         ``C^op`` has the objects of ``C``, and a forgetful functor
         ``U: C -> D`` is also a functor ``U^op: C^op -> D^op``
         (Mac Lane, *Categories for the Working Mathematician*, II.2).  The
-        owned root has no supercategory, so ``Objects()^op`` declares the
-        root itself: each ``op(X)`` is a represented object.
+        supercategories considered here are objects of the owned ``Cat``;
+        backend-only runtime edges are not mathematical forgetful functors.
+        The owned root has no mathematical supercategory, so ``Objects()^op``
+        declares the root itself: each ``op(X)`` is a represented object.
         """
-        match self.base_category().super_categories():
+        from sage_extensions.categories.abstract_categories.cat import Cat
+
+        mathematical_supers = [
+            category
+            for category in self.base_category().super_categories()
+            if category in Cat()
+        ]
+        match mathematical_supers:
             case []:
                 return [Objects()]
             case supers:
