@@ -1,6 +1,6 @@
 r"""Finite quotients of the absolute Galois group of $\mathbf{F}_5$."""
 
-from sage_extensions.all import *  # noqa: F401,F403
+from sage_extensions.all import *
 
 
 def test_frobenius_generates_each_finite_galois_group_of_f5() -> None:
@@ -10,6 +10,9 @@ def test_frobenius_generates_each_finite_galois_group_of_f5() -> None:
 
     for degree in (2, 3, 4):
         stage = group.finite_extension(degree)
+        assert stage.embedding().domain() is stage.field()
+        assert stage.embedding().codomain() is group.algebraic_closure()
+        assert stage.embedding() * stage.base_embedding() == group.base_embedding()
         quotient = group.finite_quotient(stage)
         image = group.restriction_map(stage)(frobenius)
         assert quotient.order() == degree
