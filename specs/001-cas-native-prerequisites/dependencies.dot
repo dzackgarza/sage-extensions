@@ -1,6 +1,6 @@
 digraph SageNativePrerequisites {
   rankdir=TB;
-  label="Planned downstream dependencies; proposed allocations at design review";
+  label="Planned downstream implementation dependencies";
   node [shape=box];
   "cas001:T136";
   "cas001:T142";
@@ -30,6 +30,11 @@ digraph SageNativePrerequisites {
   "sage001:T010";
   "sage001:T011";
   "sage001:T012";
+  "sage001:T013";
+  "sage001:T014";
+  "sage001:T015";
+  "sage001:T016";
+  "sage001:T017";
   "cas001:T172" -> "formal001:T428";
   "formal001:T428" -> "formal001:T429";
   "formal001:T429" -> "formal001:T430";
@@ -66,7 +71,18 @@ digraph SageNativePrerequisites {
   "formal009:T145" -> "leaves075:T002";
   "formal009:T146" -> "leaves075:T003";
   "sage001:T009" -> "sage001:T010";
-  "sage001:T010" -> "sage001:T011";
+  "sage001:T010" -> "sage001:T013";
+  "sage001:T010" -> "sage001:T015";
+  "sage001:T013" -> "sage001:T014";
+  "sage001:T014" -> "sage001:T016";
+  "sage001:T015" -> "sage001:T016";
+  "sage001:T013" -> "sage001:T017";
+  "sage001:T015" -> "sage001:T017";
+  "sage001:T013" -> "sage001:T011";
+  "sage001:T014" -> "sage001:T011";
+  "sage001:T015" -> "sage001:T011";
+  "sage001:T016" -> "sage001:T011";
+  "sage001:T017" -> "sage001:T011";
   "sage001:T011" -> "sage001:T012";
   "sage001:T012" -> "leaves075:T001";
   "leaves075:T001" -> "leaves075:T002";

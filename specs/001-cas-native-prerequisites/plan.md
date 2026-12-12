@@ -40,7 +40,7 @@ implementation; no native result was inferred from a copied CAS interpreter.
 
 | Group | Existing source and problem | Required route |
 | --- | --- | --- |
-| N1 / CAS T136 | `src/sage_extensions/categories/topological_spaces.py`: `_FiniteTopologyData.open_subsets` filters the whole power object; `TopologicalSpaces.subspace` uses `open_witness` with a largest candidate and a combinations loop | Return actual stored opens; pull them back along the selected set mono and deduplicate; construct the compatible factor through the existing public continuous Mor and check its inclusion equation |
+| N1 / CAS T136 | `topological_spaces.py`: the stored-open query filters the whole power object; `subspace` first demands `domain.unstructured_set()` and then tests the largest witness | Admit the declared plain set mono, return stored opens, and form distinct inverse images of ambient opens. Obtain the underlying factor through the existing set-map `factor_through` production API, then its checked continuous Mor; preserve exact endpoints and inclusion equation. |
 | N2 / CAS T142 | `src/sage_extensions/categories/functors/g_sets.py`: `FreeGSetFunctor._apply_object` and `CofreeGSetFunctor.__init__` call `finite_ordered_set(G)` | Reuse the explicit private finite point layout and its comparison to U(G); preserve actual public action/adjunction objects and map evaluation |
 | N3 / CAS T143 | `modules/powers.py:_presented_degree_power` admits `ModulesWithChosenFinitePresentation(R)`, whose `ParentMethods` in `modules/pure/modules.py` lacks `is_zero`; quotient-ring self-module placement enters precisely that public category | Supply the finite-generating-family zero decision on that public category using `module_generating_set`, `module_generator`, `zero` and existing three-valued conjunction/equality; retain the stronger represented and restricted-scalars specializations |
 
@@ -57,19 +57,27 @@ the forward implication is immediate, and the reverse follows by expressing
 each element as a finite linear combination. Preserve undecided comparisons
 through the existing proposition/conjunction semantics.
 
-The symmetric quotient owner is
-`algebras/framed_free_algebras.py:_symmetric_algebra_of`, with the actual chosen
-presentation and quotient machinery in `algebras/free_algebras.py` and
-`algebras/algebras.py`. The actual free-algebra map and unit owner is
-`functors/free_algebras.py:_ModuleAlgebraFunctor` / `_ModuleAlgebraAdjunction`;
-`functors/core.py:Adjunction` derives both Hom transposes from the fixed unit and
-counit. The degree relation quotient, homogeneous inclusion and degree-map
-owners remain in `modules/powers.py`. Linear admission is the existing
-`modules/module_morphisms/module_morphisms.py:ModuleMor` and
-`ModuleMorphismMethods._check_selected_domain_relations`. T011 repairs these
-owners when the named controls expose an endpoint defect; it introduces no
-second polynomial, quotient or degree-map evaluator.
+The existing continuations are separate production owners. This source audit does
+not establish that they fail; T010 is the established missing public interface.
+The independently callable controls below must determine their actual behavior
+before any source repair. Each complete child qualifies its named public contract
+at the existing owner; an already correct implementation is retained with the new
+independent regression, rather than replaced merely to produce a code change.
 
+| Child of T011 | Actual public path at the pinned source | Exact prerequisites and complete result |
+| --- | --- | --- |
+| T013: selected symmetric quotient and cover | `_symmetric_algebra_of` in [framed_free_algebras.py][native-framed-algebras] calls `_symmetric_algebra_on` with the actual `module.framing_source()`, then the existing quotient owner; [free_algebras.py][native-algebras] caches by that source module, and [algebras.py][native-presented-algebras] publishes the chosen projection | After T010: retain M4, its actual free cover, F(M4), selected relation 4x, projection and all coefficient endpoints. The cover-only selector does not invoke the still separately qualified unit/map path. |
+| T014: free-algebra map, unit and Hom transposes | `_ModuleAlgebraFunctor._apply_morphism` extends public generator images; `_ModuleAlgebraAdjunction._unit_component` uses the actual degree-one generators; `Adjunction` derives Hom transposes in the existing functor owner | After T013: F(red), F(ins), pi4=F(q4), unit naturality and the zero/nonzero transpose equations hold. This selector uses algebra elements, not later degree-module maps. |
+| T015: homogeneous relation quotients | [powers.py][native-powers] `_presented_degree_power`, `_symmetric_relations`, `_divided_relations` and `_divided_square` use the original selected finite presentation | After T010: exact symmetric/tensor and divided cyclic groups, their generator relations, source/degree and scalar ring are correct. This selector constructs no ambient inclusion or induced map. |
+| T016: homogeneous inclusion and actual degree maps/products | `_PowerModuleParentMethods.inclusion` uses `from_graded_piece`; `_power_morphism` and the actual degree-two `_divided_square_morphism` preserve the chosen endpoints; `_divided_power_product` owns the product | After T014 and T015: the complete red/ins composition, graded inclusion squares and divided product/element equations pass. No reconstructed ambient algebra or replacement quotient is used. |
+| T017: checked linear admission | [ModuleMor][native-linear] `_element_constructor_(...,check=True)` calls `validate_linearity`; `_check_selected_domain_relations` already raises the specified error for a decided nonzero relation image | After T013 and T015: the two exact invalid generator assignments are rejected before any derived transpose. Preserve this existing validator and its treatment of undecided premises. |
+
+T011 closes only after all five complete children; T012 then publishes the whole
+native prerequisite. The old task IDs and their full original obligations remain.
+These are existing production paths with missing qualification controls, not a
+claim that every listed implementation is defective. The controls and source
+ownership decide a necessary repair; no executor-selected bundle of unrelated
+owner changes remains.
 These are observations of the source examined for planning, not evidence that any fix
 has been implemented. Search and inspect the current owner and direct callers before
 changing them; extend the sanctioned path instead of copying it into a new adapter.
@@ -80,7 +88,7 @@ changing them; extend the sanctioned path instead of copying it into a new adapt
 | --- | --- | --- | --- |
 | N1: exact native finite topology operations | T001–T004 | Core gate; existing declared native finite topology/subspace contract and selected set mono | Actual open family, relabeled and empty subspaces, inclusion, continuous nonidentity factor and rejection controls pass native checks |
 | N2: finite action construction without public ordering | T005–T008 | Core gate; existing declared native free/cofree action and adjunction contract | Free/cofree maps, components, transpose round trips, triangles and naturality pass on S3 before and after a private layout permutation |
-| N3: admitted module powers with exact endpoints | T009–T012 | Core gate; existing declared native finite-presentation and power contract on the selected zero/nonzero parents | Zero/nonzero quotient parents, fixed cover/quotient/unit and actual symmetric/divided degree maps pass the finite-free and integral native checks |
+| N3: admitted module powers with exact endpoints | T009–T012, with T011 children T013–T017 | Core gate; existing declared native finite-presentation and power contract on the selected zero/nonzero parents | Zero/nonzero quotient parents, fixed cover/quotient/unit and actual symmetric/divided degree maps pass the finite-free and integral native checks |
 
 Within each group the regression precedes the implementation and the integrated native
 check follows it. No artificial dependency between independent groups is introduced;
@@ -124,17 +132,31 @@ Use owned finite points and the actual `TopologicalSpaces()` constructor.
 For a subset, compare the actual included points and its inclusion map, not
 only its cardinality.
 
-| Case and actual file | Fixed public input and expected result | Initial failure predicate and command |
+| Case and actual file | Fixed public input and expected result | Baseline distinction and command |
 | --- | --- | --- |
-| `test_stored_open_family_avoids_power_enumeration` in `tests/topology/test_topological_spaces.sage` | Construct `S = TopologicalSpaces()((0,1), ((), (1,), (0,1)))`, first verify both public points, then require `S.open_subsets()` to contain exactly the three stated subsets with their real inclusions | Install a test-owned sentinel only at the public whole-power ranking/enumeration boundary after successful construction. The old `condition_set` path asks for that unrelated traversal and triggers the sentinel; the repaired stored-open path must return all three real subsets without it. This tests the explicit no-global-power-traversal requirement; it does not assert that an ordinary two-point run already throws an exception. Run `just test-file tests/topology/test_topological_spaces.sage test_stored_open_family_avoids_power_enumeration`. |
-| `test_relabelled_chain_subspace_has_exact_inverse_image_opens` in `tests/topology/test_the_induced_topology_of_a_subspace.sage` | Ambient `Y={0,1,2}` has opens `(), (0,), (0,1), (0,1,2)`; mono source is the plain set `Sets()((0,1))`, with `j(0)=Y(1)`, `j(1)=Y(0)`. `TopologicalSpaces().subspace(j)` returns `(B,i)` with exact opens `(), (1,), (0,1)`, `i.domain() is B`, `i.codomain() is Y` and the same point values | The old largest-witness rule omits the empty open and calls the real topology constructor with an invalid family, producing `ValueError` containing `must contain the empty set and the whole space`. The control must reach this call; a missing fixture/import failure is not sufficient. Run `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage test_relabelled_chain_subspace_has_exact_inverse_image_opens`. |
-| `test_empty_subspace_and_nonidentity_compatible_factor` in the same subspace file | Empty plain-set mono into Y gives an empty space with its one empty/full open and exact inclusion. For B above, let D be the discrete two-point space and c send both points to the source label 1. Its compatible continuous factor `l:D→B` sends both points to B(1), is not the identity, and satisfies `i*l=j*c` on each real point. Construct/check l through the existing public `TopologicalSpaces().Mor`; no invented subspace-result `.factor` API | The relabelled B setup reaches the same precise old subspace failure; after repair assert the empty case and actual factor equation independently. Run `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage test_empty_subspace_and_nonidentity_compatible_factor`. |
-| Existing `test_the_identity_on_points_is_continuous_from_sierpinski_to_indiscrete_but_not_back` in the topology file | For the fixed two-point Sierpinski and indiscrete spaces, the pointwise identity S→I is in the actual continuous Mor; I→S is not, because the inverse image of `{1}` is not open in I | Preserve this exact public rejection control. Run `just test-file tests/topology/test_topological_spaces.sage test_the_identity_on_points_is_continuous_from_sierpinski_to_indiscrete_but_not_back`. |
+| `test_stored_open_family_avoids_power_enumeration` in `tests/topology/test_topological_spaces.sage` | Construct S on points (0,1), opens (), (1,), (0,1); verify its public points first. The returned opens are exactly these three actual subsets with their inclusion maps. | The test-owned whole-power ranking/enumeration tripwire is installed only after valid construction. The existing `condition_set` traversal triggers it; stored-open construction must not. This is a dependency rejection control, not a claim about an ordinary two-point exception. Run `just test-file tests/topology/test_topological_spaces.sage test_stored_open_family_avoids_power_enumeration`. |
+| `test_plain_set_subspace_admits_selected_mono` in `tests/topology/test_the_induced_topology_of_a_subspace.sage` | Y has points (0,1,2), opens (), (0,), (0,1), (0,1,2). J=`Sets()((0,1))`; construct the checked set mono j with j(0)=Y(1), j(1)=Y(0). `TopologicalSpaces().subspace(j)` must return B,i with opens (), (1,), (0,1), exact endpoints B→Y and those point values. | At the pinned source, `domain.unstructured_set()` is reached before the witness algorithm; plain J does not supply that topological engine method. Record this actual admission failure separately. Run `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage test_plain_set_subspace_admits_selected_mono`. |
+| `test_relabelled_chain_subspace_has_exact_inverse_image_opens` in the subspace file | Use the same Y and values, but the mono source is the discrete topological space on (0,1), supplied as a checked set mono. It must give the identical three opens and exact selected inclusion as the plain-source case. | This source has `unstructured_set()`, so it reaches the old largest-witness algorithm: the candidate for the empty subset is {2}, which is not open. The topology constructor raises ValueError containing `must contain the empty set and the whole space`. Run `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage test_relabelled_chain_subspace_has_exact_inverse_image_opens`. |
+| `test_empty_subspace_and_nonidentity_compatible_factor` in the subspace file | Empty plain-set mono into Y yields the empty space with its sole empty/full open. For B above and discrete D on (0,1,2), construct checked h:D→Y with values (Y(1),Y(0),Y(1)). Use the actual underlying set factor route specified below; it returns k:D→B with values (B(0),B(1),B(0)), exact endpoints and i*k=h. | Run the real factor operation, not a hand-written expected k. The earlier plain/topological-source failures remain separately identified. Run `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage test_empty_subspace_and_nonidentity_compatible_factor`. |
+| `test_subspace_nonmonic_and_incompatible_factors_are_rejected` in the subspace file | A two-point map with both values Y(0) cannot supply a mono: checked `Sets().Mono` construction raises ValueError containing `not injective`. For the actual B inclusion, the continuous map from discrete D with values (Y(2),Y(0),Y(1)) has no factor; `factor_through` raises ValueError containing `does not factor through` and `not contained`. A mismatched target codomain is also rejected by the existing exact-endpoint check. | These are the production mono/factor admission paths. The repaired subspace entry also refuses a supplied map whose injectivity is not established; it cannot construct a purported subset from a nonmonic map. Run `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage test_subspace_nonmonic_and_incompatible_factors_are_rejected`. |
+| Existing `test_the_identity_on_points_is_continuous_from_sierpinski_to_indiscrete_but_not_back` in the topology file | Preserve both existing Mor membership assertions. Also explicitly construct S→I with `check=True`; attempting the pointwise identity I→S with `TopologicalSpaces().Mor(I,S)(...,check=True)` must raise ValueError containing `not continuous`, since {1} pulls back to a nonopen singleton. | Membership alone does not test the checked constructor: its default is `check=False`. Run `just test-file tests/topology/test_topological_spaces.sage test_the_identity_on_points_is_continuous_from_sierpinski_to_indiscrete_but_not_back`. |
+
+The production factor route uses only existing public operations in
+[set_categories.py][native-sets]: create
+`m=Sets().Mono(B,Y)(lambda p: i(p),check=True)`, call
+`q=h.underlying_set_morphism().factor_through(m)`, then
+`k=TopologicalSpaces().Mor(D,B)(q,check=True)`.
+The constructor for a set mono takes a function on points; it does not silently
+reparent a foreign arrow. The factor operation checks its common codomain,
+injectivity and image containment and computes the inverse on the actual image.
+Check all points, k's exact parents and i*k=h. Injectivity proves uniqueness.
+This composes the production factor with the checked continuous constructor;
+the subspace pair has no invented `.factor` method.
 
 The tripwire substitutes no mathematical carrier, topology, action or result.
-The actual constructor and returned open objects still run. The old largest-
-candidate explanation in the existing subspace test docstring is replaced by
-the inverse-image condition, including duplicate preimages and the empty open.
+The old largest-candidate explanation in the existing subspace test docstring
+must be replaced by the inverse-image condition, including duplicate preimages
+and the empty open. The two source-admission cases remain separate selectors.
 
 #### N2 controls
 
@@ -150,7 +172,14 @@ from the native regular-action/torsor owner, not `finite_ordered_set(H)`.
 | --- | --- | --- |
 | `test_s3_free_action_without_public_order` | `J=Sets().free_underlying_adjunction(H)`, F=J.left_adjoint(), U=J.right_adjoint(), j=J.unit(S), and X the actual left regular H-set. Let k(0)=a,k(1)=b and `u=J.mor_set_isomorphism_inverse(k,X)`. Require 12 free points, `u(b·j(0))=b*a`, `u(b·j(1))=e`, `J.mor_set_isomorphism_forward(u,S)=k`, both actual unit/counit triangles, and for the swap s on S, `F(s)(b·j(0))=b·j(1)` and `U(F(s))*j=j*s` | F(S) reaches the current `finite_ordered_set(H)` and raises `TypeError` containing `has no selected enumeration; supply its ordered points explicitly`. Run `just test-file tests/groups/test_group_adjunctions.sage test_s3_free_action_without_public_order`. |
 | `test_s3_cofree_action_without_public_order` | `K=Sets(H).underlying_cofree_adjunction()`, C=K.right_adjoint(), ev=K.counit(S). For regular X and k:X→S with k(a*b)=1 and zero on the other five stated group elements, set `v=K.mor_set_isomorphism_forward(k,X)` and t=v(e). Require 64 cofree points, `ev(a·(b·t))=1`, `ev(b·(a·t))=0`, `a·(b·t)=(a*b)·t`, inverse transpose v=k and both triangles. For the swap s, require `C(s)*v=transpose(s*k)`, `ev((a*b)·C(s)(t))=0`, and `ev((b*a)·C(s)(t))=1` | Constructing K reaches the cofree `finite_ordered_set(H)` and raises the same explicit admission error. Run `just test-file tests/groups/test_group_adjunctions.sage test_s3_cofree_action_without_public_order`. |
+| `test_free_private_layout_comparison_preserves_public_maps` | Construct only the free adjunction under each stated layout. The comparison sends the actual (g,s) point to the same (g,s); verify its bijection on all 12 points, equivariance, the free unit/counit, both free transpose round trips and swap-map naturality. No cofree constructor is called. | This is T006's independent layout selector; its initial obstruction is only the free `finite_ordered_set(H)` caller. Run `just test-file tests/groups/test_group_adjunctions.sage test_free_private_layout_comparison_preserves_public_maps`. |
+| `test_cofree_private_layout_comparison_preserves_public_maps` | Construct only the cofree adjunction under each layout. Compare public evaluation at all six g for each of its 64 actual points; verify the bijection, equivariance, cofree unit/counit, both cofree transpose round trips and postcomposition naturality. | This is T007's layout selector; it does not depend on a joint test to close its own contract. Run `just test-file tests/groups/test_group_adjunctions.sage test_cofree_private_layout_comparison_preserves_public_maps`. |
 | `test_free_cofree_private_layout_comparisons_preserve_public_maps` | Exercise both stated native private layouts through the real constructors. The free comparison sends each actual `(g,s)` point to the same `(g,s)` under the second layout; the cofree comparison has identical public evaluation at every one of the six g. Verify bijectivity on the actual 12/64 points, equivariance, unit/counit and swap-map naturality, and the two transpose round trips after comparison | The baseline lacks admitted construction at both callers, so the exact failure is one of the two identified ordering errors, not a changed public FiniteOrderedSets contract. Run `just test-file tests/groups/test_group_adjunctions.sage test_free_cofree_private_layout_comparisons_preserve_public_maps`. |
+
+T006 runs the free construction and free-layout selectors only. T007 runs the cofree
+construction and cofree-layout selectors. T008 then runs the original joint comparison
+and the full affected files, so a still-broken cofree constructor cannot block the
+complete free-only acceptance.
 
 The action equations use ordinary left multiplication and
 `(g·t)(h)=t(h*g)`. Thus a*b and b*a are distinguished by the declared k without
@@ -185,6 +214,45 @@ their chosen1 to1 and2 respectively and pass the existing checked admission.
 | `test_cyclic_divided_maps_products_and_reduction_inclusion` | D4=Γ²M4,D2=Γ²M2; x4=γ₂(1),x2=γ₂(1). Require orders8 and4,8x4=0,4x4≠0,4x2=0,2x2≠0. For dr=red.divided_power(2),di=ins.divided_power(2), require di(x2)=4x4,dr(x4)=x2,drdi(x2)=0,didr(x4)=4x4,didr=Γ²(ins*red), and Γ²(id)=id. Native public `divided_power_element` gives γ₂(0)=0,γ₂(2)=4x4; actual `divided_power_product` gives γ₁(1)γ₁(1)=2x2 | New missing native control; no symmetric-square or invariant-tensor replacement. Run `just test-file tests/modules/test_powers.sage test_cyclic_divided_maps_products_and_reduction_inclusion`. |
 | `test_nonlinear_divided_square_generator_is_rejected_at_linear_admission` | With M2,D2 above, attempt `M2.Mor(D2)({label:x2},check=True)`. The relation2·1=0 maps to2x2≠0; assert that explicit inequality first. Admission raises `ValueError` containing `generator images do not define a linear map` and `not to 0` before any derived transport | Extend the actual ModuleMor relation-validator case, not an interpreter error. Run `just test-file tests/modules/test_powers.sage test_nonlinear_divided_square_generator_is_rejected_at_linear_admission`. |
 | `test_nonannihilating_symmetric_extension_is_rejected_at_linear_admission` | B=F(ZZ**1), target U(B); attempt `M2.Mor(U(B))({label:B.one()},check=True)`. Assert 2·B.one()≠0 first; the same actual relation validator raises the stated ValueError before an algebra transpose can be invoked | New explicit negative case; preserve the original public linearity condition. Run `just test-file tests/modules/test_powers.sage test_nonannihilating_symmetric_extension_is_rejected_at_linear_admission`. |
+
+
+### Independent zero-predicate and continuation selectors
+
+All cases below are new tests in `tests/modules/test_powers.sage`; run each with
+`just test-file tests/modules/test_powers.sage CASE`, substituting its exact name.
+The original six N3 cases remain the full integration acceptance. These additional
+selectors make each producer child decidable without invoking a later child.
+
+| Exact CASE | Fixed independent acceptance | Owner |
+| --- | --- | --- |
+| `test_chosen_quotient_module_zero_predicate_retains_original_parents` | On the original M1/M2/M4 quotient-ring modules, the public predicates are True/False/False. The coefficient ring, module parent, selected presentation, framing source and framing morphism retain their actual identities; no degree module is constructed. | T010 |
+| `test_chosen_presentation_zero_retains_unknown_generator_equalities` | Construct the admitted adic shear cokernel M below. Both public chosen-generator equalities to M.zero() are propositions with `ask(...) is Unknown`; the new public-category fallback, called directly as `ModulesWithChosenFinitePresentation.ParentMethods.is_zero(M)`, also remains such a proposition. Ordinary M.is_zero() preserves its existing represented Unknown answer. Every such proposition rejects Python Boolean conversion with TypeError matching `has no Python truth value`. No mock or fabricated equality implementation is used. | T010 |
+| `test_zero_predicate_preserves_represented_pid_and_field_decisions` | For F=ZZ.free_module(("e",)), the cokernel of e↦e is zero and of e↦2e is nonzero. For G=QQ.free_module(("e",)), cokernel(id) is zero and cokernel(e↦0) is nonzero. Call their ordinary specialized is_zero methods; rank zero alone cannot identify the nonzero ZZ/2 case. | T010 |
+| `test_zero_predicate_preserves_restricted_scalars_answers` | Along q=ZZ.Mor(QQ)(lambda z: QQ(z)), G.restrict_scalars(q) is nonzero and QQ.free_module(()).restrict_scalars(q) is zero. The former is not finitely generated over ZZ and must not acquire a finite-generator precondition. Restrict the adic shear M along ZZ.Mor(A)(lambda z: A(z)); its predicate delegates M's existing Unknown proposition without Boolean coercion. | T010 |
+| `test_symmetric_selected_cover_projection_without_later_maps` | Construct A4=F(M4), q4 and pi4. Require the literal cover/projection endpoints in the original control, pi4(P.algebra_generator(label))=A4.algebra_generator(label) for the actual P=pi4.domain(), 4a=0 and 2a≠0 for that degree-one generator, and the same coefficient ring. This selector does not call J.unit, F(q4), a homogeneous degree-module inclusion or a degree-map method. | T013 |
+| `test_symmetric_functor_unit_and_transposes_before_degree_maps` | Require pi4=F(q4), unit naturality and the degree-one component equations. For f=F(red), g=F(ins), require f(a)=b, g(b)=2a, f(a²)=b², g(b²)=0, gf(a)=2a, fg(b)=0 and gf=F(ins*red). The actual transpose of the zero linear map sends a→0 and 1→1, differs from f and has U(z)*u4=0; transpose(u2*red)=f. No symmetric_power/divided_power morphism or degree-two inclusion is called. | T014 |
+| `test_cyclic_homogeneous_quotients_before_map_continuations` | Directly construct the original M1/M2/M4 degree modules: positive degree-two powers of M1 are zero, degree zero retains ZZ.regular_module(), Sym² and tensor² of M2 have order2, Γ²/Γ³/Γ⁴ of M2 have orders4/2/8, and Γ²M4 has order8. The selected source, degree, coefficient ring, relation quotient and actual generator relations are preserved. No ambient algebra inclusion or induced degree map is called. | T015 |
+
+The source-derived Unknown parent uses the existing [adic completion][native-adic]
+and [chosen finite presentation][native-fpm] constructors:
+`P=QQ.polynomial_ring(("x","y"))`,
+`x=P.algebra_generator("x"); y=P.algebra_generator("y")`,
+`A=P.adic_completion(P.ideal(x,y),precision=3)`,
+`F=A.free_module(("a","b")); a=F.module_generator("a"); b=F.module_generator("b")`,
+`f=F.Mor(F)({"a":a,"b":a+b}); M=f.cokernel()`.
+The adic owner selects no represented relation submodule; the off-diagonal unit
+precludes the diagonal shortcut. Thus each nonzero cover generator's relation
+membership is unresolved in this declared representation. M is mathematically
+zero: the displayed shear has inverse a↦a, b↦b−a. An unresolved computation
+cannot therefore be replaced by False. This fixture tests the existing proposition
+contract, not an undecidable mathematical theorem or a new adic capability.
+
+The existing `sage_extensions.all` exports `ask`, `Unknown` and `Propositions`.
+Use `assert statement in Propositions`, `assert ask(statement) is Unknown`
+and the standard pytest TypeError assertion; [logic.py][native-logic] explicitly
+forbids a proposition's Python truth value. Import the public category from
+`categories.modules.pure.modules` for its direct fallback control. These are
+source-grounded future controls; no execution or passing result is asserted.
 
 For the cyclic checks, the native relation presentation gives
 Sym²(ZZ/m)=ZZ/m and Γ²(ZZ/m)=ZZ/gcd(m²,2m); inserting m=2,4 gives the fixed
@@ -254,3 +322,11 @@ unit exercises `just test-file tests/modules/test_powers.sage`. Select the
 specific affected case during editing; run the full named files at each
 complete native unit. The initial regression tasks require the actual expected
 failure before repair; later tasks require the complete corrected behavior.
+
+[native-framed-algebras]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/algebras/framed_free_algebras.py
+[native-algebras]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/algebras/free_algebras.py
+[native-presented-algebras]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/algebras/algebras.py
+[native-sets]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/sets/set_categories.py
+[native-fpm]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/modules/framed/finitely_generated/finitely_presented_modules.py
+[native-adic]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/rings/commutative_algebra.py
+[native-logic]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/logic.py
