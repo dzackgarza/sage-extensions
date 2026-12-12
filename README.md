@@ -43,3 +43,9 @@ interpreter with `SAGE_PYTHON_BIN`.
 - [AGENTS.md](AGENTS.md): the rules for writing the library.
 - [CONTRIBUTING.md](CONTRIBUTING.md): the preamble architecture specification and the design philosophy.
 - [The issue tree](https://github.com/dzackgarza/sage-extensions/issues/14): the unfinished work.
+- [CAS native prerequisites](specs/001-cas-native-prerequisites/spec.md) and their
+  [owner-local tasks](specs/001-cas-native-prerequisites/tasks.md): finite topology,
+  finite action layouts and admitted module powers. All implementation waits for
+  cas-dsl's core transport gate. Existing native repairs and the formal API work
+  then proceed independently and join at the receiving leaf's binding and release
+  tasks; these are planned native repairs, not completed CAS capabilities.
