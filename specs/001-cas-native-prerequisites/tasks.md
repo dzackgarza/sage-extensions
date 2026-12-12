@@ -59,19 +59,6 @@ Paths: tests/topology/test_topological_spaces.sage, tests/topology/test_the_indu
   **Focused route**: each literal `just test-file FILE CASE` command in
   [N1 controls](plan.md#n1-controls), with its distinct baseline obstruction.
 
-  and preserve the named existing continuity case in the two actual topology
-  test files. Use the fixed two-point stored family, relabelled three-point
-  chain, empty plain-set mono and nonidentity compatible factor with literal
-  opens and endpoints. Replace the old largest-candidate explanation with the
-  inverse-image contract. **Check**: each named selector reaches its real public
-  operation. Record the stored-open dependency tripwire and the relabelled
-  chain's actual missing-empty-open ValueError separately; no arbitrary suite
-  failure or fabricated ordinary-run exception satisfies the red check.
-  **Depends**: cas-dsl T172; the existing native finite topology/subspace contract and selected set mono. The complete Top@0 formal release is a leaf-publication prerequisite, not a prerequisite to reproducing this native defect.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: run each literal `just test-file FILE CASE` command in
-  [N1 controls](plan.md#n1-controls), preserving its exact expected failure.
-
 ### Unit 2: T002, T003, T004
 
 Paths: src/sage_extensions/categories/topological_spaces.py, tests/topology/test_topological_spaces.sage, tests/topology/test_the_induced_topology_of_a_subspace.sage, :(glob)records/timing/**
@@ -101,16 +88,6 @@ Paths: src/sage_extensions/categories/topological_spaces.py, tests/topology/test
   **Commit gate**: `just test-commit` (private), plus this task's stated acceptance.
   **Focused route**: all five subspace/continuity selectors in
   [N1 controls](plan.md#n1-controls), then both full topology files at T004.
-
-  `src/sage_extensions/categories/topological_spaces.py` with distinct inverse images
-  of actual ambient opens along the selected mono. Retain the actual `(space,
-  inclusion)` result and construct the compatible factor through the existing
-  public continuous Mor; require the continuity and factor
-  equations for supplied arrows. **Check**: all T001 subspace/empty/factor controls pass,
-  including the relabeled nonidentity factor and rejection of the noncontinuous map;
-  no preexisting topology on the mono source is required. **Depends**: T002.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: `just test-file tests/topology/test_topological_spaces.sage` and `just test-file tests/topology/test_the_induced_topology_of_a_subspace.sage` in the prepared Sage environment; use the actual affected case while editing.
 
 - [ ] T004 [US1] Run the focused native topology suites through their prescribed Sage route,
   repair any regression caused by T002–T003 at its owner, and commit the complete native
@@ -148,20 +125,6 @@ Paths: tests/groups/test_group_adjunctions.sage, :(glob)records/timing/**
   **Focused route**: the five literal `just test-file FILE CASE` commands
   in [N2 controls](plan.md#n2-controls).
 
-  `tests/groups/test_group_adjunctions.sage`: the actual S3 free construction,
-  cofree construction and their two explicit private-layout comparisons. Use
-  the fixed adjacent transpositions, swap and literal k values; check each
-  stated point equation, actual unit/counit triangle, Hom transpose and
-  naturality equation. **Check**: the two construction selectors reproduce
-  the exact `finite_ordered_set(H)` missing-selected-enumeration TypeError in
-  their respective current callers. The comparison case preserves the same
-  actual group and all public maps, without weakening `FiniteOrderedSets`.
-  **Depends**:
-  cas-dsl T172; the existing native free/cofree action and adjunction contract. The complete formal action API is joined at the receiving leaf tasks.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: each of the three literal `just test-file FILE CASE`
-  commands in [N2 controls](plan.md#n2-controls), with the specified red predicate.
-
 ### Unit 4: T006, T007, T008
 
 Paths: src/sage_extensions/categories/functors/g_sets.py, tests/groups/test_group_adjunctions.sage, tests/groups/test_g_sets_torsor_archive.sage, :(glob)records/timing/**
@@ -173,19 +136,12 @@ Paths: src/sage_extensions/categories/functors/g_sets.py, tests/groups/test_grou
   **Check**: the free construction and free-only layout comparison pass on
   all 12 points, including the action, unit/counit, both transpose round trips,
   triangles and nonidentity swap-map naturality. Neither selector constructs
-  the cofree adjunction. **Depends**: T005.
+  the cofree adjunction. **Depends**: T005. **Supplies**: cas-dsl T142's
+  native free-action prerequisite.
   **Commit gate**: `just test-commit` (private), plus this task's stated acceptance.
   **Focused route**: `just test-file tests/groups/test_group_adjunctions.sage test_s3_free_action_without_public_order`
   and `just test-file tests/groups/test_group_adjunctions.sage test_free_private_layout_comparison_preserves_public_maps`.
   The joint comparison and full files are T008's complete-unit gate.
-
-  `src/sage_extensions/categories/functors/g_sets.py` using the existing private finite
-  point layout and comparison to U(G). Keep the selected free action, actual product
-  carrier and its map action. **Check**: the free S3 controls of T005 pass for both
-  layouts, including action evaluation, unit, counit and nonidentity induced map.
-  **Depends**: T005. **Supplies**: T142's native free-action prerequisite.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: `just test-file tests/groups/test_group_adjunctions.sage` and `just test-file tests/groups/test_g_sets_torsor_archive.sage` in the prepared Sage environment; use the actual affected case while editing.
 
 - [ ] T007 [US2] Repair `CofreeGSetFunctor.__init__` and its induced-map
   path in `src/sage_extensions/categories/functors/g_sets.py` with the same
@@ -199,14 +155,6 @@ Paths: src/sage_extensions/categories/functors/g_sets.py, tests/groups/test_grou
   **Focused route**: `just test-file tests/groups/test_group_adjunctions.sage test_s3_cofree_action_without_public_order`
   and `just test-file tests/groups/test_group_adjunctions.sage test_cofree_private_layout_comparison_preserves_public_maps`.
   T008 retains the joint comparison and full affected files.
-
-  `src/sage_extensions/categories/functors/g_sets.py` with the same private layout
-  discipline. Reuse the native function object and postcomposition; preserve the left
-  action convention and actual selected endpoints. **Check**: T005's cofree S3 action,
-  evaluation at identity, unit/counit and nonidentity map controls pass before and after
-  layout permutation. **Depends**: T006. No second action or adjunction implementation.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: `just test-file tests/groups/test_group_adjunctions.sage` and `just test-file tests/groups/test_g_sets_torsor_archive.sage` in the prepared Sage environment; use the actual affected case while editing.
 
 - [ ] T008 [US2] Extend/run the existing native group-adjunction suites for both actual
   adjunctions' Hom-transpose round trips, triangles and naturality, and commit the
@@ -241,27 +189,12 @@ Paths: tests/modules/test_powers.sage, :(glob)records/timing/**
   the fixed oracle; existing correct continuations are not falsely labelled
   defective. A whole-file nonzero exit is insufficient.
   **Depends**: cas-dsl T172 and the existing declared native contracts.
+  Reproducing the public quotient predicate does not wait for the complete
+  Modules@1 formal release; the formal API is joined at the receiving leaf.
   **Commit gate**: `just test-commit` (private), plus this task's stated acceptance.
   **Focused route**: every literal `just test-file FILE CASE` in the two
   N3 tables. Use the existing governed failing-regression checkpoint before
   the repairs; this task does not mark any later implementation complete.
-
-  `tests/modules/test_powers.sage`, preserving its original finite-free and
-  cyclic cases. Use the actual quotient-ring parents with ideals1,2,4 and the
-  fixed selected cover/unit, symmetric/divided reduction/inclusion/product
-  controls. Add both explicit checked linear-admission negatives; they are not
-  already present in the original powers test file. **Check**: the first
-  selector records the actual missing `is_zero` call at
-  `_presented_degree_power` on the admitted chosen-presentation quotient;
-  retain the precise exception/stack. Each other selector records its own
-  real endpoint/result/admission observation against the fixed equations;
-  arbitrary whole-file failure is insufficient. **Depends**: cas-dsl T172;
-  the existing native chosen-finite-presentation/power contract on the admitted selected
-  quotient parents. Reproducing this owner zero-predicate failure does not wait for the
-  whole Modules@1 formal release; binding its mathematical API does.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: all six literal `just test-file FILE CASE` commands in
-  [N3 controls](plan.md#n3-controls), with their fixed positive/negative oracles.
 
 ### Unit 6: T010, T013, T014, T015, T016, T017, T011, T012
 
@@ -282,7 +215,10 @@ substitute for those actual receiving task IDs.
   Use the selected finite generators, public zero and existing conjunction/
   equality semantics, preserving unresolved propositions. Keep the original
   module, ring, presentation and maps; do not force a represented refinement
-  or add a powers-local substitute.
+  or add a powers-local substitute. Preserve the existing powers.py caller's
+  public `is_zero() is True` branch; an undecided result must not be coerced to
+  False or caught as a missing-method-as-nonzero substitute. The original
+  M1/M2/M4 degree-power acceptance remains fully required at T015 and T011.
   **Check**: the four independent predicate selectors give M1/M2/M4=True/False/False;
   the actual adic shear's generator equalities and direct public fallback remain
   Unknown and reject Boolean coercion; ordinary represented PID/field and
@@ -292,22 +228,6 @@ substitute for those actual receiving task IDs.
   **Focused route**: the four exact T010 CASE commands in
   [independent selectors](plan.md#independent-zero-predicate-and-continuation-selectors);
   no later degree-map construction is needed to decide this public interface.
-
-  `ModulesWithChosenFinitePresentation.ParentMethods` in
-  `src/sage_extensions/categories/modules/pure/modules.py`, the actual category
-  admitted by `_presented_degree_power` and quotient-ring self-module placement.
-  Decide whether every selected finite module generator equals the public zero
-  using the existing equality/conjunction semantics, retaining an undecided
-  proposition when necessary. Preserve the specialized represented-backend
-  and restricted-scalars predicates; neither currently covers this whole public
-  category. Consume the resulting public operation in `powers.py` without a
-  powers-only substitute, forced stronger placement, missing-method-as-nonzero
-  catch or replacement carrier. **Check**: T009's named M1/M2/M4 predicate/power
-  case passes on the original ring, module and selected presentation.
-  **Depends**: T009.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: `just test-file tests/modules/test_powers.sage` in the prepared Sage environment; use the actual affected case while editing.
-
 
 - [ ] T013 [US3] Complete the selected symmetric quotient/cover contract at
   `algebras/framed_free_algebras.py:_symmetric_algebra_of`,
@@ -392,23 +312,6 @@ substitute for those actual receiving task IDs.
   **Commit gate**: `just test-commit` (private), plus this task's stated acceptance.
   **Focused route**: `just test-file tests/modules/test_powers.sage` in the
   prepared Sage environment, with every named case collected and passing.
-
-  in [N3 controls](plan.md#n3-controls). Repair the actual symmetric quotient
-  owner `algebras/framed_free_algebras.py:_symmetric_algebra_of` and its chosen
-  presentation/projection in `algebras/{free_algebras,algebras}.py` where needed;
-  repair the common algebra map/unit in `functors/free_algebras.py` and actual
-  homogeneous relation quotient/inclusion/degree-map owners in `modules/powers.py`.
-  Preserve the source module, selected cover, quotient, unit and every map
-  endpoint fixed by the controls. Keep the two negative cases at the existing
-  `ModuleMor(...,check=True)` / selected-domain-relation validator in
-  `modules/module_morphisms/module_morphisms.py`; require the exact nonzero
-  relation images and stated ValueErrors before any algebra transpose.
-  **Check**: all six N3 cases and original finite-free/cyclic cases pass,
-  including the literal symmetric and divided reduction/inclusion/composition
-  equations. No separate torsion-polynomial evaluator or hidden carrier
-  conversion supplies a result. **Depends**: T010.
-  **Commit gate**: `just test-commit` (private), in addition to this task's stated acceptance.
-  **Focused route**: `just test-file tests/modules/test_powers.sage` in the prepared Sage environment; use the actual affected case while editing.
 
 - [ ] T012 [US3] Run the complete affected native powers suite through the prescribed Sage
   route and commit the native owner repair. Supply its revision, actual quotient/map
