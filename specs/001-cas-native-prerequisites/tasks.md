@@ -259,15 +259,21 @@ substitute for those actual receiving task IDs.
 
 - [ ] T015 [US3] Complete the homogeneous relation-quotient contract at
   `modules/powers.py:_presented_degree_power`, `_symmetric_relations`,
-  `_divided_relations` and `_divided_square`, consuming T010's actual
-  public predicate and the existing selected-presentation constructor.
-  Preserve the original module and degree, exact base ring, quotient and
-  relation generators. The source already implements these constructions;
-  qualification must not replace them with a second cyclic formula.
-  **Check**: the independent quotient selector has the exact M1 zero/degree0,
-  M2 symmetric/tensor order2, M2 divided orders4/2/8 and M4 divided-square
-  order8, with their real generators and relations. No ambient inclusion or
-  induced degree map is required yet. **Depends**: T010.
+  `_divided_relations`, `_divided_square` and the separate selected tensor
+  owner `modules/pure/modules.py:_module_tensor_product_with_data`.
+  Consume T010's actual public predicate and the existing selected-presentation
+  constructor. Preserve the original module and exact quotient/projection.
+  **Check**: run the independent selector's fixed public r:C1→C0 and q:C0→P
+  endpoint/identity equations, q(e_z)=P.module_generator(z), every original
+  relation image and q(r(e_j))=0. The exact task-owned table below fixes symmetric
+  images2e, both/all tensor-factor images2e, and divided images(4,4),
+  (6,12,8),(8,24,32,16),(8,16) times the original free-cover generator.
+  Check actual quotient-generator annihilation and nonannihilation alongside
+  all M1/M2/M4 orders. Symmetric/exterior/divided degree0 is literally the
+  regular module; tensor degree0 is its actual structured module with the two
+  checked generator comparisons and inverse equations, not a bare-module
+  identity assertion. No second cyclic formula, replacement quotient, ambient
+  inclusion or induced degree map closes these tests. **Depends**: T010.
   **Commit gate**: `just test-commit` (private), plus this task's stated acceptance.
   **Focused route**: `just test-file tests/modules/test_powers.sage test_cyclic_homogeneous_quotients_before_map_continuations`.
 
@@ -289,15 +295,22 @@ substitute for those actual receiving task IDs.
 - [ ] T017 [US3] Complete and preserve checked linear admission in
   `modules/module_morphisms/module_morphisms.py:ModuleMor._element_constructor_`,
   `validate_linearity` and `_check_selected_domain_relations`.
-  The source already supplies the nonzero-relation rejection; invoke it with
-  `check=True` and do not move rejection to an interpreter or algebra transpose.
-  **Check**: establish 2x2≠0 and 2*B.one()≠0 independently, then require the two
-  stated ValueErrors for the actual M2 generator assignments into Gamma2(M2)
-  and U(Sym(ZZ**1)). Preserve correct admitted linear maps and undecided
-  proposition behavior. **Depends**: T013, T015.
+  Keep the existing nonzero-relation rejection at check=True before transport.
+  **Check**: retain both original decided-false controls and their exact
+  ValueErrors. In the additional independent selector, M2→Γ²M2 sending its
+  actual generator to2*x2 is admitted with check=True, has decision True and
+  the fixed nonzero image/equations. For the actual adic shear M, the stated
+  a↦ga,b↦gb generator map has actual Unknown relation comparisons; its
+  unchecked linearity_decision remains a proposition with ask Unknown and
+  forbidden Python truth conversion. check=True rejects with the distinct
+  `is not known to be`/`its linearity decision is is_linear(` diagnostic,
+  not the decided-false relation diagnostic. Use the exact original
+  presentation, endpoints and public assignments below; no mock or
+  Boolean collapse passes. **Depends**: T013, T015.
   **Commit gate**: `just test-commit` (private), plus this task's stated acceptance.
-  **Focused route**: `just test-file tests/modules/test_powers.sage test_nonlinear_divided_square_generator_is_rejected_at_linear_admission`
-  and `just test-file tests/modules/test_powers.sage test_nonannihilating_symmetric_extension_is_rejected_at_linear_admission`.
+  **Focused route**: `just test-file tests/modules/test_powers.sage test_nonlinear_divided_square_generator_is_rejected_at_linear_admission`,
+  `just test-file tests/modules/test_powers.sage test_nonannihilating_symmetric_extension_is_rejected_at_linear_admission`,
+  and `just test-file tests/modules/test_powers.sage test_checked_linear_admission_preserves_admitted_and_unknown_maps`.
 
 - [ ] T011 [US3] Close the entire original selected cover/map/product/admission
   continuation after its complete children T013–T017. Run every original N3
@@ -345,3 +358,97 @@ substitute for those actual receiving task IDs.
 [formal009]: https://github.com/dzackgarza/lean-categories/blob/eb5fa42b134265adb02d4068c8aff4699bb658dd/specs/009-algebraic-category-catalogue/tasks.md
 
 The [checked dependency graph](dependencies.dot) records the exact owner-task prerequisites. The existing Spec Kit task files remain the allocation and completion authority.
+
+### Exact selected relation and projection checks for T015
+
+The acceptance reads the original public owners, rather than constructing a
+second quotient of the same order. For each nonzero higher selected power P,
+let r=P.presentation(), C=r.codomain(), q=P.presentation_projection().
+Require q.domain() is C, q.codomain() is P, C is P.framing_source(),
+q is P.framing_morphism(), and all coefficient rings are the actual ZZ.
+For every actual chosen label z of C, require
+q(C.module_generator(z)) == P.module_generator(z). For every actual chosen
+relation label j, assert the stated image r(r.domain().module_generator(j))
+inside that same C, and q(r(r.domain().module_generator(j))) == P.zero().
+Use the supplied labels and their public coproduct/product components, not a
+renumbered presentation, private vector layout or independently constructed
+isomorphic quotient. Require P.power_source() is the original M_n and
+P.power_degree()==d wherever that higher-power public structure is supplied.
+
+First inspect M_n.presentation() for n=2,4 through the original quotient ring's
+chosen ideal generators and framing. Its sole cyclic generator is the original
+1, and its selected relation generator maps to n times the selected free
+generator. This follows the actual quotient owner's
+[chosen ideal-generator presentation][native-ring-foundation]; no invariant-factor
+replacement is permitted before the following equations.
+
+| Actual selected P and free-cover generator e | Exact original relation-generator images in C | Actual x=q(e), with independent equations |
+| --- | --- | --- |
+| M2.symmetric_power(2) and M2.symmetric_power(3); e has the public multiset label containing its source label d times | The sole relation image is 2e: the original relation multiplied by the unique degree d−1 monomial | 2x=0 and x≠0; order2 |
+| M2.tensor_power(2); e has the public pair of the two actual factor labels | One relation from each factor; each image is 2e. Read L=P.tensor_factor(0), require L.power_source() is M2 and L.power_degree()==1, require P.tensor_factor(1) is M2, and check each public factor component of the generator label against those actual chosen labels. L is the constructed degree-one module; do not compare it by identity with a newly constructed tensor_power(1) | 2x=0 and x≠0; order2 |
+| M2.tensor_power(3); e has its actual nested factor label | The two selected left-factor relation images and the right-factor relation image are each 2e; the actual factors are the previously obtained cached M2.tensor_power(2) and the original M2 | 2x=0 and x≠0; order2 |
+| M2.divided_power_module(2) | For the actual coproduct degree j=1,2 and its original relation/complementary-monomial label, the images are respectively 4e,4e | 4x=0 and 2x≠0; order4 |
+| M2.divided_power_module(3) | j=1,2,3 gives 6e,12e,8e respectively | 2x=0 and x≠0; order2 |
+| M2.divided_power_module(4) | j=1,2,3,4 gives 8e,24e,32e,16e respectively | 8x=0 and 4x≠0; order8 |
+| M4.divided_power_module(2) | j=1,2 gives 8e,16e respectively | 8x=0 and 4x≠0; order8 |
+
+The divided relation coefficient is n^j binomial(d,j), from the original
+relation n·1 and the native divided product; the displayed integers fix every
+relation in these one-generator cases. The expected annihilator is the gcd of
+those displayed coefficients, while each nonannihilation is checked on the
+actual quotient x. The tensor presentation comes from the separate
+[pure module tensor owner][native-modules], one factor relation at a time; it is
+not an invocation of _presented_degree_power. The symmetric/divided cases use
+the actual [powers owner][native-powers]. Keep the free-cover/projection
+equations above alongside the numerical assertions.
+
+For M1, each degree-two tensor/symmetric/exterior/divided result has the original
+M1 as its public power_source, degree2, coefficient ring ZZ, empty actual chosen
+generating set and its actual zero element. No positive-degree source is
+replaced. For degree0, symmetric_power(0), exterior_power(0) and
+divided_power_module(0) are literally R=ZZ.regular_module(). In contrast
+S=M_n.tensor_power(0) is the selected structured module constructed over R:
+require S.power_source() is M_n, S.power_degree()==0 and S.base_ring() is ZZ.
+Using the actual sole framing labels of R and S, construct the public checked
+maps u:R→S and v:S→R taking those chosen generators to one another; require
+v*u==R.End().one(), u*v==S.End().one(), and their actual endpoints by identity.
+Do not assert S is R or replace S by R. These generator-map comparisons close
+the degree0 endpoint precisely without involving a later graded inclusion.
+
+### Exact admitted and undecided map checks for T017
+
+In the additional named selector, use the same original M2 and D2=Γ²(M2).
+Set x2=D2.quadratic(M2(1)), and construct
+h=M2.Mor(D2)({label:2*x2},check=True) using M2's actual generator label.
+Require h.domain() is M2, h.codomain() is D2,
+h(M2.module_generator(label))==2*x2, h.linearity_decision() is True,
+4*x2==D2.zero() and 2*x2!=D2.zero(). This is an admitted nonzero linear map.
+Keep both existing decided-false negative selectors unchanged.
+
+For the adic shear cokernel M below, let ga=M.module_generator("a") and
+gb=M.module_generator("b"). Its original relation images are a and a+b in
+the selected cover. The public comparisons ga==M.zero() and
+ga+gb==M.zero() are actual propositions with ask(...) is Unknown: the adic
+owner has no relation submodule and the non-diagonal presentation has no
+diagonal decision. Construct k=M.Mor(M)({"a":ga,"b":gb},check=False).
+The [generator-image validator][native-linear] visits exactly these
+relation equations, so p=k.linearity_decision() is a proposition in
+Propositions, ask(p) is Unknown, and bool(p) raises TypeError containing
+`has no Python truth value`. Neither a returned False nor a returned True
+passes this selector. Require the actual k domain/codomain are M and its
+specified public generator images are ga,gb.
+
+Reconstruct the same generator assignment with check=True and require
+ValueError containing both `is not known to be` and
+`its linearity decision is is_linear(`. It must not use the decided-false
+`generator images do not define a linear map` diagnostic, coerce the
+proposition, or admit the map as established. The source's lazy unchecked
+construction and checked admission remain distinct; the mathematical identity
+map does exist, while this particular relation computation has not established
+it. This control uses an actual admitted parent and its existing equality
+algorithm, not a mocked Unknown result.
+
+[native-ring-foundation]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/rings/ring_foundation.py
+[native-modules]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/modules/pure/modules.py
+[native-powers]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/modules/powers.py
+[native-linear]: https://github.com/dzackgarza/sage-extensions/blob/4b79a1d41ecc6378992c3e02cd20cb5bb0be5fc5/src/sage_extensions/categories/modules/module_morphisms/module_morphisms.py
