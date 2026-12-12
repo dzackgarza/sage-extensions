@@ -148,7 +148,7 @@ continuation. Native child completion is an input to that work, never its substi
 
 ## Completion criteria
 
-All twelve tasks in [tasks.md](tasks.md) pass their stated checks on committed native
+All tasks in [tasks.md](tasks.md) pass their stated checks on committed native
 revisions. The leaf implementers consume those revisions and the unchanged parent
 acceptance validates the public route. Documentation alone is not implementation evidence.
 
