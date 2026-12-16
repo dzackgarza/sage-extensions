@@ -3,9 +3,11 @@ r"""Which exit of ``isotropic_line_stabilizer_image`` a stable subgroup of ``T_C
 For the subgroup named on the command line (``SOtilde+``, ``SOtilde`` or
 ``Otilde+``) on ``NamedLattices.Tco``, this evaluates the three conditions
 under which ``OrthogonalCharacterQuotient.isotropic_line_stabilizer_image``
-answers ``None`` for the one ambient primitive isotropic line row, each with
-its own time and the process's peak resident memory, and then the method
-itself, so the record names the exit that fires.
+answers ``None`` for the one ambient primitive isotropic line row, on the
+representative ``O(T_Co).isotropic_orbit_representatives(1)`` returns, which
+is the one the subgroup row reads.  Each condition is printed with its own
+time and the process's peak resident memory, then the method itself, so the
+record names the exit that fires.
 """
 
 import resource
@@ -31,14 +33,13 @@ def step(label, thunk):
     return value
 
 
-def primitive_isotropic_vector(lattice):
-    zero = lattice.base_ring().zero()
-    basis = tuple(lattice.module_generators())
-    candidates = list(basis) + [a + s * b for i, a in enumerate(basis) for b in basis[i + 1:] for s in (1, -1)]
-    for vector in candidates:
-        if vector.q() == zero and vector.is_primitive():
-            return vector
-    raise ValueError(f"no primitive isotropic vector among the generators of {lattice} and their sums")
+def ambient_line(lattice):
+    representatives = tuple(lattice.Aut().isotropic_orbit_representatives(1))
+    if len(representatives) != 1:
+        raise ValueError(f"{lattice} has {len(representatives)} ambient primitive isotropic line orbits, not one")
+    representative = representatives[0]
+    label = next(iter(representative.module_generating_set()))
+    return representative, representative.inclusion()(representative.module_generator(label))
 
 
 def subgroup_named(lattice, name):
@@ -55,13 +56,12 @@ def subgroup_named(lattice, name):
 def run(name):
     lattice = NamedLattices.Tco
     print(f"[596] subgroup {name} of {lattice}", flush=True)
-    vector = step("primitive isotropic vector", lambda: primitive_isotropic_vector(lattice))
+    representative, vector = step("ambient line representative", lambda: ambient_line(lattice))
     step("divided discriminant class", lambda: lattice.divided_discriminant_class(vector))
     subgroup = step("subgroup", lambda: subgroup_named(lattice, name))
     quotient = step("finite character quotient", lambda: subgroup.finite_character_quotient())
     step("image labels", lambda: tuple(quotient._image_labels))
     step("has discriminant", lambda: quotient._has_discriminant)
-    representative = step("representative line", lambda: lattice.subobject_on((vector,)))
     eichler = step("eichler_criterion_applies", lambda: lattice.eichler_criterion_applies())
     if not eichler:
         witness = step("exit 1 condition: _split_signature_witness is None", lambda: _split_signature_witness(lattice, vector) is None)
