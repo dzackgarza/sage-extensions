@@ -2569,6 +2569,20 @@ end
                     )
                 else:
                     yield flipped, images[point]
+            # A point's value, image and spelling are read by the walk only
+            # while one of its children is being reached, and the children are
+            # counted here.  A point whose children have all been yielded is
+            # therefore spent: nothing later reads its three slots, so they are
+            # released instead of holding one group element per point of the
+            # orbit in this frame for the walk's whole lifetime -- the whole of
+            # `T_Co`'s kernel plane row is 189720 points.  A point the yield
+            # skips (an orbit representative of a non-trivial left group) never
+            # decrements its parent's count, so the release stays conservative
+            # exactly where a later chain could still reach the point.
+            if not remaining_children[point]:
+                values[point] = None
+                images[point] = None
+                spellings_of[point] = None
             parent = parents[point - 1]
             if parent:
                 remaining_children[parent] -= 1

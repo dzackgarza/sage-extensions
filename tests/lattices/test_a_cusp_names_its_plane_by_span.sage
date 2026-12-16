@@ -99,6 +99,13 @@ def test_a_plane_cusp_answers_the_lift_its_row_registered_for_it() -> None:
     \\(s_2 s_1^{-1}\\) of two planes' registered lifts carries the first plane
     onto the second, which is the move the incidence carries a covering's line
     classes by.
+
+    The row is asked fresh: its relation spends a plane's registered lift once
+    that plane's edges are decided
+    (:meth:`...OrthogonalCharacterQuotient.release_isotropic_lift_of_span`), so
+    a row an earlier test has walked no longer answers, while the row itself is
+    a cache the subgroup holds.  Clearing it asks the row the same question from
+    its own construction, which is the state this contract is about.
     """
     lattice = (
         Lattices(ZZ)("U")
@@ -106,6 +113,7 @@ def test_a_plane_cusp_answers_the_lift_its_row_registered_for_it() -> None:
         + Lattices(ZZ)([[-2]])
     )
     subgroup = lattice.stable_orthogonal_group()
+    subgroup.cusps.clear_cache()
     quotient = subgroup.finite_character_quotient()
     plane_cusps = subgroup.cusps(2)
     assert plane_cusps.cardinality() == cardinal(2)
