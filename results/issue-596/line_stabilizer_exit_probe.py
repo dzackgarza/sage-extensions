@@ -7,7 +7,8 @@ answers ``None`` for the one ambient primitive isotropic line row, on the
 representative ``O(T_Co).isotropic_orbit_representatives(1)`` returns, which
 is the one the subgroup row reads.  Each condition is printed with its own
 time and the process's peak resident memory, then the method itself, so the
-record names the exit that fires.
+record names the exit that fires, and last the subgroup's whole line row with
+its time and peak.
 """
 
 import resource
@@ -72,6 +73,7 @@ def run(name):
     step("exit 3 condition: pattern rank < sign space rank", lambda: (_f2_rank(patterns, len(labels)), rank, _f2_rank(patterns, len(labels)) < rank))
     answer = step("isotropic_line_stabilizer_image", lambda: quotient.isotropic_line_stabilizer_image(representative))
     print(f"[596] verdict {name}: {'None' if answer is None else type(answer).__name__}", flush=True)
+    step("line row: isotropic_orbit_representatives(1).cardinality()", lambda: subgroup.isotropic_orbit_representatives(1).cardinality())
 
 
 if __name__ == "__main__":
