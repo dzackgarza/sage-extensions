@@ -1,0 +1,44 @@
+name: verify-588
+'on':
+  push:
+    branches: [verify/588]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  row:
+    name: 4 GiB row ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [Otilde, Otilde+]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 9ccd2173501092165c114afe7088fc7880bc7b65
+        fetch-depth: 1
+    - name: Take the acceptance driver from itree/588
+      run: |
+        git fetch --depth 1 origin itree/588
+        git show FETCH_HEAD:results/issue588-kernel-incidence-acceptance.py > results/issue588-kernel-incidence-acceptance.py
+        sha256sum results/issue588-kernel-incidence-acceptance.py
+        git rev-parse HEAD
+    - name: Run the row in a 4 GiB, no-swap memory cgroup
+      run: |
+        docker run --rm --memory 4g --memory-swap 4g --cgroupns private --network none \
+          --volume "$GITHUB_WORKSPACE:/w" --workdir /w \
+          --env PYTHONPATH=/w/src --env HOME=/tmp/h --env GROUP="${{ matrix.group }}" \
+          ghcr.io/dzackgarza/sage:develop bash -c '
+            mkdir -p "$HOME"; git config --global --add safe.directory /w
+            echo "git_head=$(git rev-parse HEAD)"
+            echo "cgroup.memory.max=$(cat /sys/fs/cgroup/memory.max)"
+            echo "cgroup.memory.swap.max=$(cat /sys/fs/cgroup/memory.swap.max)"
+            /sage/.venv/bin/python -c "import sage_extensions, hashlib; from sage_extensions.categories import orthogonal_quotients as q; assert sage_extensions.__file__.startswith(\"/w/src/\"), sage_extensions.__file__; print(\"sage_extensions=\" + sage_extensions.__file__); print(\"orthogonal_quotients_sha256=\" + hashlib.sha256(open(q.__file__, \"rb\").read()).hexdigest())"
+            /sage/.venv/bin/python results/issue588-kernel-incidence-acceptance.py --group "$GROUP" --cap 14400
+            status=$?
+            echo "exit_status=$status"
+            echo "cgroup.memory.peak.bytes=$(cat /sys/fs/cgroup/memory.peak)"
+            echo "cgroup.memory.events=$(tr "\n" " " < /sys/fs/cgroup/memory.events)"
+            exit $status'
