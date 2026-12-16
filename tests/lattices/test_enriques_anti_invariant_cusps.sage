@@ -16,17 +16,21 @@ def test_enriques_coinvariant_group_is_the_glue_compatible_discriminant_preimage
 
 
 
+#: The card whose `O` row is the degree-two Enriques period lattice's own row.
+_DEGREE_TWO_ENRIQUES = "029J"
+
+
 def test_the_enriques_period_lattice_has_two_isotropic_line_orbits_and_two_isotropic_plane_orbits() -> None:
-    r"""``dzackgarza/lattice-database``, tag ``029J``, row ``O``: two orbits of
-    primitive isotropic lines and two of primitive isotropic planes of T_En
-    modulo O(T_En) (H. Sterk, *Compactifications of the period space of
+    r"""``dzackgarza/lattice-database``, tag ``029J``, row ``O``: the orbits of
+    primitive isotropic lines and of primitive isotropic planes of ``T_En``
+    modulo ``O(T_En)`` (H. Sterk, *Compactifications of the period space of
     Enriques surfaces, Part I*, Math. Z. 207 (1991), Propositions 4.5 (p. 28)
     and 4.6 (p. 29); D. Dutour Sikiri'c and K. Hulek, arXiv:2302.01679,
-    Section 3.6, p. 22).  The test names the tag and pins its value, comparing
-    the pinned counts with the ambient public call ``Aut()`` of #286's 029J
-    test (the rank-2 branch ``v^\perp/Zv``)."""
+    Section 3.6, p. 22).  The test reads the row by tag and compares it with
+    the same ambient public call ``Aut()`` as the 029J test of #286 (the
+    rank-2 branch ``v^\perp/Zv``)."""
     lattice = NamedLattices.TEn
     lines = lattice.Aut().isotropic_orbit_representatives(1)
-    assert lines.cardinality() == cardinal(2)
+    assert int(lines.cardinality()) == card_line_orbit_row(_DEGREE_TWO_ENRIQUES, "O")
     planes = lattice.Aut().isotropic_orbit_representatives(2)
-    assert planes.cardinality() == cardinal(2)
+    assert int(planes.cardinality()) == card_plane_orbit_row(_DEGREE_TWO_ENRIQUES, "O")
