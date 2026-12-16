@@ -223,7 +223,7 @@ def record_comparison(label, statement, computed, recorded, source) -> bool:
     return agrees
 
 
-def record_plane_class_indices(label, subgroup, planes, limit=8) -> tuple:
+def record_plane_class_indices(label, lattice, planes, limit=8) -> tuple:
     r"""Record `[Stab_{O(q)}(J) : rho(Stab_Gamma(P))]` at the row's first `limit` plane classes.
 
     `J = [P/2]` is the order-four totally isotropic subgroup a plane's divided
@@ -249,7 +249,6 @@ def record_plane_class_indices(label, subgroup, planes, limit=8) -> tuple:
     The answer is the pairs `(classes, index)` recorded, so a caller compares
     them and no value here is a condition on the row.
     """
-    lattice = subgroup.domain()
     form = lattice.discriminant_group()
     recorded = []
     seen = set()
@@ -1052,7 +1051,7 @@ def main(argv):
 
         if arguments.plane_class_index:
             record_plane_class_indices(
-                label, subgroup, tuple(subgroup.cusps(2)), arguments.plane_class_index
+                label, lattice, tuple(subgroup.cusps(2)), arguments.plane_class_index
             )
     if lattice is NamedLattices.Tco:
         if "O" in counts:
