@@ -29,6 +29,13 @@ def test_the_enriques_period_lattice_has_two_isotropic_line_orbits_and_two_isotr
     Section 3.6, p. 22).  The test reads the row by tag and compares it with
     the same ambient public call ``Aut()`` as the 029J test of #286 (the
     rank-2 branch ``v^\perp/Zv``)."""
+    # Sterk's five line orbits (Prop. 4.2.3) are the `gamma-en-2` row, not the
+    # `O` row: keep the two tags distinct so a swapped tag cannot restore the
+    # old wrong oracle for the full orthogonal group.
+    assert card_line_orbit_row(_DEGREE_TWO_ENRIQUES, "O") != card_line_orbit_row(
+        _DEGREE_TWO_ENRIQUES, "gamma-en-2"
+    )
+
     lattice = NamedLattices.TEn
     lines = lattice.Aut().isotropic_orbit_representatives(1)
     assert int(lines.cardinality()) == card_line_orbit_row(_DEGREE_TWO_ENRIQUES, "O")
