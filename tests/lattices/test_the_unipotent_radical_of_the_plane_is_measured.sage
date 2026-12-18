@@ -122,3 +122,38 @@ def test_the_returned_family_reaches_the_radical_translation_rank() -> None:
     assert plane.unipotent_radical_index() == cardinal(1)
     assert plane.is_parabolic_complete() is True
     assert plane.parabolic_obstruction() is None
+
+
+def test_the_stabilizer_generators_generate_the_radical_at_p2() -> None:
+    r"""The unipotent generators returned by the public stabilizer call generate the whole radical.
+
+    Through the public call ``L.Aut().stabilizer(P, action="setwise").group_generators()``
+    at Sterk's $P_2$ of $T_{\mathrm{En}}$: the generators that lie in the radical
+    (the kernel of the action on $P_2$ and on $P_2^\perp/P_2$) span the radical's full
+    translation lattice and meet its centre in a generator.  Both factors are compared as
+    computed values, so the subgroup they generate has index one in $U_I$.
+    """
+    lattice = NamedLattices.TEn
+    plane = _second_representative(lattice)
+    stabilizer = lattice.Aut().stabilizer(plane, action="setwise")
+    group_generators = tuple(stabilizer.group_generators())
+    radical = plane.unipotent_radical()
+    radical_members = tuple(
+        generator
+        for generator in group_generators
+        if generator in radical
+    )
+
+    assert cardinal(sum(1 for _ in group_generators)) > cardinal(0)
+    assert cardinal(sum(1 for _ in radical_members)) > cardinal(0)
+
+    translation_rank, translation_target = plane.unipotent_translation_rank(radical_members)
+    central = []
+    for generator in radical_members:
+        _c, _tau, _a = plane.unipotent_block_coordinates(generator)
+        parameter = plane.unipotent_parameter_vector(_c)
+        if not any(parameter):
+            central.append(plane.unipotent_central_coordinate(generator))
+    assert cardinal(translation_rank) == cardinal(translation_target)
+    assert cardinal(int(gcd(central))) == cardinal(1)
+    assert plane.unipotent_radical_index() == cardinal(1)
