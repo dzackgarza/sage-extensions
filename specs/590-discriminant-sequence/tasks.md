@@ -1,0 +1,16 @@
+# Tasks for [discriminant sequence allocation completion](https://github.com/dzackgarza/sage-extensions/issues/309)
+
+Authority: [#309](https://github.com/dzackgarza/sage-extensions/issues/309), source revision `66d5f61947f8c7413c265941d601bb63058a535f`. The original issue retains its complete acceptance, including the infinite `U + U` cardinal and both finite controls, the historical failure evidence and its already published durable acceptance record.
+
+<!-- itree-task-document:v1:start -->
+### Unit 1: T001
+Paths: results/issue309-acceptance.md
+- [x] T001 id = "T001"
+    order = 0
+    prerequisites = []
+    requirements = ["#309 public discriminant_sequence_data() on U+U returns trivial discriminant data and the actual infinite kernel cardinal, not an int conversion", "#309 finite <2> returns integer kernel 2 and the indefinite hyperbolic plane U returns integer kernel 4", "#309 the unchanged public regression distinguishes the historical bed77fd TypeError from the passing repaired revisions", "#309 the complete checked acceptance checklist and durable results/issue309-acceptance.md are preserved with deciding evidence; no second issue mutation or close"]
+    evidence = {"resolved":[{"kind":"commit","repository":"dzackgarza/sage-extensions","sha":"3a7c64517e99f6825dc85cbecef6b727db1b9246","url":"https://github.com/dzackgarza/sage-extensions/commit/3a7c64517e99f6825dc85cbecef6b727db1b9246"},{"kind":"commit","repository":"dzackgarza/sage-extensions","sha":"d462427f025ebae6adb0e4ef93706639c993f035","url":"https://github.com/dzackgarza/sage-extensions/commit/d462427f025ebae6adb0e4ef93706639c993f035"},{"kind":"commit","repository":"dzackgarza/sage-extensions","sha":"c0aaeab9595ad334f206a0b584e04bfd4a91aeee","url":"https://github.com/dzackgarza/sage-extensions/commit/c0aaeab9595ad334f206a0b584e04bfd4a91aeee"},{"kind":"commit","repository":"dzackgarza/sage-extensions","sha":"514f1732c912da91fee201fc3eb2b9c45705779d","url":"https://github.com/dzackgarza/sage-extensions/commit/514f1732c912da91fee201fc3eb2b9c45705779d"}]}
+    goals = []
+    description = "Cite and preserve the already delivered #309 acceptance evidence as resolved; no new verification run, execution, source/test edit or issue mutation is required. The mathematical repair, four public tests, checked acceptance checklist and durable `results/issue309-acceptance.md` were delivered before this planning feature. No post-planning record, commission or open execution unit is invented; planning publication supplies the unique Authority input and the next ordinary allocator result is evaluated outside this completed evidence task."
+    acceptance = "The already delivered #309 acceptance record (`results/issue309-acceptance.md`) and its historical public-test evidence (`c0aaeab9`, `3a7c6451`, `d462427f`, `514f1732`) are cited as resolved evidence without claiming a fresh planning-revision run or independent delivery review; `just test-file tests/lattices/test_the_discriminant_sequence_of_an_indefinite_lattice.sage` remains the constitution-compliant recipe for any actual rerun and is not represented as performed by this task. The task document records that evidence as complete with no open execution unit and no source, test, existing acceptance record or issue change occurs."
+<!-- itree-task-document:v1:end -->
