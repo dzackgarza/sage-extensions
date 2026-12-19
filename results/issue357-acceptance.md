@@ -43,7 +43,7 @@ ambient stage and gate, the `Otilde` row returned **527** representatives in
 1934.1 s and the `Otilde+` row returned **527** in 294.0 s (2299.4 s total,
 1176 MiB peak tree RSS under a 6144 MiB guard); every representative was a
 primitive isotropic vector of divisor 2 with a nonzero divided class.
-Re-run on the current tree (Sage 11.0.rc0, `just --justfile ~/ai-review-ci/justfiles/sage.just -d . sage-pytest-focus --no-time-gates --timeout=3600 tests/lattices/test_the_coble_lattice_otilde_and_otilde_plus_line_rows.sage`): **`1 passed in 274.74s`** (`273.77s` call; the 20 s per-call wall-time gate is deliberately lifted for this heavy acceptance case). `just test-lint` on the file reported `1 files, 0 findings`.
+Re-verified on `main` (Sage 11.0.rc0, this session): `tests/lattices/test_the_stable_line_orbit_row_returns_on_the_coble_lattice.sage` passed (`1 passed in 20.44s`, call 19.46s); `tests/lattices/test_the_coble_lattice_otilde_and_otilde_plus_line_rows.sage` passed with `--no-time-gates --timeout=3600` (`1 passed in 329.25s (0:05:29)`, call 328.57s; the 20 s per-call wall-time gate is deliberately lifted for this heavy acceptance case). `just test-lint` on the file reported `1 files, 0 findings`.
 
 ## 2. The double-coset route and the index over the finite class
 
