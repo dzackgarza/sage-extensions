@@ -1,9 +1,10 @@
 # #289: `Tco.Aut().group_generators()` draws a different family each run
 
-**Result: the family does vary between processes, the variation is the indefinite port's
-own sampling, and a canonical family is not required** — the owner's contract is *generators
-of* `O(L)`, two generating families generate the same group, and every draw measured gives
-the same discriminant image, the whole of `O(A_{T_Co})`. No library change; one test.
+**Historical measurement before #571: the family varied between processes; the variation
+was the indefinite port's own sampling, and a canonical family is not required** — the
+owner's contract is *generators of* `O(L)`, two generating families generate the same group,
+and every draw measured gives the same discriminant image, the whole of `O(A_{T_Co})`. The
+seed-pinning lever measured below was subsequently landed by #571; see the final section.
 
 Measured on `7519715a517f2a1cc526833237c8dbb442aeb0c8` (`main`, the parent of this unit's
 commit), on the adopted runtime: Sage 11.0.beta5, Python 3.14.10, GAP 4.16.1, with the
@@ -63,13 +64,11 @@ between processes, and it is pasted above.
 
 **The lever, if a canonical family is wanted.** The draw follows the caller's `random`
 state, which is why the same seed reproduces the family byte for byte in two processes.
-Pinning it at the owner (save `random.getstate()`, `random.seed(...)`, run the port call,
-restore) would make the family a function of the lattice and reproducible across
-processes. It is not landed here: its acceptance is a between-process statement that no
-in-process test can carry, and a fixed seed also fixes a draw for *every* indefinite
-lattice in the library, which is a new termination risk that this budget cannot sweep. The
-invariance below is what the issue's second branch asks for, and it is what the test
-checks.
+Pinning it at the owner (save `random.getstate()`, seed from the presented Gram, run the
+port call, restore) was subsequently landed by #571 as
+`lattice_engines._pinned_source_randomness`. At the time of this measurement a fixed seed
+was an untested termination risk for other indefinite lattices; #571's test checked that
+risk on a small signature-`(2, 3)` lattice and on `T_Co`.
 
 ## Why a canonical family is not required
 
@@ -154,6 +153,30 @@ unit is held, uncommitted, until that owner answers, because a red test is not c
 > `|O(A_{T_Co})|`, and `discriminant_representation_is_surjective()` is `True`.
 >
 > `tests/lattices/test_the_coble_generator_family_need_not_be_canonical.sage`,
-> `1 passed in 173.17 s` at the rebased tip, test lint `0 findings`. The seed-pinning lever that would make
-> the family reproducible across processes is measured (one seed, same digest twice) and
-> not landed.
+> `1 passed in 173.17 s` at the rebased tip, test lint `0 findings`. The seed-pinning
+> lever that would make the family reproducible across processes was measured here (one
+> seed, same digest twice) and later landed by #571.
+
+## Acceptance after #571
+
+`cf87f76c` landed the pin at this owner: `_source_reduction_seed` derives a value from
+the presented Gram, and `_pinned_source_randomness` seeds and restores the process
+stream around both portals (`LatticeIsometryMor._computed_group_generators` and
+`Lattices.indefinite_reduction`). The port family is still computed by the port; no
+output is sorted or canonicalised.
+
+At the #289 closing commit, with the port pinned at `3eb09a5e`, two fresh interpreters
+ran the public call `NamedLattices.Tco.Aut().group_generators()` and encoded the
+row-action matrices of every returned isometry in the module-generating order:
+
+```
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+```
+
+The second process ran with `PYTHONHASHSEED=98765`. The count and SHA-256 agree, so the
+first branch of #289's acceptance is met: the call is deterministic on `T_Co`. No
+printed-seed fallback is needed. The historical 444/372/442/438 draws and the
+374/360-member families above record the pre-repair behavior; #571's
+`results/issue571-the-orthogonal-group-generators-are-one-list-in-fresh-processes.md`
+records the same repair on `U + U + <-2>` and the earlier post-repair `T_Co` check.
