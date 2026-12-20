@@ -43,7 +43,7 @@ ambient stage and gate, the `Otilde` row returned **527** representatives in
 1934.1 s and the `Otilde+` row returned **527** in 294.0 s (2299.4 s total,
 1176 MiB peak tree RSS under a 6144 MiB guard); every representative was a
 primitive isotropic vector of divisor 2 with a nonzero divided class.
-Re-verified on `main` (Sage 11.0.rc0, 2026-12-20, this session, HEAD `e51a956f`): `tests/lattices/test_the_stable_line_orbit_row_returns_on_the_coble_lattice.sage` passed (`1 passed in 19.81s`, call 18.78s). `tests/lattices/test_the_coble_lattice_otilde_and_otilde_plus_line_rows.sage` passed with `--no-time-gates --timeout=3600` (`1 passed in 303.30s (0:05:03)`, call 302.56s; the 20 s per-call wall-time gate is deliberately lifted for this heavy acceptance case). `just test-lint` on the file reported `1 files, 0 findings`.
+Re-verified on `main` (Sage 11.0.rc0, 2026-12-20, this session, HEAD after f40beb0f): `tests/lattices/test_the_stable_line_orbit_row_returns_on_the_coble_lattice.sage` passed (`1 passed in 18.08s`, call 17.13s). `tests/lattices/test_the_coble_lattice_otilde_and_otilde_plus_line_rows.sage` passed with `--no-time-gates --timeout=3600` (`1 passed in 270.97s (0:04:30)`, call 270.30s; the 20 s per-call wall-time gate is deliberately lifted for this heavy acceptance case). `just test-lint` on the file reported `1 files, 0 findings`.
 
 ## 2. The double-coset route and the index over the finite class
 
