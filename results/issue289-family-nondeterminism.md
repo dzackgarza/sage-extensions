@@ -176,7 +176,8 @@ row-action matrices of every returned isometry in the module-generating order:
 
 The second process ran with `PYTHONHASHSEED=98765`. The count and SHA-256 agree, so the
 first branch of #289's acceptance is met: the call is deterministic on `T_Co`. No
-printed-seed fallback is needed. The historical 444/372/442/438 draws and the
-374/360-member families above record the pre-repair behavior; #571's
-`results/issue571-the-orthogonal-group-generators-are-one-list-in-fresh-processes.md`
+printed-seed fallback is needed. Re-verified on `origin/main` tip `7af8d33a` (2026-12-20):
+the same two fresh-process command produced the same count and digest. The historical
+444/372/442/438 draws and the 374/360-member families above record the pre-repair behavior;
+#571's `results/issue571-the-orthogonal-group-generators-are-one-list-in-fresh-processes.md`
 records the same repair on `U + U + <-2>` and the earlier post-repair `T_Co` check.
