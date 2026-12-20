@@ -5,7 +5,7 @@ Authority: [#293](https://github.com/dzackgarza/sage-extensions/issues/293), sou
 <!-- itree-task-document:v1:start -->
 ### Unit 1: T001
 Paths: results/issue293-acceptance.md
-- [ ] T001 id = "T001"
+- [x] T001 id = "T001"
     order = 0
     prerequisites = []
     requirements = ["#293 original restricted-ring V and public form answer True or allowed TypeError", "#293 delivered True and regular-module comparison preserve equal public pairing", "#293 restores every original mathematical/checklist clause with genuine evidence and no second issue mutation", "#293 exact public regression passes at T001 execution commit/push"]
