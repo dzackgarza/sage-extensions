@@ -58,6 +58,32 @@ def _tco_specimen():
     return lattice, plane, form, form.isotropic_subobject(images), images
 
 
+def test_the_trivial_group_subobject_action_returns() -> None:
+    r"""A trivial ``O(q)`` acting on two subobjects: ``subobject_action()`` returns.
+
+    ``A_{U + U + <-2>} ≅ Z/2`` has orthogonal group of order one and two subobjects.
+    The action is the thing the call must return; the orbit and stabilizer of each
+    point are read from it and the orbit-stabilizer identity holds on that answer.
+    """
+    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-2]])
+    form = lattice.discriminant_quadratic_form()
+    group = form.orthogonal_group()
+
+    assert int(form.cardinality()) == 2
+    assert int(group.cardinality()) == 1
+
+    subobjects = tuple(form.subobjects())
+    assert len(subobjects) == 2
+
+    action = group.subobject_action()
+    orbits = tuple(action.orbits())
+    assert sum(int(orbit.cardinality()) for orbit in orbits) == len(subobjects)
+    for point in action.point_set():
+        stabilizer = action.stabilizer(point)
+        orbit = next(orbit for orbit in orbits if point in orbit)
+        assert int(stabilizer.cardinality()) * int(orbit.cardinality()) == int(group.cardinality())
+
+
 def test_the_small_specimen_checks_the_orbit_stabilizer_identity() -> None:
     r"""``A_{U ⊕ U(2)}``: ``|Stab(J)| * |orbit(J)| = |O(q)|`` on the returned subgroup.
 
