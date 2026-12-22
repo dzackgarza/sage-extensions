@@ -181,3 +181,15 @@ the same two fresh-process command produced the same count and digest. The histo
 444/372/442/438 draws and the 374/360-member families above record the pre-repair behavior;
 #571's `results/issue571-the-orthogonal-group-generators-are-one-list-in-fresh-processes.md`
 records the same repair on `U + U + <-2>` and the earlier post-repair `T_Co` check.
+
+Re-verified again on `origin/main` tip `c6a28a05` (2026-12-22), port `3eb09a5e`: two fresh
+`/sage/.venv/bin/python -u` processes printed the count and SHA-256 of the row-action
+matrices of every returned isometry over `tuple(T.module_generating_set())` (row-major
+integer entries, `json.dumps(rows)`):
+
+```
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+```
+
+The second process ran with `PYTHONHASHSEED=98765`; both match the closing-run digest above.
