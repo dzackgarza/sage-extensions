@@ -82,7 +82,10 @@ from sage_extensions.categories.abstract_categories.cat import (
     NaturalTransformationMorCategoryConstruction,
     NaturalTransformationMorphism,
 )
-from sage_extensions.categories.abstract_categories.products import FiniteSequenceDiagram, _FiniteSequenceFunctorCategory
+from sage_extensions.categories.abstract_categories.products import (
+    FiniteSequenceDiagram,
+    _FiniteSequenceFunctorCategory,
+)
 from sage_extensions.categories.definite_lattices import (
     _babai,
     _bkz_reduction,
@@ -294,7 +297,32 @@ _LEECH_GRAM_ROWS = (
     (0, 1, 1, 1, 1, 0, 0, 2, 1, 0, 0, 2, 1, 2, 2, 2, 1, 2, 2, 2, 4, 2, 2, 2),
     (0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2, 4, 2, 2),
     (0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 2, 4, 2),
-    (-3, -1, -1, -1, -1, -1, -1, 1, -1, -1, -1, 1, -1, 1, 1, 1, -1, 1, 1, 1, 2, 2, 2, 4),
+    (
+        -3,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        -1,
+        -1,
+        -1,
+        1,
+        -1,
+        1,
+        1,
+        1,
+        -1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        4,
+    ),
 )
 
 
@@ -433,7 +461,7 @@ def _overlattice_inclusions(form):
         id(module),
         basis,
         root_system_type_name,
-    )
+    ),
 )
 def _lattice_subobject_spanning(module, basis, root_system_type_name=None):
     r"""Return the canonical lattice subobject on a finite span basis.
@@ -449,7 +477,10 @@ def _lattice_subobject_spanning(module, basis, root_system_type_name=None):
             return _lattice_subobject_on_basis(module, basis, (), {})
         case _:
             return _lattice_subobject_on_basis(
-                module, basis, (RootLattices(),), {"root_system_type_name": root_system_type_name}
+                module,
+                basis,
+                (RootLattices(),),
+                {"root_system_type_name": root_system_type_name},
             )
 
 
@@ -493,9 +524,7 @@ def _primitive_isotropic_subobject(lattice, *basis):
         subobject,
         PrimitiveIsotropicSubobjects(lattice.base_ring()),
     )
-    assert (
-        subobject.module_rank() == finite_ordered_set(elements).cardinality()
-    ), (
+    assert subobject.module_rank() == finite_ordered_set(elements).cardinality(), (
         f"the vectors {elements!r} in {lattice!r} are linearly dependent: they span a sublattice of rank {subobject.module_rank()}, so they are not a basis of it"
     )
     return subobject
@@ -524,8 +553,13 @@ def _lattice_subobject_on_basis(module, basis, extra_categories, construction_da
             rows = engine_matrix(
                 ambient_gram.base_ring(),
                 [
-                    [_engine_ring_value(gram_ring, coordinates(label)) for label in gram_labels]
-                    for coordinates in (element.to_vector() for element in basis_elements)
+                    [
+                        _engine_ring_value(gram_ring, coordinates(label))
+                        for label in gram_labels
+                    ]
+                    for coordinates in (
+                        element.to_vector() for element in basis_elements
+                    )
                 ],
             )
             gram = tensor(
@@ -827,7 +861,9 @@ class _Genus(Sets().ObjectType):
         assert rank >= 3, (
             f"the spinor-genus count of {self!r} is taken here in rank at least three, and the rank is {rank}"
         )
-        return integers(int(_spinor_kernel_quotient(self._engine(), proper=proper).order()))
+        return integers(
+            int(_spinor_kernel_quotient(self._engine(), proper=proper).order())
+        )
 
     def theta_series(self, precision=20, variable="q"):
         r"""Return the theta series of this definite genus.
@@ -1404,7 +1440,9 @@ def _genus_classes(gram):
     )
     generated = spinor_classes.subgroup([])
     for spinor_prime in spinor_primes:
-        assert spinor_prime.is_prime() and not spinor_prime.divides(genus.determinant()), (
+        assert spinor_prime.is_prime() and not spinor_prime.divides(
+            genus.determinant()
+        ), (
             f"the improper spinor generator {spinor_prime} is not a prime coprime to the determinant {genus.determinant()}"
         )
         prime_class = spinor_classes(spinor_operators.delta(spinor_prime))
@@ -1444,9 +1482,7 @@ def _genus_classes(gram):
             # over projective lines terminates with a primitive p-divisible
             # vector. The constructor adjusts its norm to the stronger
             # bilinear divisibility condition required for an odd p-neighbour.
-            vector = parent_seed.find_primitive_p_divisible_vector__next(
-                spinor_prime
-            )
+            vector = parent_seed.find_primitive_p_divisible_vector__next(spinor_prime)
             assert vector is not None, (
                 f"the form {parent_seed} has no primitive vector suitable for a {spinor_prime}-neighbour"
             )
@@ -1471,9 +1507,7 @@ def _genus_classes(gram):
     assert all(
         SageGenus((seed.Hessian_matrix() / scale).change_ring(SageZZ)) == genus
         for seed in seeds
-    ), (
-        f"a p-neighbour spinor-genus seed left the genus of {gram}"
-    )
+    ), f"a p-neighbour spinor-genus seed left the genus of {gram}"
     # Distinct subsets give distinct elements of the elementary 2-quotient,
     # because the prime classes were proved independent above. Each neighbour
     # step acts by its corresponding spinor class, so these seeds lie in
@@ -1524,9 +1558,7 @@ def _genus_classes(gram):
     neighbor_prime = SageZZ(2) if form.is_even() else SageZZ(3)
     while neighbor_prime.divides(genus.determinant()):
         neighbor_prime = Primes().next(neighbor_prime)
-    found_forms = tuple(
-        neighbor_iteration(seeds, neighbor_prime, mass=total)
-    )
+    found_forms = tuple(neighbor_iteration(seeds, neighbor_prime, mass=total))
     representative_grams = tuple(
         (found.Hessian_matrix() / scale).change_ring(SageZZ) for found in found_forms
     )
@@ -1550,16 +1582,23 @@ def _genus_classes(gram):
     # walk reaches, or one reached from two seeds, is a refusal, because the
     # mass certificate above covers the class set and not its partition.
     prime = SageZZ(3)
-    while prime.divides(genus.determinant()) or not spinor_classes(
-        spinor_operators.delta(prime)
-    ).is_one():
+    while (
+        prime.divides(genus.determinant())
+        or not spinor_classes(spinor_operators.delta(prime)).is_one()
+    ):
         prime = Primes().next(prime)
     inits = tuple(found.__pari__().qfisominit() for found in found_forms)
-    roots = tuple(len(found.short_vector_list_up_to_length(2)[1]) for found in found_forms)
+    roots = tuple(
+        len(found.short_vector_list_up_to_length(2)[1]) for found in found_forms
+    )
 
     def located_index(candidate, candidate_roots):
-        for index, (known_init, known_roots) in enumerate(zip(inits, roots, strict=True)):
-            if known_roots == candidate_roots and known_init.qfisom(candidate.__pari__()):
+        for index, (known_init, known_roots) in enumerate(
+            zip(inits, roots, strict=True)
+        ):
+            if known_roots == candidate_roots and known_init.qfisom(
+                candidate.__pari__()
+            ):
                 return index
         return None
 
@@ -1568,7 +1607,9 @@ def _genus_classes(gram):
 
     labels: dict[int, int] = {}
     for seed_index, seed in enumerate(seeds):
-        representative = QuadraticForm(SageZZ, seed.Hessian_matrix().change_ring(SageZZ))
+        representative = QuadraticForm(
+            SageZZ, seed.Hessian_matrix().change_ring(SageZZ)
+        )
         start = located_index(representative, roots_of(representative))
         if start is None:
             raise AssertionError(
@@ -1602,7 +1643,9 @@ def _genus_classes(gram):
                     continue
                 labels[index] = seed_index
                 queue.append(neighbour)
-    unlabelled = tuple(index for index in range(len(representative_grams)) if index not in labels)
+    unlabelled = tuple(
+        index for index in range(len(representative_grams)) if index not in labels
+    )
     if unlabelled:
         raise AssertionError(
             f"the classes {unlabelled} of the genus of {gram} were reached by no spinor-genus seed at p = {prime}, so the spinor-genus split is not reported rather than guessed"
@@ -1643,7 +1686,9 @@ def _dominant_block_vectors(weight_basis, bound):
     from sage.rings.integer_ring import ZZ as SageZZ
 
     dimension = int(weight_basis.nrows())
-    reciprocal_diagonal = [-int(weight_basis[index, index]) for index in range(dimension)]
+    reciprocal_diagonal = [
+        -int(weight_basis[index, index]) for index in range(dimension)
+    ]
     assert min(reciprocal_diagonal) >= 1, (
         f"the E8 block's inverse Cartan matrix has diagonal {reciprocal_diagonal}, so the bound on its "
         f"coefficients is not the one this enumeration assumes"
@@ -1672,7 +1717,9 @@ def _dominant_block_vectors(weight_basis, bound):
                 f"the bound {bound}"
             )
             vector = weight_basis * matrix(SageZZ, dimension, 1, list(coefficients))
-            vectors.setdefault(value, []).append([int(entry) for entry in vector.list()])
+            vectors.setdefault(value, []).append(
+                [int(entry) for entry in vector.list()]
+            )
             return
         for choice in range(cap + 1):
             coefficients.append(choice)
@@ -1742,7 +1789,11 @@ def _unimodular_complement_frame(rank, blocks):
         lifted = model.framing_morphism().lift(root)
         vector = [int(lifted(label)) for label in labels]
         assert (
-            sum(vector[i] * gram[i, j] * vector[j] for i in range(model_rank) for j in range(model_rank))
+            sum(
+                vector[i] * gram[i, j] * vector[j]
+                for i in range(model_rank)
+                for j in range(model_rank)
+            )
             == -2
         ), (
             f"the wall root {root} of the Vinberg chamber of {model} is not of square -2 in the model's form, so the chamber's inequalities are not the ones the enumeration uses"
@@ -1755,11 +1806,15 @@ def _unimodular_complement_frame(rank, blocks):
     )
 
     def pairing(left, right):
-        return sum(left[i] * gram[i, j] * right[j] for i in range(model_rank) for j in range(model_rank))
+        return sum(
+            left[i] * gram[i, j] * right[j]
+            for i in range(model_rank)
+            for j in range(model_rank)
+        )
 
-    assert all(
-        gram[i, j] == 0 for i in (0, 1) for j in range(2, model_rank)
-    ), f"the two hyperbolic coordinates of {model} are not orthogonal to the blocks"
+    assert all(gram[i, j] == 0 for i in (0, 1) for j in range(2, model_rank)), (
+        f"the two hyperbolic coordinates of {model} are not orthogonal to the blocks"
+    )
     assert all(
         gram[i, j] == 0
         for block in range(blocks)
@@ -1791,7 +1846,9 @@ def _unimodular_complement_frame(rank, blocks):
         assert wall[0] == 0 and wall[1] == -1, (
             f"the wall {wall} of {model} is not of the shape (0, -1, ...) the bound uses"
         )
-        halves = [wall[2 + block * width : 2 + (block + 1) * width] for block in range(blocks)]
+        halves = [
+            wall[2 + block * width : 2 + (block + 1) * width] for block in range(blocks)
+        ]
         nonzero = [half for half in halves if any(half)]
         assert len(nonzero) == 1, (
             f"the wall {wall} of {model} does not sit in exactly one block, so it is not an affine node"
@@ -1806,14 +1863,18 @@ def _unimodular_complement_frame(rank, blocks):
         f"its pairing with a block vector nonnegative"
     )
 
-    block = matrix(SageZZ, [[int(gram[2 + i, 2 + j]) for j in range(width)] for i in range(width)])
-    weight_basis = matrix(SageZZ, [[int(round(value)) for value in row] for row in block.inverse().rows()])
+    block = matrix(
+        SageZZ, [[int(gram[2 + i, 2 + j]) for j in range(width)] for i in range(width)]
+    )
+    weight_basis = matrix(
+        SageZZ, [[int(round(value)) for value in row] for row in block.inverse().rows()]
+    )
     assert weight_basis * block * weight_basis.transpose() == weight_basis, (
         "the E8 block's inverse Cartan matrix is not the weight basis the enumeration assumes"
     )
-    assert weight_basis * block == matrix(SageZZ, width, width, lambda i, j: 1 if i == j else 0), (
-        f"the weight basis -C^-1 of {model} does not invert the block's Cartan matrix"
-    )
+    assert weight_basis * block == matrix(
+        SageZZ, width, width, lambda i, j: 1 if i == j else 0
+    ), f"the weight basis -C^-1 of {model} does not invert the block's Cartan matrix"
     return model, gram, model_rank, tuple(walls), weight_basis, tuple(highest_root)
 
 
@@ -1922,7 +1983,11 @@ def _chamber_genus_records(gram):
     determinant = int(genus.determinant())
     order = abs(determinant)
     smith = gram.smith_form()[0]
-    factors = [abs(int(smith[index, index])) for index in range(rank) if abs(int(smith[index, index])) != 1]
+    factors = [
+        abs(int(smith[index, index]))
+        for index in range(rank)
+        if abs(int(smith[index, index])) != 1
+    ]
     if factors != [order]:
         return None
     # Every vector of the even unimodular ``II_{1,rank}`` has even square, and a
@@ -1953,7 +2018,11 @@ def _chamber_genus_records(gram):
     width = (model_rank - 2) // blocks
 
     def pairing(left, right):
-        return sum(left[i] * lattice_gram[i, j] * right[j] for i in range(model_rank) for j in range(model_rank))
+        return sum(
+            left[i] * lattice_gram[i, j] * right[j]
+            for i in range(model_rank)
+            for j in range(model_rank)
+        )
 
     # The sharp constant of step 4: ``X <= Lambda A^2`` with ``Lambda`` the
     # largest of ``(C^-1)_ii / theta_i^2`` at the simplex's vertices.
@@ -1997,17 +2066,26 @@ def _chamber_genus_records(gram):
                 for left in pool[left_norm]:
                     for right in pool[right_norm]:
                         vector = [-left_coordinate, -right_coordinate] + left + right
-                        if len(vector) != model_rank or pairing(vector, vector) != order:
+                        if (
+                            len(vector) != model_rank
+                            or pairing(vector, vector) != order
+                        ):
                             continue
                         if any(pairing(wall, vector) < 0 for wall in walls):
                             continue
                         covector = [
-                            pairing(vector, [1 if index == column else 0 for index in range(model_rank)])
+                            pairing(
+                                vector,
+                                [
+                                    1 if index == column else 0
+                                    for index in range(model_rank)
+                                ],
+                            )
                             for column in range(model_rank)
                         ]
                         system = matrix(SageZZ, [covector])
                         _, _, kernel = system.smith_form()
-                        basis = kernel[:, int(system.rank()):]
+                        basis = kernel[:, int(system.rank()) :]
                         if basis.ncols() != model_rank - 1:
                             continue
                         hessian = basis.transpose() * lattice_gram * basis
@@ -2020,13 +2098,20 @@ def _chamber_genus_records(gram):
                         # it does not separate.
                         roots = len(candidate.short_vector_list_up_to_length(2)[1])
                         if any(
-                            record[1] == roots and record[2].qfisom(candidate.__pari__())
+                            record[1] == roots
+                            and record[2].qfisom(candidate.__pari__())
                             for record in classes
                         ):
                             continue
                         order_of_group = candidate.number_of_automorphisms()
                         classes.append(
-                            (vector, roots, candidate.__pari__().qfisominit(), order_of_group, hessian.change_ring(SageZZ))
+                            (
+                                vector,
+                                roots,
+                                candidate.__pari__().qfisominit(),
+                                order_of_group,
+                                hessian.change_ring(SageZZ),
+                            )
                         )
                         classes_mass += SageQQ.one() / order_of_group
                         assert classes_mass <= total, (
@@ -2286,7 +2371,9 @@ def _isometry_class_representatives(lattices, grams):
     for block in blocks:
         classes = []
         for position in block:
-            match next((found for found in classes if isometric(found, position)), None):
+            match next(
+                (found for found in classes if isometric(found, position)), None
+            ):
                 case None:
                     classes.append(position)
                 case found:
@@ -2374,7 +2461,9 @@ class _MarkedLatticeMethods:
         a totally isotropic lattice for a sublattice, a chain for a flag.  The
         classes are decided by ``sage_indefinite_port``.
         """
-        from sage_indefinite_port.indefinite.marked_lattices import primitive_marking_classes
+        from sage_indefinite_port.indefinite.marked_lattices import (
+            primitive_marking_classes,
+        )
 
         return primitive_marking_classes(self, source, lattice)
 
@@ -2417,19 +2506,32 @@ class OrientedFlagMor(NaturalTransformationMor):
     @cached_method
     def underlying_mor(self):
         r"""``X = Fun([t], Lattices)(F, G)``, the Mor of the underlying diagrams."""
-        from sage_extensions.categories.abstract_categories.cat import Cat, _FunctorCategory
+        from sage_extensions.categories.abstract_categories.cat import (
+            Cat,
+            _FunctorCategory,
+        )
 
         category = self.functor_category()
         return _FunctorCategory.Mor(
-            Cat().Mor(category.domain_category(), category.codomain_category()), self.source(), self.target()
+            Cat().Mor(category.domain_category(), category.codomain_category()),
+            self.source(),
+            self.target(),
         )
 
     def _preserves_orientations(self, transformation) -> bool:
-        source_flag, target_flag = self.source().oriented_flag().flag(), self.target().oriented_flag().flag()
+        source_flag, target_flag = (
+            self.source().oriented_flag().flag(),
+            self.target().oriented_flag().flag(),
+        )
         if source_flag.flag_type() != target_flag.flag_type():
             return False
         _shape, top = self.functor_category()._marking_shape()
-        return all(sign == 1 for sign in _graded_orientation_signs(transformation.component(top), source_flag, target_flag))
+        return all(
+            sign == 1
+            for sign in _graded_orientation_signs(
+                transformation.component(top), source_flag, target_flag
+            )
+        )
 
     def __contains__(self, transformation) -> bool:
         r"""A point of ``X`` (or of this Mor) satisfying the orientation condition."""
@@ -2448,19 +2550,25 @@ class OrientedFlagMor(NaturalTransformationMor):
         r"""The point of ``X`` on this datum, admitted by the orientation condition."""
         element = self.underlying_mor()(transformation)
         if not self._preserves_orientations(element):
-            raise ValueError(f"{element} does not carry the orientations of {self.source()} onto those of {self.target()}")
+            raise ValueError(
+                f"{element} does not carry the orientations of {self.source()} onto those of {self.target()}"
+            )
         return element
 
     def _an_element_(self):
         r"""The natural isomorphism on the oriented transporter; it raises when there is none."""
-        return self.functor_category()._oriented_transformation(self.source(), self.target())
+        return self.functor_category()._oriented_transformation(
+            self.source(), self.target()
+        )
 
     def an_element(self):
         return self._an_element_()
 
     def identity(self):
         r"""The identity of ``X = Fun([t], Lattices)(F, F)``, whose graded determinants are all 1."""
-        assert self.source() is self.target(), f"{self} has distinct endpoints, so it has no identity"
+        assert self.source() is self.target(), (
+            f"{self} has distinct endpoints, so it has no identity"
+        )
         return self.underlying_mor().identity()
 
     one = identity
@@ -2494,16 +2602,25 @@ class OrientedIsotropicFlags(_MarkedLatticeMethods, _FiniteSequenceFunctorCatego
         from sage.structure.dynamic_class import DynamicMetaclass
 
         from sage_extensions.categories.abstract_categories.cat import Cat
-        from sage_extensions.categories.abstract_categories.products import FiniteOrdinalCategory
+        from sage_extensions.categories.abstract_categories.products import (
+            FiniteOrdinalCategory,
+        )
 
         match cls:
             case DynamicMetaclass():
                 return cls.__base__(lattices, length)
-        assert int(length) >= 1, f"an oriented isotropic flag has at least one term, not {length}"
+        assert int(length) >= 1, (
+            f"an oriented isotropic flag has at least one term, not {length}"
+        )
         return typecall(cls, Cat(), FiniteOrdinalCategory(int(length) + 1), lattices)
 
     def _make_named_class_key(self, name):
-        return OrientedIsotropicFlags, self.category_of_categories(), self.domain_category(), self.codomain_category()
+        return (
+            OrientedIsotropicFlags,
+            self.category_of_categories(),
+            self.domain_category(),
+            self.codomain_category(),
+        )
 
     def __call__(self, oriented):
         r"""The object on an oriented flag, or the oriented diagram itself."""
@@ -2513,9 +2630,13 @@ class OrientedIsotropicFlags(_MarkedLatticeMethods, _FiniteSequenceFunctorCatego
             case OrientedFlagDiagram():
                 diagram = oriented
             case _:
-                raise TypeError(f"{oriented} is not an oriented isotropic flag, so it is not an object of {self}")
+                raise TypeError(
+                    f"{oriented} is not an oriented isotropic flag, so it is not an object of {self}"
+                )
         if not self._has_endpoints_of(diagram):
-            raise ValueError(f"{diagram} is not an object of {self}: its shape or its category is wrong")
+            raise ValueError(
+                f"{diagram} is not an object of {self}: its shape or its category is wrong"
+            )
         return diagram
 
     object = __call__
@@ -2534,7 +2655,9 @@ class OrientedIsotropicFlags(_MarkedLatticeMethods, _FiniteSequenceFunctorCatego
         r"""The natural isomorphism on the oriented transporter; it raises when there is none."""
         apex = self.codomain_category()._marked_isometry(self, source, target)
         if apex is None:
-            raise ValueError(f"no isometry carries {source.oriented_flag()} onto {target.oriented_flag()} with its orientations")
+            raise ValueError(
+                f"no isometry carries {source.oriented_flag()} onto {target.oriented_flag()} with its orientations"
+            )
         return self._natural_transformation_from_apex(source, target, apex)
 
     def __contains__(self, candidate) -> bool:
@@ -2542,7 +2665,9 @@ class OrientedIsotropicFlags(_MarkedLatticeMethods, _FiniteSequenceFunctorCatego
 
         if isinstance(candidate, _FunctorObject):
             candidate = candidate.functor()
-        return isinstance(candidate, OrientedFlagDiagram) and self._has_endpoints_of(candidate)
+        return isinstance(candidate, OrientedFlagDiagram) and self._has_endpoints_of(
+            candidate
+        )
 
     def apex_action(self, automorphism, marked):
         r"""The oriented flag ``g(F)`` with the orientations ``g`` carries: the adapted basis moved by ``g``."""
@@ -2562,24 +2687,32 @@ class OrientedIsotropicFlags(_MarkedLatticeMethods, _FiniteSequenceFunctorCatego
         orthogonal_group = oriented.lattice().O()
         terms = tuple(
             (term.inclusion(), oriented.basis()[:rank])
-            for term, rank in zip(flag.terms(), flag.flag_type().dimensions, strict=True)
+            for term, rank in zip(
+                flag.terms(), flag.flag_type().dimensions, strict=True
+            )
         )
 
         def preserves(automorphism):
             inverse = automorphism.inverse()
             stabilizes = all(
-                inclusion.is_in_image(automorphism(point)) and inclusion.is_in_image(inverse(point))
+                inclusion.is_in_image(automorphism(point))
+                and inclusion.is_in_image(inverse(point))
                 for inclusion, points in terms
                 for point in points
             )
-            return stabilizes and all(sign == 1 for sign in _graded_orientation_signs(automorphism, flag, flag))
+            return stabilizes and all(
+                sign == 1
+                for sign in _graded_orientation_signs(automorphism, flag, flag)
+            )
 
         stabilizer = orthogonal_group.predicate_subgroup(
             preserves,
             lambda: f"g carries {oriented} onto itself with every graded orientation",
         )
         return stabilizer.select_group_generators(
-            lambda: orthogonal_group._marking_stabilizer_generators(self, marked, stabilizer)
+            lambda: orthogonal_group._marking_stabilizer_generators(
+                self, marked, stabilizer
+            )
         )
 
     def _repr_(self) -> str:
@@ -2779,7 +2912,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             postcomposing it postcomposes each leg.
             """
             transitions = tuple(marked.arrows())
-            return self((*transitions[:-1], _postcomposed(automorphism, transitions[-1])))
+            return self(
+                (*transitions[:-1], _postcomposed(automorphism, transitions[-1]))
+            )
 
         def apex_stabilizer(self, marked):
             r"""``{g in O(L) : g(F(j -> top)(F(j))) = F(j -> top)(F(j)) for every j}``, for a chain of monomorphisms.
@@ -2805,7 +2940,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 *(orthogonal_group.setwise_stabilizer(leg) for leg in legs)
             )
             return stabilizer.select_group_generators(
-                lambda: orthogonal_group._marking_stabilizer_generators(self, marked, stabilizer)
+                lambda: orthogonal_group._marking_stabilizer_generators(
+                    self, marked, stabilizer
+                )
             )
 
     @cached_method
@@ -2937,7 +3074,10 @@ class Lattices(OwnedCategoryOverBaseRing):
         if arrow is None:
             return None
         codomain = arrow.codomain()
-        if not hasattr(codomain, "lattice_category") or codomain.base_ring() is not _owned_integers():
+        if (
+            not hasattr(codomain, "lattice_category")
+            or codomain.base_ring() is not _owned_integers()
+        ):
             return None
         if codomain.is_definite() is not False:
             return None
@@ -2959,7 +3099,7 @@ class Lattices(OwnedCategoryOverBaseRing):
         if any(
             codomain.b(left, right) != zero
             for index, left in enumerate(images)
-            for right in images[index + 1:]
+            for right in images[index + 1 :]
         ):
             return None
         return codomain.primitive_isotropic_subobject(*images)
@@ -3101,7 +3241,9 @@ class Lattices(OwnedCategoryOverBaseRing):
         if vector.is_primitive() is not True:
             return None
         if vector.q() != codomain.base_ring().zero():
-            return self._nonisotropic_pointed_stabilizer_generators(marked, setwise=False)
+            return self._nonisotropic_pointed_stabilizer_generators(
+                marked, setwise=False
+            )
         subobject = codomain.primitive_isotropic_subobject(vector)
         reduction = subobject.isotropic_reduction()
         if int(reduction.quotient_lattice().module_rank()) == 0:
@@ -3224,7 +3366,10 @@ class Lattices(OwnedCategoryOverBaseRing):
                 ],
             )
             return engine_matrix(
-                SageQQ, 1, len(framing), [SageQQ(entry) for entry in (pairings * inverse_gram).list()]
+                SageQQ,
+                1,
+                len(framing),
+                [SageQQ(entry) for entry in (pairings * inverse_gram).list()],
             )
 
         complement = vector.orthogonal_complement()
@@ -3237,7 +3382,9 @@ class Lattices(OwnedCategoryOverBaseRing):
         complement_coordinates = engine_matrix(
             SageQQ, [coordinates(element).list() for element in complement_basis]
         )
-        complement_gram = complement_coordinates * gram * complement_coordinates.transpose()
+        complement_gram = (
+            complement_coordinates * gram * complement_coordinates.transpose()
+        )
         inverse_complement_gram = complement_gram.inverse()
         vector_coordinates = coordinates(vector)
         square_rational = SageQQ(square)
@@ -3246,7 +3393,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             pairings = engine_vector(
                 SageQQ,
                 [
-                    SageQQ(int(complement.b(element, complement.module_generator(label))))
+                    SageQQ(
+                        int(complement.b(element, complement.module_generator(label)))
+                    )
                     for label in quotient_labels
                 ],
             )
@@ -3254,22 +3403,27 @@ class Lattices(OwnedCategoryOverBaseRing):
                 SageQQ,
                 1,
                 complement_rank,
-                [SageQQ(entry) for entry in (pairings * inverse_complement_gram).list()],
+                [
+                    SageQQ(entry)
+                    for entry in (pairings * inverse_complement_gram).list()
+                ],
             )
 
         def isometry_matrix(isometry):
             return engine_matrix(
                 SageQQ,
                 [
-                    quotient_coordinates(isometry(complement.module_generator(label))).list()
+                    quotient_coordinates(
+                        isometry(complement.module_generator(label))
+                    ).list()
                     for label in quotient_labels
                 ],
             )
 
         def split(element_coordinates):
-            coefficient = (
-                element_coordinates * gram * vector_coordinates.transpose()
-            )[0, 0] / square_rational
+            coefficient = (element_coordinates * gram * vector_coordinates.transpose())[
+                0, 0
+            ] / square_rational
             return coefficient, element_coordinates - coefficient * vector_coordinates
 
         def applied(entry, element_coordinates):
@@ -3299,7 +3453,8 @@ class Lattices(OwnedCategoryOverBaseRing):
         modules = tuple(int(diagonal[index, index]) for index in range(len(framing)))
         glue_basis = engine_matrix(
             SageQQ,
-            [vector_coordinates.list()] + [list(row) for row in complement_coordinates.rows()],
+            [vector_coordinates.list()]
+            + [list(row) for row in complement_coordinates.rows()],
         )
 
         def invariant(element_coordinates):
@@ -3352,9 +3507,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             return tuple(moved), closed(seen)
 
         generators = tuple(complement.Aut().group_generators())
-        entries = tuple((1, isometry_matrix(generator)) for generator in generators) + tuple(
-            (1, isometry_matrix(generator).inverse()) for generator in generators
-        )
+        entries = tuple(
+            (1, isometry_matrix(generator)) for generator in generators
+        ) + tuple((1, isometry_matrix(generator).inverse()) for generator in generators)
         if setwise:
             identity = engine_matrix(
                 SageQQ,
@@ -3429,7 +3584,9 @@ class Lattices(OwnedCategoryOverBaseRing):
         def images(entry_to_read):
             moves = {}
             for label in framing:
-                moved = applied(entry_to_read, coordinates(lattice.module_generator(label)))
+                moved = applied(
+                    entry_to_read, coordinates(lattice.module_generator(label))
+                )
                 coefficients = {}
                 for position, framing_label in enumerate(framing):
                     value = moved[0, position]
@@ -3441,7 +3598,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                             f"isometry of {lattice}: the generator {framing_label} is carried to "
                             f"{value}, which is not integral"
                         )
-                    coefficients[framing_label] = _owned_engine_element(ring, SageZZ(int(value)))
+                    coefficients[framing_label] = _owned_engine_element(
+                        ring, SageZZ(int(value))
+                    )
                 moves[label] = lattice.linear_combination(coefficients)
             return moves
 
@@ -3463,7 +3622,9 @@ class Lattices(OwnedCategoryOverBaseRing):
         """
         domain = source_marking.domain()
         return domain.Isom(target_marking.domain())(
-            lambda label: target_marking.lift(apex(source_marking(domain.module_generator(label))))
+            lambda label: target_marking.lift(
+                apex(source_marking(domain.module_generator(label)))
+            )
         )
 
     def twist_functor(self, scale):
@@ -3761,11 +3922,16 @@ class Lattices(OwnedCategoryOverBaseRing):
             for kind in ("A", "B", "C", "D", "E", "F", "G"):
                 valid = (
                     kind == "A"
-                    or kind in {"B", "C"} and rank >= 2
-                    or kind == "D" and rank >= 4
-                    or kind == "E" and rank in (6, 7, 8)
-                    or kind == "F" and rank == 4
-                    or kind == "G" and rank == 2
+                    or kind in {"B", "C"}
+                    and rank >= 2
+                    or kind == "D"
+                    and rank >= 4
+                    or kind == "E"
+                    and rank in (6, 7, 8)
+                    or kind == "F"
+                    and rank == 4
+                    or kind == "G"
+                    and rank == 2
                 )
                 if valid:
                     yield self.root_lattice(kind, rank)
@@ -3955,8 +4121,7 @@ class Lattices(OwnedCategoryOverBaseRing):
         entries = {entry for row in _LEECH_GRAM_ROWS for entry in row}
         coefficients = {entry: integers(-entry) for entry in entries}
         rows = tuple(
-            tuple(coefficients[entry] for entry in row)
-            for row in _LEECH_GRAM_ROWS
+            tuple(coefficients[entry] for entry in row) for row in _LEECH_GRAM_ROWS
         )
         category = Lattices(integers)
         leech = _lattice_from_gram_tensor(
@@ -3972,9 +4137,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                 category.Even(),
             ),
         )
-        lattice_engines.validate_even_unimodular_gram(
-            leech.gram_tensor(), check=False
-        )
+        lattice_engines.validate_even_unimodular_gram(leech.gram_tensor(), check=False)
         return leech
 
     @cached_method
@@ -4066,7 +4229,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             r"""Return known integral specimens satisfying this lattice category."""
             ring = self._super_categories[0].base_ring()
             if ring is not _owned_integers():
-                raise NotImplementedError("known lattice specimens are currently integral")
+                raise NotImplementedError(
+                    "known lattice specimens are currently integral"
+                )
             bound = 8 if max_rank is None else max_rank
             if bound < 0:
                 raise ValueError("max_rank must be nonnegative")
@@ -4075,7 +4240,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             for lattice in Lattices(ring).standard_objects():
                 if int(lattice.module_rank()) > bound:
                     break
-                if "Indecomposable" in axioms and lattice.is_indecomposable() is not True:
+                if (
+                    "Indecomposable" in axioms
+                    and lattice.is_indecomposable() is not True
+                ):
                     continue
                 if "Untwisted" in axioms and lattice.is_untwisted() is not True:
                     continue
@@ -4110,15 +4278,19 @@ class Lattices(OwnedCategoryOverBaseRing):
             iterables retain their given order. The enumeration has no bound.
             """
             if self.base_ring() is not _owned_integers():
-                raise NotImplementedError("integer twist enumeration requires integral lattices")
+                raise NotImplementedError(
+                    "integer twist enumeration requires integral lattices"
+                )
             if isinstance(seeds, (set, frozenset)):
                 seeds = sorted(
                     seeds,
                     key=lambda lattice: (
                         int(lattice.module_rank()),
-                        tuple(str(lattice.gram_tensor()[i, j])
-                              for i in range(int(lattice.module_rank()))
-                              for j in range(int(lattice.module_rank()))),
+                        tuple(
+                            str(lattice.gram_tensor()[i, j])
+                            for i in range(int(lattice.module_rank()))
+                            for j in range(int(lattice.module_rank()))
+                        ),
                     ),
                 )
             seed_iterator = iter(seeds)
@@ -4136,7 +4308,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                         if lattice not in self:
                             raise TypeError(f"{lattice!r} is not an object of {self!r}")
                         if not lattice.module_rank().is_finite():
-                            raise ValueError("construction enumeration requires finite-rank seeds")
+                            raise ValueError(
+                                "construction enumeration requires finite-rank seeds"
+                            )
                         current.append(LatticeConstruction(lattice, "seed"))
                 if weight > 1:
                     for source in levels[weight - 1]:
@@ -4145,26 +4319,43 @@ class Lattices(OwnedCategoryOverBaseRing):
                             for inclusion in lattice.integral_overlattice_inclusions():
                                 if inclusion.index() == 1:
                                     continue
-                                current.append(LatticeConstruction(inclusion.codomain(), "overlattice", (source,), inclusion))
+                                current.append(
+                                    LatticeConstruction(
+                                        inclusion.codomain(),
+                                        "overlattice",
+                                        (source,),
+                                        inclusion,
+                                    )
+                                )
                 for source_weight in range(1, weight - 2):
                     magnitude = weight - source_weight - 1
                     for source in levels[source_weight]:
                         for scalar in (magnitude, -magnitude):
-                            current.append(LatticeConstruction(
-                                source.lattice.twist(self.base_ring()(scalar)), "twist", (source,),
-                            ))
+                            current.append(
+                                LatticeConstruction(
+                                    source.lattice.twist(self.base_ring()(scalar)),
+                                    "twist",
+                                    (source,),
+                                )
+                            )
                 for left_weight in range(1, weight - 1):
                     right_weight = weight - left_weight - 1
                     for left in levels[left_weight]:
                         for right in levels[right_weight]:
-                            current.append(LatticeConstruction(
-                                self.orthogonal_sum((left.lattice, right.lattice)),
-                                "orthogonal_sum", (left, right),
-                            ))
-                            current.append(LatticeConstruction(
-                                self.tensor_product((left.lattice, right.lattice)),
-                                "tensor_product", (left, right),
-                            ))
+                            current.append(
+                                LatticeConstruction(
+                                    self.orthogonal_sum((left.lattice, right.lattice)),
+                                    "orthogonal_sum",
+                                    (left, right),
+                                )
+                            )
+                            current.append(
+                                LatticeConstruction(
+                                    self.tensor_product((left.lattice, right.lattice)),
+                                    "tensor_product",
+                                    (left, right),
+                                )
+                            )
                 levels[weight] = tuple(current)
                 yield from levels[weight]
                 if exhausted and not any(levels.values()):
@@ -4475,17 +4666,21 @@ class Lattices(OwnedCategoryOverBaseRing):
         if n == 1:
             return determinant
         size = integers(n)
-        definite_bound = integers(2)**(n*(n - 1)//2) * determinant
+        definite_bound = integers(2) ** (n * (n - 1) // 2) * determinant
         if n == 2:
             return definite_bound
-        epsilon_inverse = (integers(4) * size**3 * integers(6)**n)**(n*n) * (size**3 + size)
-        independent_length = integers(2) * size**n * epsilon_inverse**(n - 1)
-        basis_length = independent_length**(n*n + 1) + integers.one()
+        epsilon_inverse = (integers(4) * size**3 * integers(6) ** n) ** (n * n) * (
+            size**3 + size
+        )
+        independent_length = integers(2) * size**n * epsilon_inverse ** (n - 1)
+        basis_length = independent_length ** (n * n + 1) + integers.one()
         indefinite_bound = size * basis_length**2 * determinant
         return max(definite_bound, indefinite_bound)
 
     def integral_isometry_coefficient_bound(
-        self, rank: Cardinal | int, first_height: RingElement | int,
+        self,
+        rank: Cardinal | int,
+        first_height: RingElement | int,
         second_height: RingElement | int,
     ) -> RingElement:
         r"""Bound some integral isometry from dimension and Gram heights.
@@ -4510,26 +4705,38 @@ class Lattices(OwnedCategoryOverBaseRing):
         dimension = cardinal(rank)
         assert dimension.is_finite(), "an integral isometry bound needs finite rank"
         n = int(dimension)
-        assert n >= 3, "this uniform integral isometry bound requires rank at least three"
+        assert n >= 3, (
+            "this uniform integral isometry bound requires rank at least three"
+        )
         first_height, second_height = integers(first_height), integers(second_height)
         assert first_height > 0 and second_height > 0, "Gram heights must be positive"
         size, two, three = integers(n), integers(2), integers(3)
         fact = integers(factorial(n))
-        bump = integers(10)**(n*n) * size**(((n + 2)**2 + 3)//4)
-        smooth = three * (three * size**2 * fact)**((n*(n - 1) + 7)//4) * bump
-        dynamics = integers(12) * two**(3*n*n*(n - 1)) * size**2 * integers(15)**6 * smooth**12
-        transverse_dimension = n*(n + 1)//2 - 1
-        lattice_volume = two**(2*n**3 + 1)
+        bump = integers(10) ** (n * n) * size ** (((n + 2) ** 2 + 3) // 4)
+        smooth = three * (three * size**2 * fact) ** ((n * (n - 1) + 7) // 4) * bump
+        dynamics = (
+            integers(12)
+            * two ** (3 * n * n * (n - 1))
+            * size**2
+            * integers(15) ** 6
+            * smooth**12
+        )
+        transverse_dimension = n * (n + 1) // 2 - 1
+        lattice_volume = two ** (2 * n**3 + 1)
         orbit_volume = (
-            two**(2*n**6)
-            * (two**(2*n**3 + 5) * three**(4*n**4) * size**(6*n**3 + 1))**transverse_dimension
+            two ** (2 * n**6)
+            * (two ** (2 * n**3 + 5) * three ** (4 * n**4) * size ** (6 * n**3 + 1))
+            ** transverse_dimension
             * lattice_volume
         )
         coefficient = (
-            two**(6*n**3) * size**(4*n**3) * fact**(2*n*n + 1)
-            * dynamics * orbit_volume**6
+            two ** (6 * n**3)
+            * size ** (4 * n**3)
+            * fact ** (2 * n * n + 1)
+            * dynamics
+            * orbit_volume**6
         )
-        return coefficient * (integers(4) * first_height * second_height)**(2*n**3)
+        return coefficient * (integers(4) * first_height * second_height) ** (2 * n**3)
 
     class ParentMethods:
         r"""Operations generic to every lattice.
@@ -4558,7 +4765,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             self._preamble_gram_tensor = gram_tensor
             super().__init__(**rest)
 
-        def _added_structure(self, construction_data: dict[str, ConstructionData]) -> tuple[tuple[Category, ...], dict[str, ConstructionData]]:
+        def _added_structure(
+            self, construction_data: dict[str, ConstructionData]
+        ) -> tuple[tuple[Category, ...], dict[str, ConstructionData]]:
             r"""The Gram tensor this level adds, kept when the lattice is constructed again (``OWN-05``; see ``Objects``)."""
             categories, data = super()._added_structure(construction_data)
             return categories, {"gram_tensor": self.gram_tensor(), **data}
@@ -4776,7 +4985,6 @@ class Lattices(OwnedCategoryOverBaseRing):
                 root_system_type_name=root_system_type_name,
             )
 
-
         def _Hom_(self, codomain, category=None):
             lattices = Lattices(self.base_ring())
             if codomain in lattices and (
@@ -4943,9 +5151,11 @@ class Lattices(OwnedCategoryOverBaseRing):
 
                 _fix_selected_generating_morphism(
                     subgroup,
-                    lambda owned: self.O().free_cover(
-                        self.stable_orthogonal_group_generators()
-                    )._corestrict_to_subgroup(owned),
+                    lambda owned: (
+                        self.O()
+                        .free_cover(self.stable_orthogonal_group_generators())
+                        ._corestrict_to_subgroup(owned)
+                    ),
                     replace=True,
                 )
             return subgroup
@@ -5012,7 +5222,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             case: Allcock's Bertini family proves a normal-generation result,
             not a finite ordinary generating set returned by this method.
             """
-            from sage_extensions.categories.hyperbolic_lattices import HyperbolicLattices
+            from sage_extensions.categories.hyperbolic_lattices import (
+                HyperbolicLattices,
+            )
 
             ring = self.base_ring()
             rank = self.module_rank()
@@ -5073,9 +5285,7 @@ class Lattices(OwnedCategoryOverBaseRing):
             reflections = tuple(self.reflection(vector) for vector in roots)
 
             labels = tuple(self.module_generating_set())
-            generators = {
-                label: self.module_generator(label) for label in labels
-            }
+            generators = {label: self.module_generator(label) for label in labels}
             plane_labels = None
             for first_position, first in enumerate(labels):
                 for second in labels[first_position:]:
@@ -5104,9 +5314,7 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             images = {
                 label: (
-                    generators[label]
-                    if label in plane_labels
-                    else -generators[label]
+                    generators[label] if label in plane_labels else -generators[label]
                 )
                 for label in labels
             }
@@ -5173,9 +5381,11 @@ class Lattices(OwnedCategoryOverBaseRing):
 
                 _fix_selected_generating_morphism(
                     subgroup,
-                    lambda owned: self.O().free_cover(
-                        self.stable_positive_orthogonal_group_generators()
-                    )._corestrict_to_subgroup(owned),
+                    lambda owned: (
+                        self.O()
+                        .free_cover(self.stable_positive_orthogonal_group_generators())
+                        ._corestrict_to_subgroup(owned)
+                    ),
                     replace=True,
                 )
             return subgroup
@@ -5218,13 +5428,21 @@ class Lattices(OwnedCategoryOverBaseRing):
             for item in certificate["generators"]:
                 entries = item["matrix_standard"]
                 assert len(entries) == 11 and all(len(row) == 11 for row in entries)
-                assert all(int(entries[i][j]) % 2 == int(i == j)
-                           for i in range(11) for j in range(11))
-                family.append(group({
-                    label: self.linear_combination({
-                        labels[j]: ring(int(entries[j][i])) for j in range(11)
-                    }) for i, label in enumerate(labels)
-                }))
+                assert all(
+                    int(entries[i][j]) % 2 == int(i == j)
+                    for i in range(11)
+                    for j in range(11)
+                )
+                family.append(
+                    group(
+                        {
+                            label: self.linear_combination(
+                                {labels[j]: ring(int(entries[j][i])) for j in range(11)}
+                            )
+                            for i, label in enumerate(labels)
+                        }
+                    )
+                )
             return tuple(family)
 
         @cached_method
@@ -5272,13 +5490,21 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
 
             def generators():
-                from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
+                from sage_extensions.categories.sets.finite_ordered_sets import (
+                    finite_ordered_set,
+                )
 
                 signs = Groups.C(2)
                 determinant = orthogonal.Mor(signs).elementwise(
-                    lambda isometry: signs.one() if isometry.determinant() == 1 else signs.group_generators()[0]
+                    lambda isometry: (
+                        signs.one()
+                        if isometry.determinant() == 1
+                        else signs.group_generators()[0]
+                    )
                 )
-                return finite_ordered_set(tuple(determinant.kernel().group_generators()))
+                return finite_ordered_set(
+                    tuple(determinant.kernel().group_generators())
+                )
 
             special.select_group_generators(generators)
             return special
@@ -5336,7 +5562,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             """
             changed = self.base_change(ring_map)
             target = changed.Aut()
-            return self.Aut().Mor(target)(lambda isometry: isometry.base_change(ring_map))
+            return self.Aut().Mor(target)(
+                lambda isometry: isometry.base_change(ring_map)
+            )
 
         @cached_method
         def witt_index(self):
@@ -5589,8 +5817,14 @@ class Lattices(OwnedCategoryOverBaseRing):
                 normal = Lattices(field).orthogonal_sum((hyperbolic, self))
                 forward = normal.module_category().Mor(normal, self)(())
                 backward = self.module_category().Mor(self, normal)(())
-                module_isomorphism = normal.module_category().Core().Mor(normal, self)._from_known_inverse_pair(
-                    forward, backward,
+                module_isomorphism = (
+                    normal.module_category()
+                    .Core()
+                    .Mor(normal, self)
+                    ._from_known_inverse_pair(
+                        forward,
+                        backward,
+                    )
                 )
                 isometries = normal.Isom(self)
                 return isometries.element_class(isometries, module_isomorphism)
@@ -5599,8 +5833,8 @@ class Lattices(OwnedCategoryOverBaseRing):
             if field is RR:
                 return lattice_engines._real_witt_decomposition(self)
             if field is _owned_real_algebraic_numbers():
-                anisotropic_basis, hyperbolic_basis = (
-                    lattice_engines._real_witt_bases(self)
+                anisotropic_basis, hyperbolic_basis = lattice_engines._real_witt_bases(
+                    self
                 )
             else:
                 raise NotImplementedError(
@@ -5630,7 +5864,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                 complement = first.domain().biproduct_factor(1)
                 lower = complement._rational_witt_decomposition()
                 return self._extend_hyperbolic_splitting(first, lower)
-            hyperbolic = plane ** 0
+            hyperbolic = plane**0
             inclusion = hyperbolic.Emb(self)(())
             return self.orthogonal_decomposition(
                 (inclusion, self.Aut().identity())
@@ -5734,7 +5968,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 sage: D = Lattices(AA)([[2, 0], [0, 0]])
                 sage: assert D.isotropic_vector() != D.zero()
             """
-            from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+            from sage_extensions.categories.rings.ring_foundation import (
+                _owned_real_algebraic_numbers,
+            )
             from sage_extensions.rings.real import RR
 
             if self.base_ring() in (_owned_real_algebraic_numbers(), RR):
@@ -5795,7 +6031,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 sage: assert C(0).represents(0) is False and C(0).represents(1) is False
             """
             from sage.rings.rational_field import QQ as SageQQ
-            from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+            from sage_extensions.categories.rings.ring_foundation import (
+                _owned_real_algebraic_numbers,
+            )
             from sage_extensions.rings.real import RR
 
             ring = self.base_ring()
@@ -5811,7 +6049,11 @@ class Lattices(OwnedCategoryOverBaseRing):
                     return self.is_isotropic()
                 case _ if ring in (_owned_real_algebraic_numbers(), RR):
                     signature = self.signature_pair()
-                    sign = ring._sign_of_nonzero(value) if ring is RR else (1 if value > ring.zero() else -1)
+                    sign = (
+                        ring._sign_of_nonzero(value)
+                        if ring is RR
+                        else (1 if value > ring.zero() else -1)
+                    )
                     index = signature.first() if sign > 0 else signature.second()
                     return index != cardinal(0)
                 case _ if _engine_ring(ring) is SageQQ:
@@ -5899,7 +6141,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 ValueError: ... does not represent 1
             """
             from sage.rings.rational_field import QQ as SageQQ
-            from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+            from sage_extensions.categories.rings.ring_foundation import (
+                _owned_real_algebraic_numbers,
+            )
             from sage_extensions.rings.real import RR
 
             ring = self.base_ring()
@@ -5914,9 +6158,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                 case _ if value == ring.zero():
                     return self.isotropic_vector()
                 case _ if ring in (_owned_real_algebraic_numbers(), RR):
-                    found = lattice_engines._real_representation_witness(
-                        self, value
-                    )
+                    found = lattice_engines._real_representation_witness(self, value)
                 case _ if _engine_ring(ring) is SageQQ:
                     found = lattice_engines._rational_representation_witness(
                         self, value
@@ -6005,16 +6247,23 @@ class Lattices(OwnedCategoryOverBaseRing):
             # if the reduced quadratic form is nondegenerate. Its composite
             # with the actual orthogonal-group base-change morphism is the
             # integral G -> F_q^x/(F_q^x)^2 character.
-            if (field_map is not None and field_map.domain() is ring
-                    and _engine_ring(field_map.codomain()) in SageFiniteFields()):
+            if (
+                field_map is not None
+                and field_map.domain() is ring
+                and _engine_ring(field_map.codomain()) in SageFiniteFields()
+            ):
                 if int(field_map.codomain().characteristic()) == 2:
-                    raise ValueError("the reduced spinor norm needs a target field of characteristic different from two")
+                    raise ValueError(
+                        "the reduced spinor norm needs a target field of characteristic different from two"
+                    )
                 # Determinant is a polynomial in the Gram coefficients:
                 # det(phi(B)) = phi(det(B)). This decides nondegeneracy
                 # exactly *before* constructing a degenerate quotient
                 # module; no flat-base-change inference is being made.
                 if field_map(self.determinant()) == field_map.codomain().zero():
-                    raise ValueError("the reduced quadratic form is degenerate over the selected finite field")
+                    raise ValueError(
+                        "the reduced quadratic form is degenerate over the selected finite field"
+                    )
                 changed = self.base_change(field_map)
                 extension = self.orthogonal_group_base_change(field_map)
                 character = changed.spinor_norm(form_multiplier=form_multiplier)
@@ -6024,26 +6273,37 @@ class Lattices(OwnedCategoryOverBaseRing):
 
             if _engine_ring(field) in SageFiniteFields():
                 if int(field.characteristic()) == 2:
-                    raise ValueError("the spinor norm requires characteristic different from two")
+                    raise ValueError(
+                        "the spinor norm requires characteristic different from two"
+                    )
                 multiplier = _spinor_norm_multiplier(field, form_multiplier)
                 classes = field.square_class_group()
 
                 def finite_field_spinor(g):
-                    representative = lattice_engines._gap_finite_field_spinor_norm_class(
-                        self.gram_tensor(), g,
+                    representative = (
+                        lattice_engines._gap_finite_field_spinor_norm_class(
+                            self.gram_tensor(),
+                            g,
+                        )
                     )
                     # A reflection has determinant -1; the parity of a
                     # Cartan--Dieudonne factorization is exactly its sign.
-                    return classes(multiplier * representative
-                                   if g.determinant() == -field.one()
-                                   else representative)
+                    return classes(
+                        multiplier * representative
+                        if g.determinant() == -field.one()
+                        else representative
+                    )
 
                 finite_character = self.Aut().Mor(classes)(finite_field_spinor)
                 if field_map is None:
                     return finite_character
                 if field_map.domain() is not field:
-                    raise ValueError("a finite-field spinor base change must begin at the coefficient field")
-                change_of_field = Monoids().Commutative().square_class_group()(field_map)
+                    raise ValueError(
+                        "a finite-field spinor base change must begin at the coefficient field"
+                    )
+                change_of_field = (
+                    Monoids().Commutative().square_class_group()(field_map)
+                )
                 return self.Aut().Mor(change_of_field.codomain())(
                     lambda g: change_of_field(finite_character(g))
                 )
@@ -6070,8 +6330,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             # For a product of m reflections its contribution is [c]^m,
             # which depends only on det(g)=(-1)^m. In the unmapped case
             # retain the existing normalized K-valued character unchanged.
-            multiplier = (_spinor_norm_multiplier(field, form_multiplier)
-                          if field_map is None else field.one())
+            multiplier = (
+                _spinor_norm_multiplier(field, form_multiplier)
+                if field_map is None
+                else field.one()
+            )
             extension = self.orthogonal_group_base_change(ring.fraction_field_map())
             square_classes = field.square_class_group()
 
@@ -6098,14 +6361,22 @@ class Lattices(OwnedCategoryOverBaseRing):
                     assert field_map.domain() is field, (
                         f"the spinor norm of {self!r} is carried along a map out of Frac(R) = {field}, but {field_map} starts at {field_map.domain()}"
                     )
-                    change_of_field = Monoids().Commutative().square_class_group()(field_map)
-                    target_multiplier = _spinor_norm_multiplier(field_map.codomain(), form_multiplier)
+                    change_of_field = (
+                        Monoids().Commutative().square_class_group()(field_map)
+                    )
+                    target_multiplier = _spinor_norm_multiplier(
+                        field_map.codomain(), form_multiplier
+                    )
                     target_classes = change_of_field.codomain()
                     odd_multiplier_class = target_classes(target_multiplier)
                     return self.Aut().Mor(change_of_field.codomain())(
-                        lambda isometry: change_of_field(spinor_norm_class(isometry)) * (
-                            odd_multiplier_class if isometry.determinant() == -ring.one()
-                            else target_classes.one()
+                        lambda isometry: (
+                            change_of_field(spinor_norm_class(isometry))
+                            * (
+                                odd_multiplier_class
+                                if isometry.determinant() == -ring.one()
+                                else target_classes.one()
+                            )
                         ),
                     )
 
@@ -6311,7 +6582,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             if rank.is_finite() is not True:
                 return None
             labels = tuple(self.module_generating_set())
-            components = self.gram_tensor().gram_graph().connected_component_vertex_sets()
+            components = (
+                self.gram_tensor().gram_graph().connected_component_vertex_sets()
+            )
             return tuple(
                 self.subobject_on(
                     tuple(
@@ -6355,9 +6628,13 @@ class Lattices(OwnedCategoryOverBaseRing):
             n = int(rank)
             if n <= 1:
                 return False
-            if self.decomposition() is not None and sum(
-                int(factor.module_rank()) > 0 for factor in self.biproduct_factors()
-            ) > 1:
+            if (
+                self.decomposition() is not None
+                and sum(
+                    int(factor.module_rank()) > 0 for factor in self.biproduct_factors()
+                )
+                > 1
+            ):
                 return True
             if self.base_ring() is _owned_integers() and self.form_content() > 1:
                 return self.untwisted_form().is_decomposable()
@@ -6368,7 +6645,10 @@ class Lattices(OwnedCategoryOverBaseRing):
                 binary = self._binary_orthogonal_split()
                 if binary is not None:
                     return True
-                if self.is_positive_definite() is True or self.is_negative_definite() is True:
+                if (
+                    self.is_positive_definite() is True
+                    or self.is_negative_definite() is True
+                ):
                     return False
             if self in RootLattices():
                 root_type = str(self.root_system_type_name())
@@ -6376,7 +6656,11 @@ class Lattices(OwnedCategoryOverBaseRing):
                     # A root of square -2 in an orthogonal sum lies wholly in
                     # one factor. Connected finite ADE roots span their lattice.
                     return False
-            if n == 2 and self.base_ring() is _owned_integers() and self.is_even() is True:
+            if (
+                n == 2
+                and self.base_ring() is _owned_integers()
+                and self.is_even() is True
+            ):
                 if self.determinant() % 4 != 0:
                     return False
             summands = self._definite_indecomposable_summands()
@@ -6392,9 +6676,15 @@ class Lattices(OwnedCategoryOverBaseRing):
             bounds its coordinates by the square roots of the opposite
             diagonal entries after choosing the definite sign.
             """
-            if int(self.module_rank()) != 2 or self.base_ring() is not _owned_integers():
+            if (
+                int(self.module_rank()) != 2
+                or self.base_ring() is not _owned_integers()
+            ):
                 return None
-            if not (self.is_positive_definite() is True or self.is_negative_definite() is True):
+            if not (
+                self.is_positive_definite() is True
+                or self.is_negative_definite() is True
+            ):
                 return None
             from math import isqrt
 
@@ -6410,7 +6700,11 @@ class Lattices(OwnedCategoryOverBaseRing):
                     first = gram[0, 0] * x + gram[0, 1] * y
                     second = gram[1, 0] * x + gram[1, 1] * y
                     norm = x * first + y * second
-                    if norm == 0 or determinant % norm or gcd(first, second) != abs(norm):
+                    if (
+                        norm == 0
+                        or determinant % norm
+                        or gcd(first, second) != abs(norm)
+                    ):
                         continue
                     complement = (second // norm, -first // norm)
                     return (norm, determinant // norm, (x, y), complement)
@@ -6425,8 +6719,13 @@ class Lattices(OwnedCategoryOverBaseRing):
 
         def form_content(self):
             r"""Positive generator of the Gram-entry ideal of a finite integral lattice."""
-            if self.base_ring() is not _owned_integers() or not self.module_rank().is_finite():
-                raise NotImplementedError("form content requires a finite integral lattice")
+            if (
+                self.base_ring() is not _owned_integers()
+                or not self.module_rank().is_finite()
+            ):
+                raise NotImplementedError(
+                    "form content requires a finite integral lattice"
+                )
             rank = int(self.module_rank())
             gram = self.gram_tensor()
             content = self.base_ring().zero()
@@ -6442,7 +6741,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             values. For finite free lattices its Gram-entry ideal decides the
             property. Unit scaling, including ``-1``, preserves the class.
             """
-            if self.base_ring() is not _owned_integers() or not self.module_rank().is_finite():
+            if (
+                self.base_ring() is not _owned_integers()
+                or not self.module_rank().is_finite()
+            ):
                 return AtomicProposition("twisted by a nonunit", self)
             return self.form_content() != self.base_ring().one()
 
@@ -6455,14 +6757,18 @@ class Lattices(OwnedCategoryOverBaseRing):
             r"""Divide the selected finite integral Gram form by its content."""
             content = self.form_content()
             if content == 0:
-                raise ValueError("the zero form has no canonical nonzero content to remove")
+                raise ValueError(
+                    "the zero form has no canonical nonzero content to remove"
+                )
             if content == 1:
                 return self
             rank = int(self.module_rank())
             gram = self.gram_tensor()
             return Lattices(self.base_ring())(
-                [[gram[row, column] // content for column in range(rank)]
-                 for row in range(rank)]
+                [
+                    [gram[row, column] // content for column in range(rank)]
+                    for row in range(rank)
+                ]
             )
 
         def indecomposable_name(self):
@@ -6498,11 +6804,18 @@ class Lattices(OwnedCategoryOverBaseRing):
                         ),
                         name="Indecomposable summands",
                     )
-                split = self._binary_orthogonal_split() if self.module_rank().is_finite() and int(self.module_rank()) == 2 else None
+                split = (
+                    self._binary_orthogonal_split()
+                    if self.module_rank().is_finite() and int(self.module_rank()) == 2
+                    else None
+                )
                 if split is not None:
                     first, second, _, _ = split
                     category = Lattices(self.base_ring())
-                    return finite_family((category([[first]]), category([[second]])), name="Indecomposable summands")
+                    return finite_family(
+                        (category([[first]]), category([[second]])),
+                        name="Indecomposable summands",
+                    )
                 definite = self._definite_indecomposable_summands()
                 if definite is not None:
                     return definite
@@ -6656,13 +6969,19 @@ class Lattices(OwnedCategoryOverBaseRing):
                 tuple(isometry(generator).to_vector()(label) for label in labels)
                 for generator in self.module_generators()
             )
-            witness = self.base_ring().matrix_space(rank, rank).from_rows(
-                tuple(
-                    tuple(column[row] for column in columns)
-                    for row in range(rank)
+            witness = (
+                self.base_ring()
+                .matrix_space(rank, rank)
+                .from_rows(
+                    tuple(
+                        tuple(column[row] for column in columns) for row in range(rank)
+                    )
                 )
             )
-            if witness.transpose() * other.gram_matrix() * witness != self.gram_matrix():
+            if (
+                witness.transpose() * other.gram_matrix() * witness
+                != self.gram_matrix()
+            ):
                 raise ArithmeticError(
                     f"the isometry {isometry!r} of {self!r} into {other!r} fails the integral form equation: its coordinate matrix does not satisfy M^T G_other M = G_self, so it presents no isometry of these two lattices"
                 )
@@ -6755,7 +7074,11 @@ class Lattices(OwnedCategoryOverBaseRing):
         def _engine_gram(self):
             r"""The retained finite Gram as one engine matrix, with its ring and framing labels."""
             gram = self.gram_tensor()
-            return gram.base_ring(), tuple(self.module_generating_set()), _engine_component_matrix(gram)
+            return (
+                gram.base_ring(),
+                tuple(self.module_generating_set()),
+                _engine_component_matrix(gram),
+            )
 
         def _evaluate_gram(self, left, right):
             r"""Contract the retained finite Gram in its selected lattice framing.
@@ -6765,7 +7088,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             """
             ring, _labels, gram = self._engine_gram()
             left_row = self._engine_coordinate_row(left)
-            right_row = left_row if right is left else self._engine_coordinate_row(right)
+            right_row = (
+                left_row if right is left else self._engine_coordinate_row(right)
+            )
             return _owned_engine_element(ring, left_row * gram * right_row)
 
         def _engine_coordinate_row(self, element):
@@ -6858,10 +7183,14 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             gram = self.gram_tensor()
             size = int(self.module_rank())
-            return self.base_ring().matrix_space(size, size).from_rows(
-                tuple(
-                    tuple(gram[row, column] for column in range(size))
-                    for row in range(size)
+            return (
+                self.base_ring()
+                .matrix_space(size, size)
+                .from_rows(
+                    tuple(
+                        tuple(gram[row, column] for column in range(size))
+                        for row in range(size)
+                    )
                 )
             )
 
@@ -6916,21 +7245,16 @@ class Lattices(OwnedCategoryOverBaseRing):
                 if getattr(gram, "base_ring", lambda: None)() is scalar_ring:
                     scalar_entry = lambda row, column: gram[row, column]
                 else:
-                    scalar_entry = lambda row, column: scalar_identification(gram[row, column])
-                matrix = scalar_ring.matrix_space(rank).from_rows(
-                    (
-                        scalar_entry(row, column)
-                        for column in range(rank)
+                    scalar_entry = lambda row, column: scalar_identification(
+                        gram[row, column]
                     )
+                matrix = scalar_ring.matrix_space(rank).from_rows(
+                    (scalar_entry(row, column) for column in range(rank))
                     for row in range(rank)
                 )
                 return matrix.determinant()
-            matrix = (
-                value_module
-                .matrix_space(rank)
-                .from_rows(
-                    (gram[row, column] for column in range(rank)) for row in range(rank)
-                )
+            matrix = value_module.matrix_space(rank).from_rows(
+                (gram[row, column] for column in range(rank)) for row in range(rank)
             )
             return matrix.determinant()
 
@@ -7040,17 +7364,23 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             category = self.lattice_category()
             if m == 0:
-                return category.integral_representative_coefficient_bound(n, determinant)
+                return category.integral_representative_coefficient_bound(
+                    n, determinant
+                )
             gram = self.gram_tensor()
             source_size = max(abs(gram[i, j]) for i in range(m) for j in range(m))
             k = n - m
-            coefficient = category.integral_representative_coefficient_bound(k, integers.one())
+            coefficient = category.integral_representative_coefficient_bound(
+                k, integers.one()
+            )
             return (
                 coefficient * source_determinant**k * determinant
-                + integers(m + 1)**2 * source_size
+                + integers(m + 1) ** 2 * source_size
             )
 
-        def integral_embedding_coefficient_bound(self, target: Lattices.ParentMethods) -> RingElement:
+        def integral_embedding_coefficient_bound(
+            self, target: Lattices.ParentMethods
+        ) -> RingElement:
             r"""Bound representatives of every target-isometry orbit of embeddings.
 
             Both endpoints are nondegenerate integral lattices of finite
@@ -7109,9 +7439,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             assert self.base_ring() is integers and target.base_ring() is integers, (
                 "integral embedding bounds require ZZ endpoints"
             )
-            assert self.module_rank().is_finite() and target.module_rank().is_finite(), (
-                "integral embedding bounds require finite ranks"
-            )
+            assert (
+                self.module_rank().is_finite() and target.module_rank().is_finite()
+            ), "integral embedding bounds require finite ranks"
             assert self.is_nondegenerate() and target.is_nondegenerate(), (
                 "integral embedding bounds require nondegenerate endpoints"
             )
@@ -7120,18 +7450,24 @@ class Lattices(OwnedCategoryOverBaseRing):
                 return integers.zero()
             source_gram = self.gram_tensor()
             if target.is_definite():
-                return max(target.square_coordinate_bound(source_gram[i, i]) for i in range(m))
+                return max(
+                    target.square_coordinate_bound(source_gram[i, i]) for i in range(m)
+                )
             if n == 2:
                 gram = target.gram_tensor()
                 a, b, c = gram[0, 0], gram[0, 1], gram[1, 1]
-                discriminant = b*b - a*c
+                discriminant = b * b - a * c
                 if discriminant.is_square():
-                    height = max(abs(source_gram[i, j]) for i in range(m) for j in range(m))
+                    height = max(
+                        abs(source_gram[i, j]) for i in range(m) for j in range(m)
+                    )
                     if a == 0 and c == 0:
                         return height
                     if a == 0:
                         a = c
-                    return integers(2) * height * max(abs(a), abs(b), discriminant.sqrt())
+                    return (
+                        integers(2) * height * max(abs(a), abs(b), discriminant.sqrt())
+                    )
                 square = source_gram[0, 0]
                 if square == 0:
                     return integers.zero()
@@ -7140,23 +7476,41 @@ class Lattices(OwnedCategoryOverBaseRing):
                 labels = tuple(target.module_generating_set())
                 vectors = (section(orbit) for orbit in orbits)
                 first_bound = max(
-                    (abs(vector.to_vector()(label)) for vector in vectors for label in labels),
+                    (
+                        abs(vector.to_vector()(label))
+                        for vector in vectors
+                        for label in labels
+                    ),
                     default=integers.zero(),
                 )
                 if m == 1:
                     return first_bound
                 height = max(abs(a), abs(b), abs(c))
-                return (abs(source_gram[0, 1]) + integers(2)*height*abs(self.determinant())) * first_bound
+                return (
+                    abs(source_gram[0, 1])
+                    + integers(2) * height * abs(self.determinant())
+                ) * first_bound
             completion_height = (
                 max(abs(source_gram[i, j]) for i in range(m) for j in range(m))
-                if m == n else self.integral_completion_coefficient_bound(n, target.determinant())
+                if m == n
+                else self.integral_completion_coefficient_bound(n, target.determinant())
             )
             target_gram = target.gram_tensor()
-            target_height = max(abs(target_gram[i, j]) for i in range(n) for j in range(n))
-            isometry_bound = self.lattice_category().integral_isometry_coefficient_bound(
-                n, target_height, integers(n*n) * completion_height,
+            target_height = max(
+                abs(target_gram[i, j]) for i in range(n) for j in range(n)
             )
-            return integers(n * factorial(n - 1)) * abs(self.determinant()) * isometry_bound
+            isometry_bound = (
+                self.lattice_category().integral_isometry_coefficient_bound(
+                    n,
+                    target_height,
+                    integers(n * n) * completion_height,
+                )
+            )
+            return (
+                integers(n * factorial(n - 1))
+                * abs(self.determinant())
+                * isometry_bound
+            )
 
         def is_even(self) -> bool | Predicate:
             r"""Return whether ``b(x,x)`` lies in ``2R`` for every lattice vector.
@@ -7183,8 +7537,14 @@ class Lattices(OwnedCategoryOverBaseRing):
         def _integral_gram_inverse(self):
             r"""Return the exact rational inverse of a finite integral Gram matrix."""
             if _engine_ring(self.base_ring()) is not SageZZ:
-                raise TypeError("the integral Gram inverse is defined here only over ZZ")
-            return _engine_component_matrix(self.gram_tensor()).change_ring(SageZZ).inverse()
+                raise TypeError(
+                    "the integral Gram inverse is defined here only over ZZ"
+                )
+            return (
+                _engine_component_matrix(self.gram_tensor())
+                .change_ring(SageZZ)
+                .inverse()
+            )
 
         def delta(self):
             r"""Return Nikulin's ``delta`` for an even 2-elementary lattice.
@@ -7213,7 +7573,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             # is integral. This is the same Smith-generator criterion
             # without constructing the discriminant quadratic module.
             inverse = self._integral_gram_inverse()
-            return ring(int(any(inverse[i, i] not in SageZZ for i in range(inverse.nrows()))))
+            return ring(
+                int(any(inverse[i, i] not in SageZZ for i in range(inverse.nrows())))
+            )
 
         def level(self):
             r"""Return the level of a finite nondegenerate integral lattice.
@@ -7455,14 +7817,21 @@ class Lattices(OwnedCategoryOverBaseRing):
                     try:
                         partner = isotropic.hyperbolic_partner()
                     except ValueError as error:
-                        if str(error) != "the integral hyperbolic partner locus is empty":
+                        if (
+                            str(error)
+                            != "the integral hyperbolic partner locus is empty"
+                        ):
                             raise
                     else:
-                        first = plane.Emb(self)((isotropic, partner)).orthogonal_splitting()
+                        first = plane.Emb(self)(
+                            (isotropic, partner)
+                        ).orthogonal_splitting()
                         complement = first.domain().biproduct_factor(1)
                         lower_index, lower = complement._direct_hyperbolic_splitting()
-                        return lower_index + 1, self._extend_hyperbolic_splitting(first, lower)
-            hyperbolic = plane ** 0
+                        return lower_index + 1, self._extend_hyperbolic_splitting(
+                            first, lower
+                        )
+            hyperbolic = plane**0
             inclusion = hyperbolic.Emb(self)(())
             zero = self.orthogonal_decomposition(
                 (inclusion, self.Aut().identity())
@@ -7496,8 +7865,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                     if i not in pivots
                 )
                 quotient = Lattices(ring)(
-                    [[self.b(x, y) for y in lifts] for x in lifts]
-                    if lifts else 0
+                    [[self.b(x, y) for y in lifts] for x in lifts] if lifts else 0
                 )
             else:
                 reduced = radical.isotropic_reduction()
@@ -7548,10 +7916,11 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"the hyperbolic index of {self} requires finite rank"
             )
             assert ring in (
-                _owned_integers(), _owned_rationals(), _owned_real_algebraic_numbers(), RR
-            ), (
-                f"the hyperbolic index of {self} is computed here over ZZ, QQ, AA and RR"
-            )
+                _owned_integers(),
+                _owned_rationals(),
+                _owned_real_algebraic_numbers(),
+                RR,
+            ), f"the hyperbolic index of {self} is computed here over ZZ, QQ, AA and RR"
             if not self.is_nondegenerate():
                 quotient, _section = self._hyperbolic_radical_quotient_section()
                 return quotient.hyperbolic_index()
@@ -7570,7 +7939,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                 "a constructed unimodular summand must respect the discriminant and parity bounds"
             )
             for index in range(upper_bound, direct_index, -1):
-                embeddings = (plane ** index).Emb(self)
+                embeddings = (plane**index).Emb(self)
                 empty = embeddings.is_empty()
                 assert empty is True or empty is False, (
                     "the integral embedding decision must decide this finite nondegenerate pair"
@@ -7626,13 +7995,18 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"a maximal hyperbolic splitting of {self} requires finite rank"
             )
             assert ring in (
-                _owned_integers(), _owned_rationals(), _owned_real_algebraic_numbers(), RR
+                _owned_integers(),
+                _owned_rationals(),
+                _owned_real_algebraic_numbers(),
+                RR,
             ), (
                 f"a maximal hyperbolic splitting of {self} is computed here over ZZ, QQ, AA and RR"
             )
             if not self.is_nondegenerate():
                 quotient_lattice, section = self._hyperbolic_radical_quotient_section()
-                quotient_splitting = quotient_lattice.maximal_hyperbolic_index_splitting()
+                quotient_splitting = (
+                    quotient_lattice.maximal_hyperbolic_index_splitting()
+                )
                 hyperbolic = quotient_splitting.domain().biproduct_factor(0)
                 if int(hyperbolic.module_rank()) == 0:
                     zero = hyperbolic.Emb(self)(())
@@ -7719,7 +8093,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             match self.module_rank().is_finite():
                 case True:
-                    if self.value_module() is self.base_ring() and _engine_ring(self.base_ring()) is SageZZ:
+                    if (
+                        self.value_module() is self.base_ring()
+                        and _engine_ring(self.base_ring()) is SageZZ
+                    ):
                         # The j-th entry of v^T G is b(v,e_j). One contraction
                         # reads all pairings in the retained selected framing.
                         ring, labels, gram = self._engine_gram()
@@ -7882,18 +8259,39 @@ class Lattices(OwnedCategoryOverBaseRing):
             def rational_pairing(left, right):
                 left_coordinates = left.to_vector()
                 right_coordinates = right.to_vector()
-                left_row = engine_vector(engine, [_engine_ring_value(ring, left_coordinates(label)) for label in labels])
-                right_row = engine_vector(engine, [_engine_ring_value(ring, right_coordinates(label)) for label in labels])
-                value = _owned_engine_element(fraction_field, left_row * engine_dual_gram * right_row)
-                return value_module.wrap(scalars.scalar_multiple(value, scalar_generator))
+                left_row = engine_vector(
+                    engine,
+                    [
+                        _engine_ring_value(ring, left_coordinates(label))
+                        for label in labels
+                    ],
+                )
+                right_row = engine_vector(
+                    engine,
+                    [
+                        _engine_ring_value(ring, right_coordinates(label))
+                        for label in labels
+                    ],
+                )
+                value = _owned_engine_element(
+                    fraction_field, left_row * engine_dual_gram * right_row
+                )
+                return value_module.wrap(
+                    scalars.scalar_multiple(value, scalar_generator)
+                )
 
-            rational = dual_module.bilinear_hom_space(value_module)._from_bilinear_evaluation(
+            rational = dual_module.bilinear_hom_space(
+                value_module
+            )._from_bilinear_evaluation(
                 rational_pairing,
                 defining_tensor=dual_gram,
             )
             return FormModules(ring)(
                 rational,
-                _extra_categories=(FormModules(ring).Nondegenerate(), BilinearFormModules(ring).Symmetric()),
+                _extra_categories=(
+                    FormModules(ring).Nondegenerate(),
+                    BilinearFormModules(ring).Symmetric(),
+                ),
             )
 
         @cached_method
@@ -8030,7 +8428,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 raise ValueError(
                     f"{element!r} has divisibility 0 in {self!r}, so correlation(v)/div(v) is undefined; the discriminant class [v/div(v)] needs a vector with nonzero pairing against the lattice"
                 )
-            return self.discriminant_class(self._primitive_dual_from_pairings(element, pairings, divisibility))
+            return self.discriminant_class(
+                self._primitive_dual_from_pairings(element, pairings, divisibility)
+            )
 
         def divided_class_residue(self, divided_class, divisibility):
             r"""Return the residue ``v mod d L`` of the divided class ``[v/d]``, by coordinates.
@@ -8188,9 +8588,14 @@ class Lattices(OwnedCategoryOverBaseRing):
             vectors = tuple(self.module_generator(label) for label in labels)
             position_of = {vector: index for index, vector in enumerate(vectors)}
             left, right = position_of[first], position_of[second]
-            others = tuple(index for index in range(len(vectors)) if index not in (left, right))
+            others = tuple(
+                index for index in range(len(vectors)) if index not in (left, right)
+            )
             gram = tuple(
-                tuple(int(self.b(vectors[row], vectors[column])) for column in range(len(vectors)))
+                tuple(
+                    int(self.b(vectors[row], vectors[column]))
+                    for column in range(len(vectors))
+                )
                 for row in range(len(vectors))
             )
 
@@ -8201,13 +8606,17 @@ class Lattices(OwnedCategoryOverBaseRing):
                         continue
                     for column, column_coefficient in enumerate(entries):
                         if column_coefficient:
-                            total += row_coefficient * gram[row][column] * column_coefficient
+                            total += (
+                                row_coefficient * gram[row][column] * column_coefficient
+                            )
                 return total
 
             def in_classes(value, residue, step):
                 return (value - residue) % step == 0
 
-            complement_gram = tuple(tuple(gram[row][column] for column in others) for row in others)
+            complement_gram = tuple(
+                tuple(gram[row][column] for column in others) for row in others
+            )
             from itertools import product
 
             complements = tuple(product(range(divisor), repeat=len(others)))
@@ -8219,8 +8628,13 @@ class Lattices(OwnedCategoryOverBaseRing):
                         continue
                     for column, column_coefficient in enumerate(entry):
                         if column_coefficient:
-                            total += row_coefficient * complement_gram[row][column] * column_coefficient
+                            total += (
+                                row_coefficient
+                                * complement_gram[row][column]
+                                * column_coefficient
+                            )
                 complement_norms[entry] = total
+
             # The bilinear form of the complement, one row per ``w`` residue and evaluated
             # against the translation only when the translation is reached.  Evaluating the
             # whole ``|K/dK|``-square table first was the loop's dominant cost -- 2**18
@@ -8265,7 +8679,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 neighbours are what the caller's validation chooses between.
                 """
                 base = residue if residue else divisor
-                return tuple(dict.fromkeys((base, base + divisor, -base, -(base + divisor))))
+                return tuple(
+                    dict.fromkeys((base, base + divisor, -base, -(base + divisor)))
+                )
 
             def vanishing_pairs(left_residue, right_residue):
                 r"""The coefficient pairs the residues allow with ``a b = 0``.
@@ -8309,7 +8725,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                         (
                             coordinates[left] % divisor,
                             coordinates[right] % divisor,
-                            tuple(coordinates[position] % divisor for position in others),
+                            tuple(
+                                coordinates[position] % divisor for position in others
+                            ),
                         )
                     )
                 residues = list(dict.fromkeys(residues))
@@ -8359,10 +8777,14 @@ class Lattices(OwnedCategoryOverBaseRing):
                             continue
                         if self.div(candidate) != ring(divisor):
                             continue
-                        found.setdefault(self.divided_discriminant_class(candidate), candidate)
+                        found.setdefault(
+                            self.divided_discriminant_class(candidate), candidate
+                        )
             return found
 
-        def primitive_isotropic_vector_of_divided_class(self, divided_class, divisibility):
+        def primitive_isotropic_vector_of_divided_class(
+            self, divided_class, divisibility
+        ):
             r"""A primitive isotropic vector with divisor ``divisibility`` and this divided class.
 
             The construction is :meth:`isotropic_lines_by_divided_class`, run at the one residue
@@ -8373,7 +8795,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             together with the loop that was exhausted, and naming the class and the divisor.
             """
             divisor = int(divisibility)
-            lines = self.isotropic_lines_by_divided_class(divisibility, classes=(divided_class,))
+            lines = self.isotropic_lines_by_divided_class(
+                divisibility, classes=(divided_class,)
+            )
             for candidate_class, vector in lines.items():
                 if candidate_class == divided_class:
                     return vector
@@ -9052,7 +9476,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             ring = self.base_ring()
             return tuple(
                 abs(invariant)
-                for invariant in self.correlation_morphism().cokernel().invariant_factors()
+                for invariant in self.correlation_morphism()
+                .cokernel()
+                .invariant_factors()
                 if abs(invariant) > ring.one()
             )
 
@@ -9091,7 +9517,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 # p-elementarity is immediate for every prime. Avoid building
                 # the correlation cokernel merely to enumerate no invariants.
                 return True
-            denominator = _owned_engine_element(ring, self._integral_gram_inverse().denominator())
+            denominator = _owned_engine_element(
+                ring, self._integral_gram_inverse().denominator()
+            )
             return denominator == ring.one() or denominator == prime
 
         @cached_method
@@ -9141,7 +9569,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             gram = _engine_component_matrix(self.gram_tensor()).change_ring(SageZZ)
             return ring(
-                sum(1 for divisor in gram.elementary_divisors() if divisor % int(prime) != 0)
+                sum(
+                    1
+                    for divisor in gram.elementary_divisors()
+                    if divisor % int(prime) != 0
+                )
             )
 
         def is_coeven(self) -> bool:
@@ -9418,16 +9850,16 @@ class Lattices(OwnedCategoryOverBaseRing):
             gram = self.gram_tensor().change_ring(fraction_field)
             half_norm = fraction_field(orthogonal.q()) / fraction_field(ring(2))
             isotropic_vector = tensor.coordinates(isotropic).change_ring(fraction_field)
-            orthogonal_vector = tensor.coordinates(orthogonal).change_ring(fraction_field)
+            orthogonal_vector = tensor.coordinates(orthogonal).change_ring(
+                fraction_field
+            )
             pairing_with_isotropic = gram * isotropic_vector
             pairing_with_orthogonal = gram * orthogonal_vector
             update = (
                 tensor.identity(fraction_field, self.module_rank())
                 - isotropic_vector.tensor_product(pairing_with_orthogonal)
                 + orthogonal_vector.tensor_product(pairing_with_isotropic)
-                - (half_norm * isotropic_vector).tensor_product(
-                    pairing_with_isotropic
-                )
+                - (half_norm * isotropic_vector).tensor_product(pairing_with_isotropic)
             )
             outside = update.component_outside(ring)
             if outside is not None:
@@ -9510,12 +9942,17 @@ class Lattices(OwnedCategoryOverBaseRing):
                 numerator = numerator() if callable(numerator) else numerator
                 denominator = getattr(entry, "denominator", 1)
                 denominator = denominator() if callable(denominator) else denominator
-                dual_coordinates.append(SageQQ(int(numerator)) / SageQQ(int(denominator)))
+                dual_coordinates.append(
+                    SageQQ(int(numerator)) / SageQQ(int(denominator))
+                )
             labels = tuple(self.module_generating_set())
             basis = tuple(self.module_generator(label) for label in labels)
             gram = sage_matrix(
                 SageQQ,
-                [[SageQQ(int(self.b(left, right))) for right in basis] for left in basis],
+                [
+                    [SageQQ(int(self.b(left, right))) for right in basis]
+                    for left in basis
+                ],
             )
             column = sage_matrix(SageQQ, len(labels), 1, dual_coordinates)
             image = gram.inverse() * column
@@ -9552,8 +9989,7 @@ class Lattices(OwnedCategoryOverBaseRing):
             basis = tuple(self.module_generator(label) for label in labels)
             gram = self.gram_tensor()
             if any(
-                SageZZ(int(self.b(isotropic, vector))) % SageZZ(2)
-                for vector in basis
+                SageZZ(int(self.b(isotropic, vector))) % SageZZ(2) for vector in basis
             ):
                 return ()
             gram_values = [
@@ -9586,10 +10022,7 @@ class Lattices(OwnedCategoryOverBaseRing):
                 coordinates = self._half_vector_coordinates(parameter)
                 if pairing(isotropic_coordinates, coordinates) != 0:
                     continue
-                if any(
-                    SageQQ(2) * entry not in SageZZ
-                    for entry in coordinates
-                ):
+                if any(SageQQ(2) * entry not in SageZZ for entry in coordinates):
                     continue
                 if pairing(coordinates, coordinates).denominator() != 1:
                     continue
@@ -9660,7 +10093,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                     SageQQ(0),
                 )
 
-            half_norm = pairing(parameter_coordinates, parameter_coordinates) / SageQQ(2)
+            half_norm = pairing(parameter_coordinates, parameter_coordinates) / SageQQ(
+                2
+            )
             # The hypotheses are checked on this parameter alone -- the three conditions
             # of `half_vector_transvection_parameters` that involve `w` together with the
             # divisibility of `e` -- because they are exactly the conditions the formula
@@ -9698,16 +10133,19 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             images = []
             for label, vector in zip(labels, basis, strict=True):
-                vector_coordinates = [SageQQ(int(vector.to_vector()(other))) for other in labels]
-                pairing_with_isotropic = pairing(isotropic_coordinates, vector_coordinates)
-                pairing_with_parameter = pairing(parameter_coordinates, vector_coordinates)
+                vector_coordinates = [
+                    SageQQ(int(vector.to_vector()(other))) for other in labels
+                ]
+                pairing_with_isotropic = pairing(
+                    isotropic_coordinates, vector_coordinates
+                )
+                pairing_with_parameter = pairing(
+                    parameter_coordinates, vector_coordinates
+                )
                 coordinates = [
                     vector_coordinates[position]
                     + pairing_with_isotropic * parameter_coordinates[position]
-                    - (
-                        pairing_with_parameter
-                        + half_norm * pairing_with_isotropic
-                    )
+                    - (pairing_with_parameter + half_norm * pairing_with_isotropic)
                     * isotropic_coordinates[position]
                     for position in range(len(labels))
                 ]
@@ -9731,17 +10169,15 @@ class Lattices(OwnedCategoryOverBaseRing):
 
         def is_positive_definite(self) -> bool:
             signature = self.signature_pair()
-            return (
-                (signature.first() == self.module_rank()) is True
-                and (signature.second() == cardinal(0)) is True
-            )
+            return (signature.first() == self.module_rank()) is True and (
+                signature.second() == cardinal(0)
+            ) is True
 
         def is_negative_definite(self) -> bool:
             signature = self.signature_pair()
-            return (
-                (signature.first() == cardinal(0)) is True
-                and (signature.second() == self.module_rank()) is True
-            )
+            return (signature.first() == cardinal(0)) is True and (
+                signature.second() == self.module_rank()
+            ) is True
 
         def is_definite(self) -> bool:
             return self.is_positive_definite() or self.is_negative_definite()
@@ -9799,10 +10235,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             if finite_rank < 2:
                 return False
             signature = self.signature_pair()
-            return (
-                (signature.first() == cardinal(0)) is True
-                and (signature.second() == cardinal(finite_rank - 1)) is True
-            )
+            return (signature.first() == cardinal(0)) is True and (
+                signature.second() == cardinal(finite_rank - 1)
+            ) is True
 
         def lll_reduction(self):
             return _lll_reduction(self)
@@ -9967,10 +10402,14 @@ class Lattices(OwnedCategoryOverBaseRing):
             if self.base_ring() is not _owned_integers():
                 return self.square_fibre(square).object()
             if self.base_ring() is _owned_integers() and self.module_rank() == 0:
-                from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
+                from sage_extensions.categories.sets.finite_ordered_sets import (
+                    finite_ordered_set,
+                )
 
                 return self.finite_subsets()(
-                    finite_ordered_set((self.zero(),) if square == self.base_ring().zero() else ())
+                    finite_ordered_set(
+                        (self.zero(),) if square == self.base_ring().zero() else ()
+                    )
                 )
             if not self.module_rank().is_finite():
                 return self.square_fibre(square).object()
@@ -9991,7 +10430,9 @@ class Lattices(OwnedCategoryOverBaseRing):
         @cached_method
         def _split_binary_square_fibre(self, square):
             r"""Return the complete finite nonzero fibre of a split binary form."""
-            from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
+            from sage_extensions.categories.sets.finite_ordered_sets import (
+                finite_ordered_set,
+            )
 
             return finite_ordered_set(
                 lattice_engines._split_binary_vectors_of_square(self, square)
@@ -10011,7 +10452,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             def reversing_isometry():
                 nonlocal reversing_data, reversing
                 if reversing_data is None:
-                    reversing_data = lattice_engines._split_binary_orthogonal_group_generators(self)
+                    reversing_data = (
+                        lattice_engines._split_binary_orthogonal_group_generators(self)
+                    )
                 if reversing is None and len(reversing_data) == 2:
                     reversing = orthogonal(reversing_data[1])
                 return reversing
@@ -10051,10 +10494,16 @@ class Lattices(OwnedCategoryOverBaseRing):
             Only the exponent of coker(L -> L dual) enters the bound.
             Its discriminant pairing is not needed for this computation.
             """
-            assert self.module_rank().is_finite(), f"the root-length bound of {self} requires finite rank"
-            assert self.determinant() != 0, f"the root-length bound of {self} requires a nondegenerate form"
+            assert self.module_rank().is_finite(), (
+                f"the root-length bound of {self} requires finite rank"
+            )
+            assert self.determinant() != 0, (
+                f"the root-length bound of {self} requires a nondegenerate form"
+            )
             exponent = abs(self.correlation_morphism().cokernel().exponent())
-            return finite_ordered_set(tuple((self.base_ring()(2) * exponent).divisors()))
+            return finite_ordered_set(
+                tuple((self.base_ring()(2) * exponent).divisors())
+            )
 
         def reflective_root_locus(self):
             r"""Primitive nonisotropic vectors with integral reflections.
@@ -10205,7 +10654,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"an integral structure of {self} is a ZZ-lattice in a QQ-space, but {self} is over "
                 f"{self.base_ring()}, not QQ"
             )
-            restricted = Modules(self.base_ring()).restriction_of_scalars(field_map)(self)
+            restricted = Modules(self.base_ring()).restriction_of_scalars(field_map)(
+                self
+            )
             family = finite_family(
                 (restricted(self(vector)) for vector in vectors),
                 name="Spanning family of an integral structure",
@@ -10257,7 +10708,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 sage: L.binary_fixed_norm_representatives(3).cardinality() == NN(0)
                 True
             """
-            from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
+            from sage_extensions.categories.sets.finite_ordered_sets import (
+                finite_ordered_set,
+            )
 
             square = self.base_ring()(square)
             orthogonal = self.orthogonal_group()
@@ -10275,7 +10728,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
             if discriminant > 0 and not discriminant.is_square():
                 candidates = finite_ordered_set(
-                    lattice_engines._binary_special_orthogonal_representatives(self, square)
+                    lattice_engines._binary_special_orthogonal_representatives(
+                        self, square
+                    )
                 )
             elif not square and discriminant > 0:
                 raise ValueError(
@@ -10301,7 +10756,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 from sage_extensions.categories.group.g_sets import FiniteGSets
 
                 candidates = self.vectors_of_square(square)
-                action = FiniteGSets(group)(candidates.domain(), lambda isometry, point: isometry(point))
+                action = FiniteGSets(group)(
+                    candidates.domain(), lambda isometry, point: isometry(point)
+                )
                 return action.orbits_presented_by(candidates.domain())
 
             def same_orbit(left, right, *, special_only):
@@ -10319,12 +10776,17 @@ class Lattices(OwnedCategoryOverBaseRing):
                 return bool(extensions)
 
             action = self.square_fibre_action(
-                square, orbit_relation=lambda left, right: same_orbit(left, right, special_only=False)
+                square,
+                orbit_relation=lambda left, right: same_orbit(
+                    left, right, special_only=False
+                ),
             )
             if restricted:
                 action = action.restrict_action(
                     special.inclusion(),
-                    orbit_relation=lambda left, right: same_orbit(left, right, special_only=True),
+                    orbit_relation=lambda left, right: same_orbit(
+                        left, right, special_only=True
+                    ),
                 )
             return action.orbits_presented_by(candidates)
 
@@ -10439,7 +10901,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             summand = complement
             value = ring(square)
-            assert lattice.is_nondegenerate() is True and summand.is_nondegenerate() is True, (
+            assert (
+                lattice.is_nondegenerate() is True
+                and summand.is_nondegenerate() is True
+            ), (
                 f"cannot list vectors of square {value} with complement {summand!r} in {lattice!r}: both "
                 "lattices must be nondegenerate"
             )
@@ -10477,7 +10942,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 f"glue would have order {index}, but A_<{value}> has order {line_order}, so no subgroup "
                 f"of it has that order"
             )
-            subgroup_generator = (line_order // index) * line_form.module_generators()[0]
+            subgroup_generator = (line_order // index) * line_form.module_generators()[
+                0
+            ]
 
             complement_form = summand.discriminant_quadratic_form()
             complement_values = complement_form.quadratic_value_module()
@@ -10499,7 +10966,10 @@ class Lattices(OwnedCategoryOverBaseRing):
                 elementary = summand.is_p_elementary(ring(2))
                 real, imaginary = summand.signature()
                 collapse_by_theorem = (
-                    elementary is True and int(real) > 0 and int(imaginary) > 0 and rank >= 3
+                    elementary is True
+                    and int(real) > 0
+                    and int(imaginary) > 0
+                    and rank >= 3
                 )
                 collapse_by_image = summand.definiteness() in (
                     "positive_definite",
@@ -10541,7 +11011,10 @@ class Lattices(OwnedCategoryOverBaseRing):
             )
             smith_coordinates = (
                 numpy.stack(
-                    numpy.unravel_index(numpy.arange(prod(invariant_factors, start=1)), invariant_factors),
+                    numpy.unravel_index(
+                        numpy.arange(prod(invariant_factors, start=1)),
+                        invariant_factors,
+                    ),
                     axis=1,
                 ).astype(numpy.int64)
                 if coordinate_rank
@@ -10584,7 +11057,10 @@ class Lattices(OwnedCategoryOverBaseRing):
                 class_of(
                     int(
                         numpy.ravel_multi_index(
-                            tuple(int(position == other) for other in range(coordinate_rank)),
+                            tuple(
+                                int(position == other)
+                                for other in range(coordinate_rank)
+                            ),
                             invariant_factors,
                         )
                     )
@@ -10595,24 +11071,37 @@ class Lattices(OwnedCategoryOverBaseRing):
             # generators on the diagonal and the lifted pairing off it.  One
             # pullback computes G; the filter compares values as integers scaled
             # by the common denominator of G and of the target value.
-            gram = _discriminant_gram_on(complement_form, smith_generators, quadratic=True)
+            gram = _discriminant_gram_on(
+                complement_form, smith_generators, quadratic=True
+            )
             field = ring.fraction_field()
             lifted_gram = tuple(
                 tuple(
-                    SageQQ(_engine_element(field, complement_values.lift(gram[left][right])))
+                    SageQQ(
+                        _engine_element(
+                            field, complement_values.lift(gram[left][right])
+                        )
+                    )
                     for right in range(coordinate_rank)
                 )
                 for left in range(coordinate_rank)
             )
-            lifted_target = SageQQ(_engine_element(field, complement_values.lift(target_value)))
+            lifted_target = SageQQ(
+                _engine_element(field, complement_values.lift(target_value))
+            )
             denominator = SageZZ(1)
             for row in lifted_gram:
                 for entry in row:
                     denominator = denominator.lcm(entry.denominator())
             denominator = denominator.lcm(lifted_target.denominator())
-            assert all(
-                (entry * denominator).denominator() == 1 for row in lifted_gram for entry in row
-            ) and (lifted_target * denominator).denominator() == 1, (
+            assert (
+                all(
+                    (entry * denominator).denominator() == 1
+                    for row in lifted_gram
+                    for entry in row
+                )
+                and (lifted_target * denominator).denominator() == 1
+            ), (
                 f"the values of the form {complement_form} do not lie in one cyclic subgroup of its "
                 f"value module scaled by {denominator}"
             )
@@ -10628,7 +11117,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 dtype=numpy.int64,
             ).reshape(coordinate_rank, coordinate_rank)
             values_on_codes = (
-                numpy.einsum("ij,jk,ik->i", smith_coordinates, integral_gram, smith_coordinates)
+                numpy.einsum(
+                    "ij,jk,ik->i", smith_coordinates, integral_gram, smith_coordinates
+                )
                 if coordinate_rank
                 else numpy.zeros(1, dtype=numpy.int64)
             )
@@ -10738,7 +11229,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 # summand's generator under this embedding, not a basis vector
                 # of the enlarged lattice that happens to come first.
                 delta = realizing(
-                    inclusion(pair.module_generator(tuple(pair.module_generating_set())[0]))
+                    inclusion(
+                        pair.module_generator(tuple(pair.module_generating_set())[0])
+                    )
                 )
                 assert delta.q() == value, (
                     f"the isometry {realizing} carries the <{value}> generator to {delta}, whose square is "
@@ -10963,7 +11456,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             this lattice's presentation here: one Gram has one reduction in
             every process, and consumers of the memoized reduction agree.
             """
-            from sage_indefinite_port.indefinite.indefinite_reduction import indefinite_reduced_presentation
+            from sage_indefinite_port.indefinite.indefinite_reduction import (
+                indefinite_reduced_presentation,
+            )
             from sage_extensions.categories import lattice_engines
 
             with lattice_engines._pinned_source_randomness(self):
@@ -10975,7 +11470,9 @@ class Lattices(OwnedCategoryOverBaseRing):
             The source reduction is randomized, so two different results do
             not certify that two lattices are nonisometric.
             """
-            from sage_indefinite_port.indefinite.indefinite_reduction import approximate_canonical_presentation
+            from sage_indefinite_port.indefinite.indefinite_reduction import (
+                approximate_canonical_presentation,
+            )
 
             return approximate_canonical_presentation(self)
 
@@ -11242,9 +11739,7 @@ class Lattices(OwnedCategoryOverBaseRing):
             """
             from sage_indefinite_port.indefinite.scaled_shells import first_scaled_shell
 
-            return first_scaled_shell(
-                self, target, square_bound, max_multiplier
-            )
+            return first_scaled_shell(self, target, square_bound, max_multiplier)
 
         def scaled_close_vector_shells(self, target, square_bound, max_multiplier):
             r"""The bounded family ``m |-> close_vectors(m*t,m^2*b)``.
@@ -11434,7 +11929,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 indexed_family(
                     Sets.Δ[count - 1],
                     lambda _position: self,
-                    description=lambda self=self: f"Orthogonal power summands of {self}",
+                    description=lambda self=self: (
+                        f"Orthogonal power summands of {self}"
+                    ),
                 )
             )
 
@@ -11533,13 +12030,19 @@ class Lattices(OwnedCategoryOverBaseRing):
                 e_0
             """
             return repr_lincomb(
-                [(f"e_{label}", coefficient) for label, coefficient in self._lattice_terms()],
+                [
+                    (f"e_{label}", coefficient)
+                    for label, coefficient in self._lattice_terms()
+                ],
                 strip_one=True,
             )
 
         def _latex_(self):
             return repr_lincomb(
-                [(f"e_{{{label}}}", coefficient) for label, coefficient in self._lattice_terms()],
+                [
+                    (f"e_{{{label}}}", coefficient)
+                    for label, coefficient in self._lattice_terms()
+                ],
                 is_latex=True,
                 strip_one=True,
             )
@@ -11670,16 +12173,15 @@ class Lattices(OwnedCategoryOverBaseRing):
             pairing = lattice.left_curry()(self)
             regular = pairing.codomain()
             scale = ring.one() if ring in OwnedFields() else self.div()
-            prescribed = regular.scalar_multiple(
-                scale, regular.module_generators()[0]
-            )
+            prescribed = regular.scalar_multiple(scale, regular.module_generators()[0])
             fibre = pairing.solution_fibre(prescribed)
             square = Sets().Mor(fibre, ring)(lambda vector: vector.q())
             zero = Sets().Mor(fibre, ring)(lambda vector: ring.zero())
             construction = Sets().equalizer_construction(square, zero)
             if (self.q() == ring.zero()) is True:
                 field_case = (
-                    ring in OwnedFields() and ring.is_exact()
+                    ring in OwnedFields()
+                    and ring.is_exact()
                     and ring.is_finite() is False
                     and lattice.module_rank() != cardinal(0)
                     and (ring(2) != ring.zero()) is True
@@ -11690,7 +12192,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                     and self.is_primitive() is True
                 )
                 if field_case or integral_case:
-                    construction.object()._retain_point_computation(self.hyperbolic_partner)
+                    construction.object()._retain_point_computation(
+                        self.hyperbolic_partner
+                    )
             return construction
 
         def hyperbolic_partner(self) -> Lattices.ElementMethods:
@@ -11753,9 +12257,13 @@ class Lattices(OwnedCategoryOverBaseRing):
                 )
                 pairing = lattice.left_curry()(self)
                 regular = pairing.codomain()
-                unit = regular.scalar_multiple(ring.one(), regular.module_generators()[0])
+                unit = regular.scalar_multiple(
+                    ring.one(), regular.module_generators()[0]
+                )
                 partner = pairing.preimage(unit)
-                candidate = partner - lattice.scalar_multiple(partner.q() / ring(2), self)
+                candidate = partner - lattice.scalar_multiple(
+                    partner.q() / ring(2), self
+                )
                 locus = self.hyperbolic_partner_locus().object()
                 return locus.inclusion()(locus(candidate))
             assert self.content() == ring.one() and self.q() == ring.zero(), (
@@ -11787,8 +12295,8 @@ class Lattices(OwnedCategoryOverBaseRing):
                 # placement, and the placement is what enumerates the classes;
                 # the quotient map sends the generator of each name to the
                 # generator of the same name.
-                residues = Modules(ring).FinitelyPresented().Torsion()(
-                    relations.inclusion()
+                residues = (
+                    Modules(ring).FinitelyPresented().Torsion()(relations.inclusion())
                 )
                 residue_projection = Modules(ring).Mor(kernel, residues)(
                     lambda label: residues.module_generator(label)
@@ -11853,15 +12361,25 @@ class Lattices(OwnedCategoryOverBaseRing):
             Gram, one engine product; it is linear by construction.
             """
             from sage.matrix.constructor import matrix as engine_matrix
-            from sage_extensions.categories.modules.module_morphisms.module_morphisms import _engine_arrow
+            from sage_extensions.categories.modules.module_morphisms.module_morphisms import (
+                _engine_arrow,
+            )
 
             lattice = self.parent()
             ring, labels, gram = lattice._engine_gram()
             coordinates = self.to_vector()
-            row = engine_vector(gram.base_ring(), [_engine_ring_value(ring, coordinates(label)) for label in labels]) * gram
+            row = (
+                engine_vector(
+                    gram.base_ring(),
+                    [_engine_ring_value(ring, coordinates(label)) for label in labels],
+                )
+                * gram
+            )
             dual = lattice.dual_module()
             backend = engine_matrix(gram.base_ring(), 1, len(labels), list(row))
-            return _engine_arrow(dual, backend.change_ring(_linear_algebra_ring(dual.base_ring())))
+            return _engine_arrow(
+                dual, backend.change_ring(_linear_algebra_ring(dual.base_ring()))
+            )
 
         def sublattice(self):
             r"""Return \(Rv\hookrightarrow L\): the rank-one subobject spanned by this vector, with its inclusion."""
@@ -11917,7 +12435,9 @@ class Lattices(OwnedCategoryOverBaseRing):
                 raise NotPrimitiveError(
                     f"cannot form the lattice v^perp/Rv for {self!r}: the vector is not primitive; use isotropic_quotient() to retain the torsion quotient"
                 )
-            return self.parent().primitive_isotropic_subobject(self).isotropic_reduction()
+            return (
+                self.parent().primitive_isotropic_subobject(self).isotropic_reduction()
+            )
 
         def isotropic_quotient(self):
             r"""Return the formed module \(v^\perp/Rv\), retaining torsion.
@@ -12010,7 +12530,11 @@ class Lattices(OwnedCategoryOverBaseRing):
             if norm == ring.zero():
                 # s_r exists only for b(r, r) != 0, so a vector of square zero is not one.
                 return False
-            if parent.module_rank().is_finite() and parent.value_module() is ring and _engine_ring(ring) is SageZZ:
+            if (
+                parent.module_rank().is_finite()
+                and parent.value_module() is ring
+                and _engine_ring(ring) is SageZZ
+            ):
                 # b(r,e_j) are the entries of the selected Gram contraction.
                 # Divisibility of their doubles by b(r,r) is the exact
                 # integral coefficient criterion, without field coercions.
@@ -12233,7 +12757,9 @@ class OrthogonalSumLattices(OwnedCategoryOverBaseRing):
                 for position, index in enumerate(labels)
             }
             inclusions = {
-                index: _subgroup_inclusion_into(projections[index].codomain(), factors[index].O())
+                index: _subgroup_inclusion_into(
+                    projections[index].codomain(), factors[index].O()
+                )
                 for index in labels
             }
             source = product.object()
@@ -12241,14 +12767,20 @@ class OrthogonalSumLattices(OwnedCategoryOverBaseRing):
             def block_isometry(element):
                 legs = finite_indexed_family(
                     factors.index_set(),
-                    lambda index: factors[index].module_category().Mor(factors[index], self)(
-                        lambda label, index=index: self.injection(index)(
-                            inclusions[index](projections[index](element))(
-                                factors[index].module_generator(label)
+                    lambda index: (
+                        factors[index]
+                        .module_category()
+                        .Mor(factors[index], self)(
+                            lambda label, index=index: self.injection(index)(
+                                inclusions[index](projections[index](element))(
+                                    factors[index].module_generator(label)
+                                )
                             )
                         )
                     ),
-                    description=lambda source=source: f"Blocks of an element of {source}",
+                    description=lambda source=source: (
+                        f"Blocks of an element of {source}"
+                    ),
                 )
                 block_sum = self.from_coproduct_cocone(legs)
                 return self.O()(lambda label: block_sum(self.module_generator(label)))
@@ -12275,8 +12807,12 @@ class DefiniteLattices(OwnedCategoryOverBaseRing):
         from sage_extensions.refine import refine
 
         finite = Lattices(self.base_ring()).FinitelyGenerated()
-        if lattice not in finite or not (lattice.is_positive_definite() or lattice.is_negative_definite()):
-            raise ValueError("finite reflective-root enumeration requires a definite lattice")
+        if lattice not in finite or not (
+            lattice.is_positive_definite() or lattice.is_negative_definite()
+        ):
+            raise ValueError(
+                "finite reflective-root enumeration requires a definite lattice"
+            )
         return refine(lattice, self)
 
     class ParentMethods:
@@ -12305,7 +12841,9 @@ class EvenTwoElementaryLattices(OwnedCategoryOverBaseRing):
 
     def super_categories(self):
         if _engine_ring(self.base_ring()) is not SageZZ:
-            raise TypeError("2-elementary integral lattices require the integer coefficient ring")
+            raise TypeError(
+                "2-elementary integral lattices require the integer coefficient ring"
+            )
         return [
             Lattices(self.base_ring()).Even().Nondegenerate().FinitelyGenerated(),
         ]
@@ -12337,10 +12875,14 @@ class EvenTwoElementaryLattices(OwnedCategoryOverBaseRing):
             if determinant != 1:
                 inverse = self._integral_gram_inverse()
                 delta = self.base_ring()(
-                    int(any(inverse[i, i] not in SageZZ for i in range(inverse.nrows())))
+                    int(
+                        any(inverse[i, i] not in SageZZ for i in range(inverse.nrows()))
+                    )
                 )
             return nikulin_invariants(
-                self.module_rank(), self.base_ring()(determinant.bit_length() - 1), delta
+                self.module_rank(),
+                self.base_ring()(determinant.bit_length() - 1),
+                delta,
             )
 
     def an_object(self):
@@ -12352,8 +12894,14 @@ class EvenTwoElementaryLattices(OwnedCategoryOverBaseRing):
         lattice = Lattices(self.base_ring())(lattice)
         if lattice not in Lattices(self.base_ring()).FinitelyGenerated():
             raise ValueError("a 2-elementary even lattice must have finite rank")
-        if not lattice.is_even() or not lattice.is_nondegenerate() or not lattice.is_p_elementary(self.base_ring()(2)):
-            raise ValueError("a 2-elementary even lattice must be nondegenerate, even and have 2-elementary discriminant")
+        if (
+            not lattice.is_even()
+            or not lattice.is_nondegenerate()
+            or not lattice.is_p_elementary(self.base_ring()(2))
+        ):
+            raise ValueError(
+                "a 2-elementary even lattice must be nondegenerate, even and have 2-elementary discriminant"
+            )
         return refine(lattice, self)
 
 
@@ -13172,10 +13720,14 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             target = isotropic.general_linear_group()
 
             def restrict(isometry):
-                return target({
-                    label: embedding.lift(isometry(embedding(isotropic.module_generator(label))))
-                    for label in isotropic.module_generating_set()
-                })
+                return target(
+                    {
+                        label: embedding.lift(
+                            isometry(embedding(isotropic.module_generator(label)))
+                        )
+                        for label in isotropic.module_generating_set()
+                    }
+                )
 
             action = self.parabolic_subgroup().Mor(target)(restrict)
             action.select_kernel_generators(
@@ -13256,17 +13808,21 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 for label in radical_labels
             }
 
-            parameter_labels = finite_ordered_set(tuple(
-                (quotient_label, radical_label)
-                for quotient_label in quotient_labels
-                for radical_label in radical_labels
-            ))
+            parameter_labels = finite_ordered_set(
+                tuple(
+                    (quotient_label, radical_label)
+                    for quotient_label in quotient_labels
+                    for radical_label in radical_labels
+                )
+            )
             parameters = ring.free_module(parameter_labels)
-            equation_labels = finite_ordered_set(tuple(
-                (left, right)
-                for left_position, left in enumerate(quotient_labels)
-                for right in quotient_labels[left_position:]
-            ))
+            equation_labels = finite_ordered_set(
+                tuple(
+                    (left, right)
+                    for left_position, left in enumerate(quotient_labels)
+                    for right in quotient_labels[left_position:]
+                )
+            )
             equations = ring.free_module(equation_labels)
 
             def equation_image(variable_label):
@@ -13283,7 +13839,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                         coefficients[(left, right)] = coefficient
                 return equations.linear_combination(coefficients)
 
-            equation = parameters.module_category().Mor(parameters, equations)(equation_image)
+            equation = parameters.module_category().Mor(parameters, equations)(
+                equation_image
+            )
             solution = equation.kernel()
 
             def correction(parameter, quotient_label):
@@ -13312,11 +13870,13 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 # The Eichler-type transvection is given by its generator images
                 # in O(L) itself (``CON-17``); its inverse is the transvection
                 # at ``-parameter``, computed on request.
-                forward = ambient.Mor(ambient)({
-                    label: ambient.module_generator(label)
-                    + shift(parameter, ambient.module_generator(label))
-                    for label in ambient.module_generating_set()
-                })
+                forward = ambient.Mor(ambient)(
+                    {
+                        label: ambient.module_generator(label)
+                        + shift(parameter, ambient.module_generator(label))
+                        for label in ambient.module_generating_set()
+                    }
+                )
                 return ambient.Isom(ambient)._from_inverse_computation(
                     forward, lambda: isometry(-parameter)
                 )
@@ -13391,7 +13951,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             levi = self.parabolic_subgroup().Mor(automorphisms)(descend)
             image = automorphisms.condition_set(self._levi_image_contains)
             levi.select_section(Sets().Mor(image, levi.domain())(self._levi_section))
-            levi.select_kernel_generators(lambda: finite_ordered_set(tuple(self._levi_kernel_generators())))
+            levi.select_kernel_generators(
+                lambda: finite_ordered_set(tuple(self._levi_kernel_generators()))
+            )
             return levi
 
         @cached_method
@@ -13411,11 +13973,20 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             domain = subgroup.intersection(full.domain())
             action = domain.Mor(self.Aut())(lambda isometry: full(isometry))
             image = self.Aut().condition_set(
-                lambda isometry: self._levi_lift_in_subgroup(subgroup, isometry, pointwise=pointwise) is not None
+                lambda isometry: (
+                    self._levi_lift_in_subgroup(subgroup, isometry, pointwise=pointwise)
+                    is not None
+                )
             )
-            action.select_section(Sets().Mor(image, domain)(
-                lambda isometry: domain(self._levi_lift_in_subgroup(subgroup, isometry, pointwise=pointwise))
-            ))
+            action.select_section(
+                Sets().Mor(image, domain)(
+                    lambda isometry: domain(
+                        self._levi_lift_in_subgroup(
+                            subgroup, isometry, pointwise=pointwise
+                        )
+                    )
+                )
+            )
 
             def kernel_generators():
                 kernel = ambient.subgroup(tuple(full.kernel().group_generators()))
@@ -13439,7 +14010,10 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             kernel = ambient.subgroup(tuple(full.kernel().group_generators()))
             inclusion = kernel.inclusion()
             transporter = FiniteGSets(kernel).transporter_on_left_cosets(
-                subgroup, ~lift, ambient.one(), inclusion,
+                subgroup,
+                ~lift,
+                ambient.one(),
+                inclusion,
             )
             return None if transporter is None else lift * ~inclusion(transporter)
 
@@ -13497,14 +14071,18 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             if self.isotropic_sublattice().module_rank() != NN(1):
                 lift = self._levi_integral_lift_or_none(isometry)
                 if lift is None:
-                    raise ValueError(f"{isometry} has no integral Levi lift in {lattice}")
+                    raise ValueError(
+                        f"{isometry} has no integral Levi lift in {lattice}"
+                    )
                 return self.parabolic_subgroup()(lift)
             fibre = next(
                 fibre
                 for fibre in self._levi_fibres(isometry)
                 if fibre.integral_base_point_or_none() is not None
             )
-            return self.parabolic_subgroup()(lattice.integral_isometry(fibre.integral_base_point()))
+            return self.parabolic_subgroup()(
+                lattice.integral_isometry(fibre.integral_base_point())
+            )
 
         def _levi_kernel_generators(self):
             r"""Integral generators of the kernel of the quotient action.
@@ -13529,7 +14107,10 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             if rank != NN(1):
                 parabolic = self.parabolic_subgroup()
                 return finite_ordered_set(
-                    tuple(parabolic(generator) for generator in subobject.levi_quotient_kernel_generators())
+                    tuple(
+                        parabolic(generator)
+                        for generator in subobject.levi_quotient_kernel_generators()
+                    )
                 )
             lattice = self.isotropic_embedding().codomain()
             parabolic = self.parabolic_subgroup()
@@ -13541,7 +14122,11 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             reversal = (
                 ()
                 if reversing.integral_members().is_empty() is True
-                else (parabolic(lattice.integral_isometry(reversing.integral_base_point())),)
+                else (
+                    parabolic(
+                        lattice.integral_isometry(reversing.integral_base_point())
+                    ),
+                )
             )
             return finite_ordered_set((*transvections, *reversal))
 
@@ -13562,8 +14147,12 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 f"the opposite marking of {self!r} reverses a marked isotropic line, but I = {line!r} "
                 f"has {labels.cardinality()} module generators"
             )
-            marked = self.isotropic_embedding()(line.module_generator(labels.an_element()))
-            opposite = lattice.primitive_isotropic_subobject(-marked).isotropic_reduction()
+            marked = self.isotropic_embedding()(
+                line.module_generator(labels.an_element())
+            )
+            opposite = lattice.primitive_isotropic_subobject(
+                -marked
+            ).isotropic_reduction()
             own = self.orthogonal_complement().inclusion()
             theirs = opposite.orthogonal_complement().inclusion()
             lifts = self.reduction_lifts()
@@ -13611,9 +14200,17 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             if subgroup is not None:
                 return self._levi_action_in_subgroup(subgroup, pointwise=True)
             levi = self.levi_action()
-            restricted = self.pointwise_parabolic_subgroup().Mor(self.Aut())(lambda isometry: levi(isometry))
-            image = self.Aut().condition_set(lambda isometry: self._pointwise_levi_integral_lift_or_none(isometry) is not None)
-            restricted.select_section(Sets().Mor(image, restricted.domain())(self._pointwise_levi_section))
+            restricted = self.pointwise_parabolic_subgroup().Mor(self.Aut())(
+                lambda isometry: levi(isometry)
+            )
+            image = self.Aut().condition_set(
+                lambda isometry: (
+                    self._pointwise_levi_integral_lift_or_none(isometry) is not None
+                )
+            )
+            restricted.select_section(
+                Sets().Mor(image, restricted.domain())(self._pointwise_levi_section)
+            )
 
             def generators():
                 return finite_ordered_set(tuple(self._pointwise_kernel_generators()))
@@ -13870,7 +14467,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             columns = []
             for index in range(smith.nrows()):
                 entry = abs(int(smith[index, index]))
-                step = 1 if entry == 0 else int(divisibility // gcd(entry, divisibility))
+                step = (
+                    1 if entry == 0 else int(divisibility // gcd(entry, divisibility))
+                )
                 columns.append([int(value) * step for value in right.column(index)])
 
             def combination(row, vectors):
@@ -13896,9 +14495,7 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             if common == 0:
                 return tuple(parameters)
             step = int(modulus // gcd(common, modulus))
-            kernel_rows = [
-                [int(value) * step for value in class_right.column(0)]
-            ] + [
+            kernel_rows = [[int(value) * step for value in class_right.column(0)]] + [
                 [int(value) for value in class_right.column(index)]
                 for index in range(1, len(classes))
             ]
@@ -13939,7 +14536,6 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 rational_marked, rational_parameter
             )
             return extension.integral_restriction(lattice, lattice)
-
 
         @cached_method
         def _rational_pointwise_levi_lift(self, isometry):
@@ -13984,10 +14580,7 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
 
             images = (
                 vector,
-                *(
-                    lift(isometry(quotient.module_generator(label)))
-                    for label in labels
-                ),
+                *(lift(isometry(quotient.module_generator(label))) for label in labels),
             )
             return _extend_isotropic_basis_isometry(self, self, basis, images)
 
@@ -14025,9 +14618,7 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             lattice = self.isotropic_embedding().codomain()
             ring = lattice.base_ring()
             line = self.isotropic_sublattice()
-            marked = line.embedded_module_generators()[
-                line.module_generating_set()[0]
-            ]
+            marked = line.embedded_module_generators()[line.module_generating_set()[0]]
             divisibility = int(marked.div())
             fraction_map = ring.fraction_field_map()
             rational = lattice.base_change(fraction_map)
@@ -14048,9 +14639,7 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 values = element.to_vector()
                 return [int(values(label)) for label in labels]
 
-            jrows = matrix(
-                SageQQ, [coordinates_of(vector) for vector in jbasis]
-            )
+            jrows = matrix(SageQQ, [coordinates_of(vector) for vector in jbasis])
             gram = jrows * jrows.transpose()
             inverse = gram.inverse()
 
@@ -14108,7 +14697,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 return SageQQ(int(numerator)) / SageQQ(int(denominator))
 
             def column_of(element):
-                values = extension(rationalize(element).underlying_element()).to_vector()
+                values = extension(
+                    rationalize(element).underlying_element()
+                ).to_vector()
                 return matrix(
                     SageQQ,
                     width,
@@ -14146,7 +14737,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 parameter = sum(
                     (
                         SageQQ(value) * column
-                        for value, column in zip(coefficients, basis_columns, strict=True)
+                        for value, column in zip(
+                            coefficients, basis_columns, strict=True
+                        )
                         if value
                     ),
                     zero_column,
@@ -14154,20 +14747,19 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
                 image_of_parameter = sum(
                     (
                         SageQQ(value) * column
-                        for value, column in zip(coefficients, basis_images, strict=True)
+                        for value, column in zip(
+                            coefficients, basis_images, strict=True
+                        )
                         if value
                     ),
                     zero_column,
                 ) / SageQQ(scale)
-                half_norm = (
-                    parameter.transpose() * form * parameter
-                )[0, 0] / SageQQ(2)
+                half_norm = (parameter.transpose() * form * parameter)[0, 0] / SageQQ(2)
                 images = []
                 for column in generator_images:
                     image = (
                         column
-                        - (parameter.transpose() * form * column)[0, 0]
-                        * marked_column
+                        - (parameter.transpose() * form * column)[0, 0] * marked_column
                         + (pairing_with_marked.transpose() * column)[0, 0]
                         * (image_of_parameter - half_norm * marked_column)
                     )
@@ -14260,7 +14852,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
             r"""An element of the pointwise parabolic realizing an isometry in its image."""
             lift = self._pointwise_levi_integral_lift_or_none(isometry)
             if lift is None:
-                raise ValueError(f"{isometry} has no integral pointwise Levi lift in {self}")
+                raise ValueError(
+                    f"{isometry} has no integral pointwise Levi lift in {self}"
+                )
             return self.pointwise_parabolic_subgroup()(lift)
 
         @cached_method
@@ -14271,7 +14865,9 @@ class IsotropicReductions(OwnedCategoryOverBaseRing):
         def pointwise_levi_lift(self, isometry, *, subgroup=None):
             r"""Return an integral pointwise-parabolic lift, or None outside its image."""
             if isometry.parent() is not self.Aut():
-                raise ValueError(f"{isometry} does not lie in the quotient orthogonal group of {self}")
+                raise ValueError(
+                    f"{isometry} does not lie in the quotient orthogonal group of {self}"
+                )
             if (isometry == self.Aut().one()) is True:
                 return self.pointwise_parabolic_subgroup().one()
             if isometry not in self.pointwise_levi_image(subgroup=subgroup):

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/repos/sage-extensions/results/issue381-restricted-predicate-probe.py", line 52, in <module>
+    _direct_coble_restricted_subgroup(another, another.finite_character_quotient())
+    is False
+AssertionError

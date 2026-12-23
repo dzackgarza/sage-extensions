@@ -1,0 +1,18 @@
+full identity/equality [(True, True), (False, False)]
+positive identity/equality [(False, False), (True, True)]
+component type <class 'sage_extensions.categories.group.predicate_subgroups.PreimageSubgroups.parent_class'>
+preimage True kernel False
+morphism <class 'sage_extensions.categories.group.groups.OwnedGroupMor_with_category_with_category.ArrowType'> domain Orthogonal group O(Integral lattice of rank 11 and signature (2, 9)) codomain Orthogonal group of Finitely presented module on 11 module generators over Integer Ring with invariant factors Invariant-factor family: [0 ↦ 2, 1 ↦ 2, 2 ↦ 2, 3 ↦ 2, 4 ↦ 2, 5 ↦ 2, 6 ↦ 2, 7 ↦ 2, 8 ↦ 2, 9 ↦ 2, 10 ↦ 2]
+target type <class 'sage_extensions.owned_category.OwnedJoinCategory.parent_class'> target cardinality 696729600
+target generators 3
+target fixes point True
+discriminant morphism same True
+component type <class 'sage_extensions.categories.group.predicate_subgroups.PreimageSubgroups.parent_class'>
+preimage True kernel False
+morphism <class 'sage_extensions.categories.group.groups.OwnedGroupMor_with_category_with_category.ArrowType'> domain Orthogonal group O(Integral lattice of rank 11 and signature (2, 9)) codomain Cyclic group C_2 of order 2
+target type <class 'sage_extensions.categories.group.groups.OwnedJoinCategory.parent_class[_GroupEngine].ObjectType'> target cardinality 1
+target generators 0
+target fixes point True
+discriminant morphism same False
+full target cardinality 696729600
+positive one in it False

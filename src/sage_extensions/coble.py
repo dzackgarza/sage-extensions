@@ -363,6 +363,69 @@ def _proper_plane_data(lattice):
     }
 
 
+def _coble_discriminant_point(lattice):
+    r"""The ``A_{U(2)}`` point fixed by the degree-two Coble subgroup."""
+    form = lattice.discriminant_group()
+    classes = {
+        label: lattice.discriminant_class(
+            lattice.primitive_dual(lattice.module_generator(label))
+        )
+        for label in lattice.module_generating_set()
+    }
+    point = {form.zero()}
+    for generator in (classes["ep"], classes["fp"]):
+        point |= {element + generator for element in point}
+    return frozenset(point)
+
+
+def _direct_coble_restricted_subgroup(subgroup, quotient):
+    r"""Whether ``subgroup`` is the real-spinor-positive degree-two Coble group."""
+    from sage_extensions.categories.group.predicate_subgroups import (
+        IntersectionSubgroups,
+        PreimageSubgroups,
+    )
+
+    lattice = quotient.lattice
+    if not lattice._presents_the_coble_form():
+        return False
+    ambient = lattice.Aut()
+    if subgroup not in IntersectionSubgroups(ambient):
+        return False
+    point = _coble_discriminant_point(lattice)
+    full = ambient.discriminant_point_stabilizer(point)
+    expected_full_morphism = full.preimage_morphism()
+    expected_target_order = full.target_subgroup().cardinality()
+    positive = lattice.O_plus()
+    expected_positive_morphism = positive.preimage_morphism()
+
+    def is_full(component):
+        if component not in PreimageSubgroups(ambient):
+            return False
+        target = component.target_subgroup()
+        return (
+            component.preimage_morphism() == expected_full_morphism
+            and target.cardinality() == expected_target_order
+            and all(
+                frozenset(generator(class_) for class_ in point) == point
+                for generator in target.group_generators()
+            )
+        )
+
+    def is_positive(component):
+        return (
+            component in PreimageSubgroups(ambient)
+            and component.preimage_morphism() == expected_positive_morphism
+            and component.target_subgroup().cardinality() == 1
+        )
+
+    components = tuple(subgroup.intersected_subgroups())
+    return (
+        len(components) == 2
+        and any(is_full(component) for component in components)
+        and any(is_positive(component) for component in components)
+    )
+
+
 def _direct_character_lifts(lattice):
     return _proper_plane_data(lattice)["ambient"]
 

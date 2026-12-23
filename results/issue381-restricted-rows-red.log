@@ -1,0 +1,177 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+Running 1 items in this shard
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_the_restricted_group_has_seven_primitive_planes_and_thirteen_exact_flag_incidences _
+
+    @pytest.mark.timeout(600)
+    def test_the_restricted_group_has_seven_primitive_planes_and_thirteen_exact_flag_incidences() -> None:
+        lattice = NamedLattices.Tco
+        _point, _full, restricted = _restricted_group(lattice)
+        quotient = restricted.finite_character_quotient()
+    
+>       planes = restricted.isotropic_orbit_representatives(2)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/sage_extensions/categories/group/predicate_subgroups.py:639: in isotropic_orbit_representatives
+    return _subgroup_isotropic_orbit_representatives(self, rank, flag=flag)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/timing.py:509: in timed
+    return function(*arguments, **keywords)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/orthogonal_quotients.py:5132: in _subgroup_isotropic_orbit_representatives
+    tuple(
+src/sage_extensions/categories/orthogonal_quotients.py:5076: in _yield_subgroup_isotropic_orbit_representatives
+    from_parabolic = _plane_orbit_from_parabolic_stabilizer(
+src/sage_extensions/categories/orthogonal_quotients.py:4505: in _plane_orbit_from_parabolic_stabilizer
+    if quotient.index() == 1:
+       ^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/orthogonal_quotients.py:1161: in index
+    image_order = self.image_order()
+                  ^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/orthogonal_quotients.py:936: in image_order
+    ambient = self._ambient_generators()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/orthogonal_quotients.py:662: in _ambient_generators
+    and ambient.has_selected_finite_group_generating_set()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/group/groups.py:6434: in has_selected_finite_group_generating_set
+    self.selected_group_resolution()
+src/sage_extensions/categories/group/groups.py:6445: in selected_group_resolution
+    return self.selected_resolution(OwnedGroups())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/objects.py:383: in selected_resolution
+    resolution = selected.realize()
+                 ^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/objects.py:116: in realize
+    return self._resolution_factory()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/group/groups.py:1205: in selected_resolution
+    generators = generating_set()
+                 ^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/arrow_categories.py:2476: in <lambda>
+    lambda: self.core_category().base_category()._core_automorphism_generators(self)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/lattices.py:2834: in _core_automorphism_generators
+    return core_mor._computed_group_generators()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sage/misc/cachefunc.pyx:2328: in sage.misc.cachefunc.CachedMethodCallerNoArgs.__call__
+    ???
+src/sage_extensions/categories/lattice_morphisms.py:5501: in _computed_group_generators
+    computed = tuple(automorphism_group_generators(category, lattice))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../sage-indefinite-port/src/sage_indefinite_port/indefinite/marked_lattices.py:2270: in automorphism_group_generators
+    else RECURSION.orthogonal_group_generators(marked))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../sage-indefinite-port/src/sage_indefinite_port/indefinite/recursive.py:3029: in orthogonal_group_generators
+    generators = self._generation_step(profile.signed_view)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../sage-indefinite-port/src/sage_indefinite_port/indefinite/recursive.py:3045: in _generation_step
+    isometry for candidate in model.covering_vectors(int(vector.q()), int(vector.content())) if (isometry := self.pointed_isometry(vector, candidate)) is not None
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../sage-indefinite-port/src/sage_indefinite_port/indefinite/eichler.py:1079: in covering_vectors
+    return tuple(self.lattice.scalar_multiple(content, vector) for vector in self.primitive_covering_vectors(square // (content * content)))
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../sage-indefinite-port/src/sage_indefinite_port/indefinite/eichler.py:1065: in primitive_covering_vectors
+    representatives = {reduced: tuple(self.model.covering_vector_representatives(reduced)) for reduced in {envelope_square // content**2 for content in contents}}
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/eichler_criterion.py:353: in covering_vector_representatives
+    return OrbitCoverModel.split_covering_vectors(self, square)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../sage-indefinite-port/src/sage_indefinite_port/indefinite/eichler.py:801: in split_covering_vectors
+    classes = tuple(complement.covering_discriminant_classes(square))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/lattices.py:10792: in covering_discriminant_classes
+    pairing = discriminant.b(left, generators[right_position])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/framed/formed/discriminant_modules.py:209: in b
+    value = self.dual_lattice().b(self.dual_lattice_lift(left), self.dual_lattice_lift(right))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/framed/formed/discriminant_modules.py:172: in dual_lattice_lift
+    {label: coordinates(label) for label in coordinates.support().domain()}
+                                            ^^^^^^^^^^^^^^^^^^^^^
+sage/misc/cachefunc.pyx:2328: in sage.misc.cachefunc.CachedMethodCallerNoArgs.__call__
+    ???
+src/sage_extensions/categories/modules/framed/framed_free_modules.py:152: in support
+    possible = labels.finite_subsets()(tuple(self._coefficients))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:4228: in __call__
+    return self._element_constructor_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:4231: in _element_constructor_
+    subset = self.source().power_set()(members)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:3775: in __call__
+    return self._element_constructor_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:3813: in _element_constructor_
+    return self._from_finite_members(candidate)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:3771: in _from_finite_members
+    return Sets().Subobjects(base)(subset.inclusion())
+                                   ^^^^^^^^^^^^^^^^^^
+sage/misc/cachefunc.pyx:2328: in sage.misc.cachefunc.CachedMethodCallerNoArgs.__call__
+    ???
+src/sage_extensions/categories/sets/finite_ordered_sets.py:939: in inclusion
+    return Sets().Mono(self, self.universe())._from_subset_inclusion()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/mor_foundation.py:444: in operation
+    return category_level(instance, *objects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/mor_foundation.py:314: in Mono
+    return self.MonoCategory().Of(source, target)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/mor_categories.py:2419: in Of
+    if fixed_class is not FixedMorCategory and not any(
+                                                   ^^^
+src/sage_extensions/categories/abstract_categories/mor_categories.py:2422: in <genexpr>
+    and self._inherits_morphisms_from(supercategory, domain, codomain)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/mor_categories.py:2618: in _carves_the_same_mor
+    ) is not _declared_construction(supercategory, self._declaration_name):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+category = Category of represented mathematical objects
+declaration_name = '_MonoCategory'
+
+    def _declared_construction(category, declaration_name):
+        r"""Return the first packet-family declaration on the category MRO, if any.
+    
+        This reads the ``_MorCategory`` / ``_EndCategory`` / ... declarations a
+        category class makes, the same way the owned root reads a category's
+        ``ParentMethods`` declaration: off the declaring class graph, never off
+        an instance.  This is the ``OWN-06`` runtime adapter for that declaration
+        protocol: class/descriptor inspection here selects the implementation of
+        a mathematical Mor construction already chosen by category placement; it
+        does not infer mathematical structure from an owned object.
+        """
+        declaring = type(category)
+        if declaring.__name__.endswith("_with_category"):
+            declaring = declaring.__base__
+        for ancestor in declaring.__mro__:
+>           construction = ancestor.__dict__.get(declaration_name)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: Timeout (>600.0s) from pytest-timeout.
+
+src/sage_extensions/categories/abstract_categories/mor_categories.py:2072: Failed
+------------------------------ Captured log call -------------------------------
+INFO     sage_extensions.timing:timing.py:429 discriminant image
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+INFO     sage_extensions.timing:timing.py:429 ambient O(L) row
+DEBUG    sage_extensions.categories.modules.general_modules:general_modules.py:464 General module over Fraction Field of Integer Ring retains its module laws as an undecided proposition
+DEBUG    sage_extensions.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:840 Elementwise module morphism Module over Fraction Field of Integer Ring on Classes in the multilinear tensor presentation -> Module over Fraction Field of Integer Ring on Fraction Field of Integer Ring accepted without exhaustive linearity verification; the source is not represented as finite
+INFO     sage_extensions.timing:timing.py:429 coset splitting and transport
+INFO     sage_extensions.timing:timing.py:429 isotropic orbit representatives
+-------------- generated report log file: tests/.report/run.jsonl --------------
+========================== test-call performance gate ==========================
+tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_has_seven_primitive_planes_and_thirteen_exact_flag_incidences: 600.00 s > 20 s
+============================= slowest 1 durations ==============================
+600.00s call     tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_has_seven_primitive_planes_and_thirteen_exact_flag_incidences
+=========================== short test summary info ============================
+FAILED tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_has_seven_primitive_planes_and_thirteen_exact_flag_incidences
+1 failed in 607.97s (0:10:07)
+error: Recipe `test` failed on line 135 with exit code 1
