@@ -128,33 +128,40 @@ def test_a_degenerate_form_of_higher_rank_is_decided() -> None:
         assert second.q(witness.forward()(generator)) == first.q(generator)
 
 
+def _check_diagonal_forms_of_order_sixteen(rank) -> None:
+    r"""On ``(Z/16)^rank`` a copy of ``diag(1/8, ...)`` is isometric and the form with one ``3/8`` is not."""
+
+    def diagonal(entries):
+        return _quadratic(
+            [[16 if row == column else 0 for column in range(rank)] for row in range(rank)],
+            [[QQ(entries[row]) / QQ(8) if row == column else 0 for column in range(rank)] for row in range(rank)],
+        )
+
+    form = diagonal([1] * rank)
+    assert form.is_isomorphic(diagonal([1] * rank)) is True
+
+    other = diagonal([1] * (rank - 1) + [3])
+    assert form.polar_radical().cardinality() == other.polar_radical().cardinality()
+    assert form.is_isomorphic(other) is False
+    assert form.isometry_to(other) is None
+
+
+def test_the_two_diagonal_forms_on_an_order_sixteen_square_are_decided() -> None:
+    r"""The ``(Z/16)^2`` pair: equal radicals ``8M``, separated by the values of ``q``."""
+    _check_diagonal_forms_of_order_sixteen(2)
+
+
+@pytest.mark.hard_computation(push_case="test_the_two_diagonal_forms_on_an_order_sixteen_square_are_decided")
 def test_the_two_diagonal_forms_on_order_sixteen_cubes_are_decided() -> None:
-    r"""The ``(Z/16)^3`` diagonal pair: a copy is isometric, the ``3/8`` form is not.
+    r"""The ``(Z/16)^3`` pair, whose quotient by the radical is above the enumeration cap.
 
     Both forms have radical ``8M`` of order eight with ``q`` vanishing there, so
-    every invariant the quotient comparison would state agrees, and the quotient
-    itself used to sit above the enumeration cap that left this pair undecided.
-    The order-qualified value profile separates them — the second form attains
-    ``7/8`` nowhere while the first attains it on 128 elements — so the decision
-    is ``False``, proved, with no search at all.
+    every invariant the quotient comparison would state agrees.  The order-qualified
+    value profile separates them -- the second form attains ``7/8`` nowhere while the
+    first attains it on 128 elements -- so the decision is ``False``, proved, with no
+    search at all.
     """
-    copy = _quadratic(
-        [[16, 0, 0], [0, 16, 0], [0, 0, 16]],
-        [[QQ(1) / QQ(8), 0, 0], [0, QQ(1) / QQ(8), 0], [0, 0, QQ(1) / QQ(8)]],
-    )
-    same_data = _quadratic(
-        [[16, 0, 0], [0, 16, 0], [0, 0, 16]],
-        [[QQ(1) / QQ(8), 0, 0], [0, QQ(1) / QQ(8), 0], [0, 0, QQ(1) / QQ(8)]],
-    )
-    assert copy.is_isomorphic(same_data) is True
-
-    other = _quadratic(
-        [[16, 0, 0], [0, 16, 0], [0, 0, 16]],
-        [[QQ(1) / QQ(8), 0, 0], [0, QQ(1) / QQ(8), 0], [0, 0, QQ(3) / QQ(8)]],
-    )
-    assert copy.polar_radical().cardinality() == other.polar_radical().cardinality()
-    assert copy.is_isomorphic(other) is False
-    assert copy.isometry_to(other) is None
+    _check_diagonal_forms_of_order_sixteen(3)
 
 
 def test_the_bilinear_flavour_reduces_and_decides_the_same_way() -> None:

@@ -12,7 +12,8 @@ the rank of its Gram matrix; the call the criterion names is
 ``parabolic_subdiagrams_of_rank``, and it returns that family — connected or
 not — for the rank asked for.
 
-**What is asserted.**  Exactly the proved facts: the call's count on the
+**What is asserted.**  Exactly the proved facts, on a chamber in ``H^3`` whose
+vertices are known by hand and on the card's: the call's count on the card's
 chamber equals the sum of the card's ``parabolic_orbits`` sizes; and each
 returned subdiagram is the orthogonal-wall subdiagram of one of the chamber's
 own ideal rays, so the family the call returns is the chamber's ideal vertices.
@@ -24,6 +25,8 @@ no ``ideal_vertices`` count: the source prints four labelled classes
 never typed here, and the lattice and the walls are read from the same row.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -32,6 +35,51 @@ def card_0125():
     return card("parabolic_subdiagrams", "0125")
 
 
+def _assert_the_family_is_the_ideal_rays(lattice, roots, diagram, family) -> None:
+    r"""The vertex sets of ``family`` are the sets of walls orthogonal to one isotropic ray of the chamber."""
+    correlation = lattice.algebraic_correlation_morphism()
+    cone = lattice.rational_polyhedral_cone(
+        tuple(correlation(root) for root in roots), wall_roots=roots, complete=True
+    )
+    rays = tuple(
+        lattice(tuple(int(entry) for entry in ray)) for ray in cone.primitive_rays()
+    )
+    ideal = {
+        frozenset(
+            index for index, wall in enumerate(roots) if lattice.b(ray, wall) == 0
+        )
+        for ray in rays
+        if lattice.q(ray) == 0
+    }
+    labels = tuple(diagram.index_set())
+    positions = {
+        frozenset(labels.index(vertex) for vertex in subdiagram.index_set())
+        for subdiagram in family
+    }
+    assert positions == ideal
+
+
+def test_the_rank_two_parabolics_of_a_double_pyramid_are_its_ideal_vertices() -> None:
+    r"""Six walls of ``<1> + <-1>^3``: three ideal vertices of type ``A1~ + A1~``, and two finite ones.
+
+    The walls ``e_i`` and ``e_0 - e_i - e_j`` cut out a right-angled double pyramid over an ideal
+    triangle in ``H^3``.  Four walls meet at each ideal vertex and three at each apex, so a
+    count that took every vertex, or only connected affine diagrams, would differ from three.
+    """
+    lattice = Lattices(ZZ)([[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0], [0, 0, 0, -1]])
+    e = tuple(lattice.module_generators())
+    roots = (
+        e[1], e[2], e[3], e[0] - e[1] - e[2], e[0] - e[1] - e[3], e[0] - e[2] - e[3],
+    )
+    diagram = CoxeterDiagrams().from_roots(roots)
+    family = diagram.parabolic_subdiagrams_of_rank(2)
+
+    assert family.cardinality() == cardinal(3)
+    assert all(subdiagram.index_set().cardinality() == cardinal(4) for subdiagram in family)
+    _assert_the_family_is_the_ideal_rays(lattice, roots, diagram, family)
+
+
+@pytest.mark.hard_computation(push_case="test_the_rank_two_parabolics_of_a_double_pyramid_are_its_ideal_vertices")
 def test_the_rank_n_minus_one_parabolic_count_equals_the_ideal_vertex_count() -> None:
     r"""The count is the sum of the card's orbit sizes, and each member is an ideal vertex's walls."""
     stated = card_0125()
@@ -49,25 +97,4 @@ def test_the_rank_n_minus_one_parabolic_count_equals_the_ideal_vertex_count() ->
         1 for orbit in row["parabolic_orbits"] for subdiagram in orbit
     )
 
-    # Each returned subdiagram is the orthogonal-wall subdiagram of an ideal ray.
-    correlation = lattice.algebraic_correlation_morphism()
-    cone = lattice.rational_polyhedral_cone(
-        tuple(correlation(root) for root in roots), wall_roots=roots, complete=True
-    )
-    rays = tuple(tuple(int(entry) for entry in ray) for ray in cone.primitive_rays())
-    form = lattice.b
-    ideal_rays = tuple(ray for ray in rays if lattice.q(lattice(ray)) == 0)
-    orthogonal_sets = {
-        frozenset(
-            index
-            for index, wall in enumerate(row["walls"])
-            if form(lattice(ray), lattice(wall)) == 0
-        )
-        for ray in ideal_rays
-    }
-    labels = tuple(diagram.index_set())
-    for subdiagram in family:
-        positions = frozenset(
-            labels.index(vertex) for vertex in subdiagram.index_set()
-        )
-        assert positions in orthogonal_sets
+    _assert_the_family_is_the_ideal_rays(lattice, roots, diagram, family)

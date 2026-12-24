@@ -32,7 +32,31 @@ indefinite port's route, which on the recorded runs did not return (#295,
 `results/issue295-enriques-plane-parabolic.md`; `TRAPS.md`).
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
+
+SMALL_AND_ENRIQUES = pytest.mark.parametrize(
+    "lattice",
+    (
+        pytest.param(
+            Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]) + Lattices(ZZ)([[-4, 0], [0, -4]]),
+            id="U+U(2)+2<-4>",
+        ),
+        pytest.param(
+            NamedLattices.TEn,
+            id="TEn",
+            marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)+2<-4>"),
+        ),
+    ),
+)
+"""Two lattices with a plane of each kind.
+
+`U+U(2)+2<-4>` has the two planes `_enriques_plane_representatives` names, with `J = diag(1,2)` and
+`J = 2 I`, the second without a complement, on a negative part of rank two in
+place of the rank eight of `T_En`.
+"""
+
 
 
 def _enriques_plane_representatives(lattice):
@@ -86,7 +110,8 @@ def _carries_plane_onto_itself(plane, generator) -> bool:
     return abs(a * d - b * c) == 1
 
 
-def test_the_plane_that_does_not_split_has_integral_levi_lifts() -> None:
+@SMALL_AND_ENRIQUES
+def test_the_plane_that_does_not_split_has_integral_levi_lifts(lattice) -> None:
     r"""$P_2$ has no complement orthogonal to $P_2^\perp/P_2$, and still has integral lifts.
 
     The lift of a plane action $M$ is the block matrix of Theorem 4.9 (Dutour
@@ -94,7 +119,6 @@ def test_the_plane_that_does_not_split_has_integral_levi_lifts() -> None:
     at $P_2$ the block $K = b(U, K)$ is nonzero and the $P_3$ block it forces is
     what the split case never needed.
     """
-    lattice = NamedLattices.TEn
     plane = _enriques_plane_representatives(lattice)[1]
     assert plane.is_primitive() is True
     assert plane.splitting_complement() is None
@@ -106,7 +130,8 @@ def test_the_plane_that_does_not_split_has_integral_levi_lifts() -> None:
         assert _carries_plane_onto_itself(plane, lift) is True
 
 
-def test_the_setwise_stabilizer_of_the_plane_that_does_not_split_has_generators() -> None:
+@SMALL_AND_ENRIQUES
+def test_the_setwise_stabilizer_of_the_plane_that_does_not_split_has_generators(lattice) -> None:
     r"""The public call at $P_2$ returns generators of the setwise stabilizer, each checked.
 
     Every generator is an isometry of $T_{\mathrm{En}}$, carries $P_2$ onto
@@ -118,7 +143,6 @@ def test_the_setwise_stabilizer_of_the_plane_that_does_not_split_has_generators(
     printed pp. 33--34, which a plane that does not split needs with its nonzero $K$
     block.
     """
-    lattice = NamedLattices.TEn
     plane = _enriques_plane_representatives(lattice)[1]
     assert plane.module_rank() == cardinal(2)
     assert plane.is_primitive() is True

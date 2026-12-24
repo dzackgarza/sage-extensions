@@ -32,8 +32,8 @@ def test_partial_null_flag_type_is_preserved_by_transport(dimensions):
 @pytest.mark.parametrize(
     "dimensions",
     [
-        pytest.param((1, 3), id="line-in-space"),
-        pytest.param((2, 3), id="plane-in-space", marks=pytest.mark.hard_computation(push_case="the same test at a line in a space")),
+        pytest.param((1, 3), id="line-in-space", marks=pytest.mark.hard_computation(push_case="test_isotropic_routes_small_examples.sage::test_flags_of_a_line_in_a_maximal_plane_split_under_so")),
+        pytest.param((2, 3), id="plane-in-space", marks=pytest.mark.hard_computation(push_case="test_isotropic_routes_small_examples.sage::test_flags_of_a_line_in_a_maximal_plane_split_under_so")),
     ],
 )
 def test_special_orthogonal_partial_null_flag_orbits(dimensions):

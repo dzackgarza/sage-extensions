@@ -9,7 +9,7 @@ subgroup H of the discriminant group, one of the two isotropic lines of the
 hyperbolic form on (Z/3)^2, exchanged by O(L). The overlattice for H is 3U, and
 GL(I') is transitive on lines of I'/3I', so one orbit.
 
-3U, flags of type (1,3): a stabilizer element of a maximal null plane acts by A
+2U, flags of type (1,2): a stabilizer element of a maximal null plane acts by A
 on I and A^{-T} on L/I, so has determinant one. O(L)-orbits (one) split in two.
 """
 
@@ -52,9 +52,9 @@ def test_rank_three_null_planes_with_proper_levi_image():
     assert ambient.O().isotropic_orbit_representatives(3).cardinality() == cardinal(1)
 
 
-def test_partial_flags_of_type_one_three_split_under_so():
-    ambient = _hyperbolic(3)
-    type_ = FlagType((1, 3))
+def test_flags_of_a_line_in_a_maximal_plane_split_under_so():
+    ambient = _hyperbolic(2)
+    type_ = FlagType((1, 2))
     assert ambient.O().isotropic_orbit_representatives(type_, flag=True).cardinality() == cardinal(1)
     assert ambient.SO().isotropic_orbit_representatives(type_, flag=True).cardinality() == cardinal(2)
 

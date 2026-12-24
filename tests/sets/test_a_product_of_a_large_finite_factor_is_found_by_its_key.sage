@@ -247,7 +247,9 @@ def test_equal_sets_give_one_product_whatever_route_built_them() -> None:
     third with the product of the first, and that product's factor is the first
     factor: the construction that was found is the one that was built.
     """
-    points = _points()
+    # The points belong to this test alone: the store is the session's, so a family of
+    # the points 0, 1, 2 may already have a product that another test built.
+    points = (ZZ(1091), ZZ(1093), ZZ(1097))
     literal = FiniteOrderedSets()(points)
     unit = Sets.Δ[0]
     product = Sets().product((literal, unit))

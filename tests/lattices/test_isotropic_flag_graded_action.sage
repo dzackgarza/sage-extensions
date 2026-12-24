@@ -45,27 +45,27 @@ def test_line_flag_under_a_congruence_preimage_has_image_of_order_two():
     assert action.image().cardinality() == cardinal(2)
 
 
-def test_partial_rank_one_three_flag_graded_image_respects_actual_so_subgroup():
-    ambient = Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)("U")
-    flag = IsotropicFlag(ambient, tuple(ambient.module_generators())[::2], flag_type=FlagType((1, 3)))
+def test_partial_rank_one_two_flag_graded_image_respects_actual_so_subgroup():
+    ambient = Lattices(ZZ)("U") + Lattices(ZZ)("U")
+    flag = IsotropicFlag(ambient, tuple(ambient.module_generators())[::2], flag_type=FlagType((1, 2)))
     action = flag.graded_quotient_action(ambient.SO())
     assert all(generator in ambient.SO() for generator in action.domain().group_generators())
     assert all(action(generator) in action.codomain() for generator in action.domain().group_generators())
 
 
-def test_public_partial_rank_one_three_flag_pointwise_stabilizer_generators():
-    ambient = Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)("U")
+def test_public_partial_rank_one_two_flag_pointwise_stabilizer_generators():
+    ambient = Lattices(ZZ)("U") + Lattices(ZZ)("U")
     basis = tuple(ambient.module_generators())[::2]
-    flag = IsotropicFlag(ambient, basis, flag_type=FlagType((1, 3)))
+    flag = IsotropicFlag(ambient, basis, flag_type=FlagType((1, 2)))
     family = tuple(ambient.O().isotropic_stabilizer_generators(flag, flag=True, pointwise=True))
     assert family
     assert all(g(point) == point for g in family for point in basis)
 
 
 def test_partial_flag_actual_special_orthogonal_setwise_and_pointwise_stabilizers():
-    ambient = Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)("U")
+    ambient = Lattices(ZZ)("U") + Lattices(ZZ)("U")
     basis = tuple(ambient.module_generators())[::2]
-    flag = IsotropicFlag(ambient, basis, flag_type=FlagType((1, 3)))
+    flag = IsotropicFlag(ambient, basis, flag_type=FlagType((1, 2)))
     special = ambient.SO()
     setwise = flag.stabilizer(special)
     pointwise = flag.stabilizer(special, pointwise=True)

@@ -89,7 +89,17 @@ def test_the_contractible_enriques_plane_row_under_o_plus_is_its_ambient_row() -
     assert int(lattice.O_plus().isotropic_orbit_representatives(2).cardinality()) == 1
 
 
-def test_the_parabolic_certificate_is_available_on_every_plane_here() -> None:
+@pytest.mark.parametrize(
+    "lattice",
+    [
+        pytest.param(
+            Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-2]]), id="U+U+<-2>"
+        ),
+        pytest.param(NamedLattices.Tco, id="Tco", marks=pytest.mark.hard_computation(push_case="the same test at U+U+<-2>")),
+        pytest.param(NamedLattices.TEn, id="TEn", marks=pytest.mark.hard_computation(push_case="the same test at U+U+<-2>")),
+    ],
+)
+def test_the_parabolic_certificate_is_available_on_every_plane_here(lattice) -> None:
     r"""The certificate the two-orbit answer would need is present on these planes.
 
     `parabolic_completeness_decision` is one way
@@ -100,11 +110,12 @@ def test_the_parabolic_certificate_is_available_on_every_plane_here() -> None:
     operation's marked-lattice Schreier construction supplies the full integral
     family instead.
     """
-    for lattice in (NamedLattices.Tco, NamedLattices.TEn):
-        for plane in lattice.Aut().isotropic_orbit_representatives(2):
-            certified, obstruction = plane.parabolic_completeness_decision()
-            assert certified is True
-            assert obstruction is None
+    planes = tuple(lattice.Aut().isotropic_orbit_representatives(2))
+    assert planes
+    for plane in planes:
+        certified, obstruction = plane.parabolic_completeness_decision()
+        assert certified is True
+        assert obstruction is None
 
 
 #: The one lattice found where the plane's stabilizer is even: a blind search over a
@@ -126,10 +137,11 @@ def test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits() -> None:
     ambient `O(L)`-orbit is **two** `O^+`-orbits -- the one specimen in this file whose
     `O^+` plane row is larger than its `O` plane row.
 
-    The count itself is not asserted here: the public call on this lattice asks for the
-    ambient character image order, which on the host this was measured on does not
-    return inside ten minutes.  What the test pins is the containment the answer rests
-    on, on the certified family the call is required to use.
+    The count itself is asserted by
+    `test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits`: the public call
+    asks for the ambient character image order here, which needs generators of `O(L)`.
+    What this test pins is the containment the answer rests on, on the certified family
+    the call is required to use.
     """
     lattice = Lattices(ZZ)(_BLIND_WITNESS)
     labels = tuple(lattice.module_generating_set())
@@ -160,7 +172,7 @@ def test_the_blind_lattice_has_another_ambient_plane_orbit() -> None:
     assert automorphisms.isotropic_equivalence_witness(other_plane, named_plane) is None
 
 
-@pytest.mark.hard_computation(push_case="test_the_two_plane_classes_of_the_blind_lattice_are_three_o_plus_orbits")
+@pytest.mark.hard_computation(push_case="test_a_plane_with_no_exhibited_odd_element_is_two_o_plus_orbits")
 def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
     r"""The blind plane's ambient `O(L)`-orbit is two `O^+`-orbits, from the public call.
 
@@ -195,6 +207,27 @@ def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
     assert group.isotropic_equivalence_witness(representatives[0], representatives[1]) is None
 
 
+def test_an_odd_element_makes_the_second_blind_plane_one_o_plus_orbit() -> None:
+    r"""`Q = <e1 + 2 e2, 9 e1 - 6 e2 + e3>`: one odd stabilizer element, one orbit.
+
+    The element is an isometry of the lattice, fixes `Q` setwise and lies outside
+    `O^+`, so the public call answers one orbit by Lemma 3.6 without a generating
+    family of `O(L)`.
+    """
+    lattice = Lattices(ZZ)(_BLIND_WITNESS)
+    basis = tuple(lattice.module_generators())
+    plane = lattice.primitive_isotropic_subobject(
+        basis[0] + 2 * basis[1], 9 * basis[1] - 6 * basis[2] + basis[3]
+    )
+    group = lattice.O_plus()
+    witness = _odd_stabilizer_witness(lattice, plane)
+    assert witness in lattice.Aut()
+    assert plane.stabilizes(witness) is True
+    assert witness not in group
+    assert int(group.isotropic_plane_orbits([plane]).cardinality()) == 1
+
+
+@pytest.mark.hard_computation(push_case="test_an_odd_element_makes_the_second_blind_plane_one_o_plus_orbit")
 def test_the_second_ambient_plane_class_is_a_single_o_plus_orbit() -> None:
     r"""The companion plane `Q` is one `O^+`-orbit, decided by an exhibited odd element.
 
@@ -253,6 +286,7 @@ def test_the_second_ambient_plane_class_is_a_single_o_plus_orbit() -> None:
     assert automorphisms.isotropic_equivalence_witness(plane, representative) in automorphisms
 
 
+@pytest.mark.hard_computation(push_case="test_an_odd_element_makes_the_second_blind_plane_one_o_plus_orbit")
 def test_the_two_plane_classes_of_the_blind_lattice_are_three_o_plus_orbits() -> None:
     r"""The public plane row over both known ambient classes: `2 + 1 = 3` orbits.
 

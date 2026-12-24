@@ -67,7 +67,7 @@ def _primitive_isotropic_lines(lines, lattice) -> None:
             assert lattice.q(line.inclusion()(line.module_generator(label))) == ZZ(0)
 
 
-@pytest.mark.hard_computation(push_case="test_enriques_anti_invariant_cusps.sage::test_the_enriques_period_lattice_has_two_isotropic_line_orbits_and_two_isotropic_plane_orbits")
+@pytest.mark.hard_computation(push_case="test_orbit_milestones.sage::test_the_enriques_lattice_has_two_line_cusps_and_two_plane_cusps")
 def test_the_o_row_states_two_primitive_isotropic_lines() -> None:
     r"""``029J``, row ``O``: ``constant: 2`` primitive isotropic lines modulo $O(N)$."""
     expected_lines = card_line_orbit_row("029J", _ROW_TAG)

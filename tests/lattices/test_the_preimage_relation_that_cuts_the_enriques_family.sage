@@ -248,21 +248,6 @@ def _assert_the_family_generates_the_parabolic(name) -> None:
     assert plane.is_parabolic_complete() is True
 
 
-def test_the_character_is_evaluated_on_a_generator_of_the_public_stabilizer() -> None:
-    r"""One generator of `setwise_stabilizer`'s family has its image under `rho_{L^-}` admitted.
-
-    This is the whole of the membership law at one point: the morphism the preimage was built
-    along, applied to the element the public call returns, and admitted into the target.  A
-    generator of the family at type `{2,4,5}` that carries the span is the specimen.
-    """
-    generator = next(
-        member
-        for member in _family("first")
-        if _carries_the_divided_span(member)
-    )
-    assert _the_character(generator) is True
-
-
 @pytest.mark.hard_computation(push_case="test_the_fifth_types_family_generates_the_parabolic_and_its_cut_is_decided_by_the_character")
 def test_the_character_decides_every_generator_at_the_first_type() -> None:
     r"""Type `{2,4,5}`: every generator's image under `rho_{L^-}` is admitted exactly when it carries the span."""
@@ -360,16 +345,38 @@ def test_the_cut_orbits_at_the_fourth_type() -> None:
 
 
 def test_the_fifth_types_family_generates_the_parabolic_and_its_cut_is_decided_by_the_character() -> None:
-    r"""Type `{5,5}`: the four statements about the 133 generators, on one computed family.
+    r"""Type `{5,5}`: the family generates the parabolic, and the character decides its members.
 
-    The family's radical part and image are `U_I` and `M`; the image of each generator under
-    `rho_{L^-}` is admitted exactly when the generator carries the span; the group's own
-    membership answers likewise at a generator that carries it and at one that does not; and
-    the cut splits the eight pairs into orbits of two and six.
+    The family's radical part and image are `U_I` and `M`.  The members that move the eight
+    antipodal pairs are the lifts of the generators of `O(I^perp/I)`; each is admitted by
+    `rho_{L^-}`, and by the group's own membership, exactly when it carries the span, and both
+    answers occur.  These lifts are transitive on the pairs and the cut splits the pairs into
+    orbits of two and six.  The same statements on the whole family are
+    `test_the_character_decides_every_generator_at_the_fifth_type` and
+    `test_the_cut_orbits_at_the_fifth_type`.
     """
     _assert_the_family_generates_the_parabolic("fifth")
+    plane = _type("fifth")
     gamma = _gamma_en_2()
-    assert next(member for member in _family("fifth") if _carries_the_divided_span(member)) in gamma
-    assert next(member for member in _family("fifth") if not _carries_the_divided_span(member)) not in gamma
+    lifts = tuple(plane.levi_quotient_image_lifts())
+    carried = [_carries_the_divided_span(member) for member in lifts]
+    assert all(member in _family("fifth") for member in lifts)
+    assert any(carried)
+    assert not all(carried)
+    assert [_the_character(member) for member in lifts] == carried
+    assert [member in gamma for member in lifts] == carried
+    assert plane.antipodal_root_class_orbits(lifts).cardinality() == cardinal(1)
+    cut = plane.antipodal_root_class_orbits(lifts, character_subgroup=gamma)
+    assert sorted(sum(1 for _ in orbit) for orbit in cut) == [2, 6]
+
+
+@pytest.mark.hard_computation(push_case="test_the_fifth_types_family_generates_the_parabolic_and_its_cut_is_decided_by_the_character")
+def test_the_character_decides_every_generator_at_the_fifth_type() -> None:
+    r"""Type `{5,5}`: every generator's image under `rho_{L^-}` is admitted exactly when it carries the span."""
     _assert_every_generator_lies_by_the_character("fifth")
+
+
+@pytest.mark.hard_computation(push_case="test_the_fifth_types_family_generates_the_parabolic_and_its_cut_is_decided_by_the_character")
+def test_the_cut_orbits_at_the_fifth_type() -> None:
+    r"""Type `{5,5}`: the whole family cuts the eight pairs into orbits of two and six."""
     _assert_the_cut_orbits("fifth", [2, 6])

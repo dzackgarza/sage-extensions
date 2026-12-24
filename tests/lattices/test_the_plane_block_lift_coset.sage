@@ -12,7 +12,31 @@ block Q2 in the third equation. The Enriques examples test the period and
 integral lifts; the nonsplit example requires a nonzero mixed block.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
+
+SMALL_AND_ENRIQUES = pytest.mark.parametrize(
+    "lattice",
+    (
+        pytest.param(
+            Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]) + Lattices(ZZ)([[-4, 0], [0, -4]]),
+            id="U+U(2)+2<-4>",
+        ),
+        pytest.param(
+            NamedLattices.TEn,
+            id="TEn",
+            marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)+2<-4>"),
+        ),
+    ),
+)
+"""Two lattices with a plane of each kind.
+
+`U+U(2)+2<-4>` has the two planes `_representatives` names, with `J = diag(1,2)` and
+`J = 2 I`, the second without a complement, on a negative part of rank two in
+place of the rank eight of `T_En`.
+"""
+
 
 
 def _representatives(lattice):
@@ -27,16 +51,15 @@ def _representatives(lattice):
     )
 
 
-def test_the_parameter_period_divides_the_plane_block_determinant() -> None:
+@SMALL_AND_ENRIQUES
+def test_the_parameter_period_divides_the_plane_block_determinant(lattice) -> None:
     r"""The period of the free parameter divides $|\det J|$.
 
-    Both planes of $T_{\mathrm{En}}$ are checked, because they carry different
+    Both planes of the lattice are checked, because they carry different
     block data: $J=\mathrm{diag}(1,2)$ at $P_1$ and $J=2 I_2$ at $P_2$,
     with determinant $2$ and $4$ respectively. The period is independent
     of the integrality offset of the symmetric equation.
     """
-    lattice = NamedLattices.TEn
-
     for plane in _representatives(lattice):
         _change, _inverse, _H, J, _K, _A = plane.plane_block_gram()
         determinant = abs(int(J.determinant()))
@@ -49,7 +72,8 @@ def test_the_parameter_period_divides_the_plane_block_determinant() -> None:
             assert period <= 2 * determinant + 2
 
 
-def test_every_returned_plane_block_lift_carries_the_plane_onto_itself() -> None:
+@SMALL_AND_ENRIQUES
+def test_every_returned_plane_block_lift_carries_the_plane_onto_itself(lattice) -> None:
     r"""Each returned lift is an element of the parabolic: $g(P) = P$ and $g^{-1}(P) = P$.
 
     The assertion is on the returned element and not on the search that produced it,
@@ -57,8 +81,6 @@ def test_every_returned_plane_block_lift_carries_the_plane_onto_itself() -> None
     candidates `levi_lift_generators` searches.  `stabilizes` asks both inclusions, so
     it also exercises the inverse: an element that is not invertible cannot pass.
     """
-    lattice = NamedLattices.TEn
-
     for plane in _representatives(lattice):
         lifted = 0
         for action in plane.levi_plane_action_generators():

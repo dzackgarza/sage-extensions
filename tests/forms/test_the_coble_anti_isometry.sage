@@ -20,6 +20,8 @@ here directly, because a witness that preserved ``q_T`` while ignoring the sign
 of the twist would be an isometry of the wrong form.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 from sage_extensions.categories.modules.framed.formed.torsion_form_modules import (
     TorsionFormIsometry,
@@ -73,7 +75,7 @@ def test_the_two_coble_discriminant_forms_are_anti_isometric() -> None:
     assert source.is_isomorphic(twisted) is True
 
 
-def test_the_witness_is_a_typed_isometry_realizing_the_anti_isometry() -> None:
+def _check_witness(source, plain, twisted, rank) -> None:
     r"""``q`` and ``b`` at once, the sign included, with inverse and composition.
 
     The source form is ``q``-valued in ``Q/2Z``; the codomain is the twist by
@@ -83,7 +85,6 @@ def test_the_witness_is_a_typed_isometry_realizing_the_anti_isometry() -> None:
     ``q_T(gamma x) = -q_S(x)`` and ``b_T(gamma x, gamma y) = -b_S(x, y)`` hold
     against the *untwisted* form.
     """
-    source, plain, twisted = _coble_discriminant_forms()
     witness = source.isometry_to(twisted)
 
     assert isinstance(witness, TorsionFormIsometry)
@@ -92,7 +93,7 @@ def test_the_witness_is_a_typed_isometry_realizing_the_anti_isometry() -> None:
     assert witness.codomain() is twisted
 
     generators = tuple(source.module_generators())
-    assert len(generators) == 11
+    assert len(generators) == rank
     images = tuple(witness.forward()(generator) for generator in generators)
 
     # The codomain form is preserved exactly.
@@ -129,3 +130,18 @@ def test_the_witness_is_a_typed_isometry_realizing_the_anti_isometry() -> None:
         assert forward_then_inverse(generator) == generator
     for image in images:
         assert inverse_then_forward(image) == image
+
+
+def test_the_witness_of_a_rank_three_gluing_is_a_typed_isometry() -> None:
+    r"""``S = 2 + (-2)^2`` and ``T = 2 + 2U``: the Coble pair without its ``E_8`` part, of order 8."""
+    glued = Lattices(ZZ)([[2, 0, 0], [0, -2, 0], [0, 0, -2]])
+    other = Lattices(ZZ)([[2, 0, 0], [0, 0, 2], [0, 2, 0]])
+    _check_witness(
+        glued.discriminant_group(), other.discriminant_group(), other.discriminant_group().twist(-1), 3
+    )
+
+
+@pytest.mark.hard_computation(push_case="test_the_witness_of_a_rank_three_gluing_is_a_typed_isometry")
+def test_the_witness_is_a_typed_isometry_realizing_the_anti_isometry() -> None:
+    r"""The Coble pair itself, of rank 11 and order 2048."""
+    _check_witness(*_coble_discriminant_forms(), 11)

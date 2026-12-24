@@ -41,7 +41,31 @@ $\rho(O(T_{\mathrm{En}}))$.
 No count of this module's own computation is asserted.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
+
+SMALL_AND_ENRIQUES = pytest.mark.parametrize(
+    "lattice",
+    (
+        pytest.param(
+            Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]) + Lattices(ZZ)([[-4, 0], [0, -4]]),
+            id="U+U(2)+2<-4>",
+        ),
+        pytest.param(
+            NamedLattices.TEn,
+            id="TEn",
+            marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)+2<-4>"),
+        ),
+    ),
+)
+"""Two lattices with a plane of each kind.
+
+`U+U(2)+2<-4>` has the two planes `_enriques_plane_representatives` names, with `J = diag(1,2)` and
+`J = 2 I`, the second without a complement, on a negative part of rank two in
+place of the rank eight of `T_En`.
+"""
+
 
 
 def _enriques_plane_representatives(lattice):
@@ -95,7 +119,8 @@ def _carries_plane_onto_itself(plane, generator) -> bool:
     return abs(a * d - b * c) == 1
 
 
-def test_every_setwise_stabilizer_generator_is_an_isometry_preserving_the_plane() -> None:
+@SMALL_AND_ENRIQUES
+def test_every_setwise_stabilizer_generator_is_an_isometry_preserving_the_plane(lattice) -> None:
     r"""The public call returns generators of the parabolic at $P_1$, one by one checked.
 
     Each generator is an isometry of $T_{\mathrm{En}}$, carries $P_1$ onto
@@ -105,7 +130,6 @@ def test_every_setwise_stabilizer_generator_is_an_isometry_preserving_the_plane(
     Levi factor on $P_1^\perp/P_1$ and the integral Levi lifts of the elementary
     matrices of $GL(P_1)$.
     """
-    lattice = NamedLattices.TEn
     plane = _enriques_plane_representatives(lattice)[0]
     assert plane.module_rank() == cardinal(2)
     assert plane.is_primitive() is True

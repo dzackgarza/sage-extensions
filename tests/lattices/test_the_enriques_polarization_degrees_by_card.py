@@ -21,7 +21,7 @@ the card's row is the orbit count of the primitive stratum, which
 
 Degree 8 is the smallest degree where the two readings differ -- the shell
 holds the content-2 class of a square-2 vector as well -- so the degrees below
-decide the reading: 2 is the smallest row of the table, and 8 separates the
+decide the reading (both nightly, with the square-8 shell of $U$ on every push): 2 is the smallest row of the table, and 8 separates the
 primitive stratum from the shell.  The other 34 degrees are the same row of the
 same card and are compared by the image job ``enriques-polarization-rows``,
 which runs ``tests/enriques_polarization_rows_by_card.py`` over every degree and
@@ -34,6 +34,8 @@ module that read the shell again would leave every test here green.  The guard
 is the module's scheduled ``0128:#h`` row, which runs in the image job and fails
 when the stratum is dropped.
 """
+
+import pytest
 
 from sage_extensions.all import *  # noqa: F401,F403
 
@@ -54,6 +56,7 @@ def test_the_named_lattice_is_the_cards_lattice() -> None:
     assert lattice.determinant() == ZZ(-1)
 
 
+@pytest.mark.hard_computation(push_case="test_the_primitive_stratum_of_a_shell_omits_the_twice_vectors")
 def test_the_smallest_degree_row_is_the_cards_orbit_count() -> None:
     r"""Degree 2: one $O(M(1/2))$-orbit of primitive vectors, as the card states."""
     row = card("polarization_counts", "rows")["2"]
@@ -62,6 +65,20 @@ def test_the_smallest_degree_row_is_the_cards_orbit_count() -> None:
     assert primitive.cardinality() == row["primitive_classes"]
 
 
+def test_the_primitive_stratum_of_a_shell_omits_the_twice_vectors() -> None:
+    r"""On $U$ the square-8 shell is the orbit of $e + 4f$ and that of $2(e + f)$.
+
+    $q(ae + bf) = 2ab$, so $ab = 4$: up to sign and the exchange of $e$ and $f$ the
+    solutions are $(1, 4)$, which is primitive, and $(2, 2)$, of content 2.  Degree 8
+    is the smallest one with a class of content 2, as on $E_{10}$.
+    """
+    group = NamedLattices.U.Aut()
+
+    assert group.vector_orbit_representatives(8, content=1).cardinality() == cardinal(1)
+    assert group.vector_orbit_representatives(8).cardinality() == cardinal(2)
+
+
+@pytest.mark.hard_computation(push_case="test_the_primitive_stratum_of_a_shell_omits_the_twice_vectors")
 def test_the_degree_eight_row_counts_the_primitive_class_alone() -> None:
     r"""Degree 8: the card's row is the primitive class, and the shell has one more.
 

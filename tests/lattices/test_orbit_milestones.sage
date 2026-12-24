@@ -61,8 +61,7 @@ def test_the_enriques_lattice_has_two_line_cusps_and_two_plane_cusps() -> None:
     r"""For \(N=U\oplus U(2)\oplus E_8(-2)\), \(O(N)\) has 2 orbits of primitive
     isotropic lines and 2 of primitive isotropic planes.
 
-    The value is the ``O`` row of ``lattice-database`` card ``029J``
-    (``constant: 2``, ``planes: 2``), which cites H. Sterk,
+    The values are the ``O`` row of ``lattice-database`` card ``029J``, read by tag, which cites H. Sterk,
     *Compactifications of the period space of Enriques surfaces, Part I*,
     Math. Z. 207 (1991), 1--36, Propositions 4.5 (p. 28) and 4.6 (p. 29): two
     orbits of primitive isotropic lines, realised on \(L_1 = \mathbb{Z} e_1\)
@@ -80,7 +79,9 @@ def test_the_enriques_lattice_has_two_line_cusps_and_two_plane_cusps() -> None:
     line_cusps = lattice.cusps(1)
     plane_cusps = lattice.cusps(2)
 
-    assert line_cusps.cardinality() == 2
-    assert plane_cusps.cardinality() == 2
+    # Sterk's five line orbits (Prop. 4.2.3) are the ``gamma-en-2`` row, not the ``O`` row.
+    assert card_line_orbit_row("029J", "O") != card_line_orbit_row("029J", "gamma-en-2")
+    assert int(line_cusps.cardinality()) == card_line_orbit_row("029J", "O")
+    assert int(plane_cusps.cardinality()) == card_plane_orbit_row("029J", "O")
     assert all(cusp.reduction_lattice().module_rank() == 10 for cusp in line_cusps)
     assert all(cusp.reduction_lattice().module_rank() == 8 for cusp in plane_cusps)

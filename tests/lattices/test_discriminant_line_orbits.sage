@@ -71,18 +71,12 @@ def test_the_line_orbits_of_l_1_under_the_discriminant_and_sign_kernels() -> Non
 def test_vectors_are_not_identified_when_a_discriminant_class_differs_from_its_negative() -> None:
     r"""$3e+3f+g$ and its negative have classes $6$ and $12$ in $\mathbb Z/18$, distinct.
 
-    $L_9 = U + U + \langle-18\rangle$ shows the vector-versus-line distinction the lemma's
-    normalized class makes: a line and its two vectors are one line, but the vectors have
-    different normalized classes.  The line count the public call returns is therefore not
-    the vector count.
+    $U + \langle-18\rangle$ shows the vector-versus-line distinction the lemma's normalized class
+    makes: a line and its two vectors are one line, but the vectors have different normalized
+    classes.  The line count the public call returns is therefore not the vector count.
     """
-    lattice = _lattice(9)
-    labels = tuple(lattice.module_generating_set())
-    e, f, g = (
-        lattice.module_generator(labels[0]),
-        lattice.module_generator(labels[1]),
-        lattice.module_generator(labels[4]),
-    )
+    lattice = Lattices(ZZ)("U") + Lattices(ZZ)([[-18]])
+    e, f, g = tuple(lattice.module_generators())
     first = 3 * e + 3 * f + g
     second = -first
     assert first.q() == ZZ(0)
@@ -93,31 +87,21 @@ def test_vectors_are_not_identified_when_a_discriminant_class_differs_from_its_n
     assert lattice.div(second) == ZZ(3)
     assert lattice.divided_discriminant_class(first) != lattice.divided_discriminant_class(second)
 
-    lines = lattice.Aut().isotropic_orbit_representatives(1)
-    assert lines.cardinality() == cardinal(2)
-    for representative in lines:
-        vector = representative.inclusion()(representative.module_generator(0))
-        assert vector.q() == ZZ(0)
-        assert vector.is_primitive() is True
-
-    # The subgroup route constructs ambient line classes from im(rho) acting on class
-    # pairs too, so it must return two lines and not one per candidate normalized class.
-    stable_plus = lattice.stable_orthogonal_group().intersection(lattice.O_plus())
-    split = stable_plus.isotropic_orbit_representatives(1)
-    assert split.cardinality() == cardinal(2)
-    for representative in split:
-        vector = representative.inclusion()(representative.module_generator(0))
-        assert vector.q() == ZZ(0)
-        assert vector.is_primitive() is True
-
-    # The orbit series counts lines as well.  The two vectors are two orbits of the stable
-    # group, because -id acts on A_L as -1, so a vector count there would be three.
+    # -id lies in O(L) and acts on A_L as -1, so it joins the two vectors' classes there; it is
+    # not in the stable group, which keeps them apart.  The two rows still count one line for
+    # the pair, where a vector count of the stable group would be three.
     rho = lattice.discriminant_representation()
     assert rho(lattice.Aut()(-1)) != rho.codomain().one()
     assert int(lattice.divided_discriminant_class(first).additive_order()) == 3
     series = lattice.primitive_orbit_series()
-    for group in ("O", "O+", "Otilde", "Otilde+"):
+    for group, subgroup in (("O", lattice.Aut()), ("Otilde", lattice.stable_orthogonal_group())):
+        lines = subgroup.isotropic_orbit_representatives(1)
+        assert lines.cardinality() == cardinal(2)
         assert series[group]["constant"] == 2
+        for representative in lines:
+            vector = representative.inclusion()(representative.module_generator(0))
+            assert vector.q() == ZZ(0)
+            assert vector.is_primitive() is True
 
 
 def _card_lattice(k):

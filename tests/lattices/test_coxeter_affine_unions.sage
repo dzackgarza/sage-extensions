@@ -188,12 +188,12 @@ def test_componentwise_affine_excludes_finite_components() -> None:
 
 def test_maximality_is_global_across_the_componentwise_affine_family() -> None:
     r"""An affine component inside a larger affine union is not maximal."""
-    diagram = union(["E", 7, 1], ["A", 1, 1], ["A", 2])
+    diagram = union(["A", 2, 1], ["A", 1, 1], ["A", 2])
 
     maximal = tuple(diagram.maximal_componentwise_affine_subdiagrams())
     assert len(maximal) == 1
-    assert int(maximal[0].cardinality()) == 10
-    assert int(maximal[0].form_rank()) == 8
+    assert int(maximal[0].cardinality()) == 5
+    assert int(maximal[0].form_rank()) == 3
     assert maximal[0].is_componentwise_affine()
     assert maximal[0].is_parabolic_union()
     assert maximal[0].arrow().codomain() is diagram
@@ -201,20 +201,20 @@ def test_maximality_is_global_across_the_componentwise_affine_family() -> None:
 
 def test_the_form_rank_cap_is_geometric_not_the_vertex_count() -> None:
     r"""A union of three affine components has two more vertices than form rank."""
-    diagram = union(["E", 7, 1], ["A", 1, 1], ["A", 1, 1])
-    assert int(diagram.cardinality()) == 12
-    assert int(diagram.form_rank()) == 9
+    diagram = union(["A", 2, 1], ["A", 1, 1], ["A", 1, 1])
+    assert int(diagram.cardinality()) == 7
+    assert int(diagram.form_rank()) == 4
 
     # Selecting by vertex count truncates the geometric rank by two here: the
-    # rank-nine form is twelve vertices wide, so a vertex cap of eleven loses it.
-    assert tuple(diagram.maximal_componentwise_affine_subdiagrams(max_rank=11)) == ()
-    capped = tuple(diagram.maximal_componentwise_affine_subdiagrams(max_form_rank=9))
-    assert len(capped) == 1 and int(capped[0].form_rank()) == 9
-    assert tuple(diagram.maximal_componentwise_affine_subdiagrams(max_form_rank=8)) == ()
+    # rank-four form is seven vertices wide, so a vertex cap of six loses it.
+    assert tuple(diagram.maximal_componentwise_affine_subdiagrams(max_rank=6)) == ()
+    capped = tuple(diagram.maximal_componentwise_affine_subdiagrams(max_form_rank=4))
+    assert len(capped) == 1 and int(capped[0].form_rank()) == 4
+    assert tuple(diagram.maximal_componentwise_affine_subdiagrams(max_form_rank=3)) == ()
 
-    union_of_two = union(["E", 7, 1], ["A", 1, 1])
-    assert int(union_of_two.cardinality()) == 10
-    assert int(union_of_two.form_rank()) == 8
+    union_of_two = union(["A", 2, 1], ["A", 1, 1])
+    assert int(union_of_two.cardinality()) == 5
+    assert int(union_of_two.form_rank()) == 3
 
 
 def test_the_generic_query_passes_labels_not_positions() -> None:

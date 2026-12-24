@@ -323,11 +323,15 @@ def _assert_kernel_incidence_contract(subgroup):
     ],
 )
 def test_the_kernel_rows_are_the_ambient_rows_where_the_discriminant_group_has_one_isometry(lattice) -> None:
-    r"""``|O(A_L)| = 1``: ``Otilde = O(L)`` and ``Otilde+ = O^+(L)``, rows and incidences alike."""
+    r"""``|O(A_L)| = 1``: ``Otilde = O(L)`` and ``Otilde+ = O^+(L)``, rows and incidences alike.
+
+    The certificates of a kernel edge are read where a kernel row differs from its ambient row,
+    in ``test_the_kernel_rows_join_lines_to_their_planes``.
+    """
     assert lattice.discriminant_group().orthogonal_group().cardinality() == cardinal(1)
     for label, subgroup in _kernel_rows(lattice):
         ambient = lattice.Aut() if label == "Otilde" else lattice.O_plus()
-        incidences = _assert_kernel_incidence_contract(subgroup)
+        incidences = subgroup.tits_building_incidence()
         assert subgroup.cusps(1).cardinality() == ambient.cusps(1).cardinality()
         assert subgroup.cusps(2).cardinality() == ambient.cusps(2).cardinality()
         assert incidences.cardinality() == ambient.tits_building_incidence().cardinality()

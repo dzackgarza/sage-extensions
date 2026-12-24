@@ -10,7 +10,14 @@ import pytest
 from sage_extensions.all import *
 
 
-@pytest.mark.parametrize("rank", (1, 2, 3), ids=("rank_one", "rank_two", "rank_three"))
+@pytest.mark.parametrize(
+    "rank",
+    [
+        pytest.param(1, id="rank_one"),
+        pytest.param(2, id="rank_two"),
+        pytest.param(3, id="rank_three", marks=pytest.mark.hard_computation(push_case="the same test at rank_two")),
+    ],
+)
 def test_complete_null_flag_orbits_and_transporters_in_split_unimodular_lattices(rank):
     hyperbolic = Lattices(ZZ)("U")
     ambient = hyperbolic

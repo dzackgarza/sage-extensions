@@ -65,23 +65,28 @@ def _gamma_en_2():
 
 
 _CUSP_IMAGES = {}
+_SUBGROUPS = {}
+
+
+def _cusp_image(name):
+    r"""The reduction image at one cusp of ``\Gamma_{En,2}``, by Sterk's label.
+
+    Built once per session: the group is the same object in every test of this
+    file, and one discriminant image serves every cusp (it is
+    ``\rho(\Gamma_{\mathrm{En},2})``, a property of the group).
+    """
+    if name not in _CUSP_IMAGES:
+        if "enriques" not in _SUBGROUPS:
+            _SUBGROUPS["enriques"] = _gamma_en_2()
+        _CUSP_IMAGES[name] = _SUBGROUPS["enriques"].isotropic_vector_reduction_image(
+            Sterk.selected_isotropic_vectors()[name]
+        )
+    return _CUSP_IMAGES[name]
 
 
 def _cusp_images():
-    r"""One reduction image per cusp of ``\Gamma_{En,2}``, keyed by Sterk's label.
-
-    Built once per session: the group and its five cusps are the same objects in
-    every test of this file, ``\Gamma_{\mathrm{En},2}`` costs half a minute to
-    construct, and one discriminant image serves every cusp (it is
-    ``\rho(\Gamma_{\mathrm{En},2})``, a property of the group).
-    """
-    if not _CUSP_IMAGES:
-        subgroup = _gamma_en_2()
-        _CUSP_IMAGES.update({
-            name: subgroup.isotropic_vector_reduction_image(vector)
-            for name, vector in Sterk.selected_isotropic_vectors().items()
-        })
-    return dict(_CUSP_IMAGES)
+    r"""One reduction image per cusp of ``\Gamma_{En,2}``, keyed by Sterk's label."""
+    return {name: _cusp_image(name) for name in Sterk.selected_isotropic_vectors()}
 
 
 @pytest.mark.hard_computation(push_case="test_the_first_cusps_reduction_is_the_lattice_sterks_lemma_records")
@@ -212,7 +217,7 @@ def test_the_membership_questions_at_the_first_cusp_are_one_sift_per_root() -> N
     Sterk's diagram 4.3.5 (Math. Z. 207 (1991), p. 19) has twelve walls, and the
     twelve roots below are its printed roots in ``T_{\mathrm{En}}`` coordinates.
     """
-    image = _cusp_images()["Sterk_1"]
+    image = _cusp_image("Sterk_1")
     roots = tuple(Sterk.sterks_in_TEn()["Sterk_1"])
     diagrams = Sterk.sterk_roots()
     decisions = tuple(image.contains_root_reflection(root) for root in roots)
@@ -233,7 +238,7 @@ def test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp() -> No
     every wall of the chamber is
     ``test_the_lift_criterion_agrees_with_the_levi_route_on_every_wall_of_the_first_chamber``.
     """
-    image = _cusp_images()["Sterk_1"]
+    image = _cusp_image("Sterk_1")
     lattice = image.lattice()
     labels = tuple(lattice.module_generating_set())
     admitted = lattice.module_generator(labels[4])
@@ -264,7 +269,7 @@ def test_the_lift_criterion_agrees_with_the_levi_route_on_every_wall_of_the_firs
     (diagram 4.3.5, Math. Z. 207 (1991), p. 19), so that the faster route is
     checked against the one that evaluates the Levi map, not assumed.
     """
-    image = _cusp_images()["Sterk_1"]
+    image = _cusp_image("Sterk_1")
     reduction = HyperbolicLattices(ZZ)(image.reduction())
     walls = tuple(reduction.fundamental_chamber().wall_roots())
     by_the_lift = tuple(image.admits_root(wall) for wall in walls)
@@ -299,19 +304,19 @@ def test_the_five_cusps_are_the_chamber_rows_of_card_029j() -> None:
     test pins the correspondence between the rows and the library's cusps.
     """
     rows = card("cusp_chambers", "029J")["rows"]["gamma-en-2"]
-    images = _cusp_images()
+    vectors = Sterk.selected_isotropic_vectors()
     walls = [cardinal(row["walls"]) for row in rows]
     agreements = []
-    for row, name in zip(rows, sorted(images)):
-        image = images[name]
-        assert image.lattice().q(image.vector()) == ZZ.zero()
-        assert image.vector().is_primitive() is True
+    for row, name in zip(rows, sorted(vectors)):
+        vector = vectors[name]
+        assert vector.q() == ZZ.zero()
+        assert vector.is_primitive() is True
         agreements.append(
             tuple(int(entry) for entry in row["cusp"])
-            == tuple(int(entry) for entry in image.vector().to_vector())
+            == tuple(int(entry) for entry in vector.to_vector())
         )
 
-    assert cardinal(sum(1 for _ in rows)) == cardinal(sum(1 for _ in images))
+    assert cardinal(sum(1 for _ in rows)) == cardinal(sum(1 for _ in vectors))
     assert cardinal(sum(1 for _ in walls)) == cardinal(sum(1 for _ in rows))
     assert all(count > cardinal(1) for count in walls)
     assert cardinal(sum(1 for _ in set(walls))) > cardinal(1)
@@ -385,7 +390,7 @@ def test_the_first_cusp_writes_down_no_candidate_outside_its_layer() -> None:
     lattice = NamedLattices.TEn
     labels = {label: lattice.module_generator(label) for label in lattice.module_generating_set()}
     x = labels["ep"] + labels["fp"]
-    image = _cusp_images()["Sterk_1"]
+    image = _cusp_image("Sterk_1")
     reduction = HyperbolicLattices(ZZ)(image.reduction())
     chamber = image.cusp_chamber(x, max_decompositions=8)
     walls = tuple(chamber.wall_roots())
@@ -411,7 +416,7 @@ def test_the_fourth_cusps_walk_stops_within_twenty_decompositions_at_the_card_ch
     space of Enriques surfaces, Part I*, Math. Z. 207 (1991), (4.3.8) with
     Fig. 10, p. 23), read by tag.
     """
-    image = _cusp_images()["Sterk_4"]
+    image = _cusp_image("Sterk_4")
     row = next(
         row
         for row in card("cusp_chambers", "029J")["rows"]["gamma-en-2"]
@@ -453,7 +458,7 @@ def test_each_of_the_fourth_cusps_first_layers_agrees_with_the_whole_lattice_in_
     nonpositively with every dual is the nonpositive orthant of the normal
     coordinates and not some other cone.
     """
-    image = _cusp_images()["Sterk_4"]
+    image = _cusp_image("Sterk_4")
     reduction = image.reduction()
 
     def coordinates_of(candidate):
@@ -802,9 +807,8 @@ def test_the_first_cusps_reduction_is_the_lattice_sterks_lemma_records() -> None
     call's own reduction at the cusp vector it is given -- the first cusp's ``e`` and
     the second's ``e'`` -- and not off a lattice built for the occasion.
     """
-    images = _cusp_images()
-    first = images["Sterk_1"]
-    second = images["Sterk_2"]
+    first = _cusp_image("Sterk_1")
+    second = _cusp_image("Sterk_2")
     rows = _card_cusp_rows()
     assert tuple(int(entry) for entry in first.vector().to_vector()) == tuple(
         int(entry) for entry in rows["4.3.5"]["cusp"]

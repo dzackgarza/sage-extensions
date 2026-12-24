@@ -25,12 +25,14 @@ literal: expected values are lattice-database cards, and there is no card for
 this one.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _specimen():
-    r"""``T_Co = B(2)`` with ``B = U ⊕ U ⊕ I_{0,7}``, and the totally isotropic plane ``⟨e₁, e₂⟩``."""
-    base = Lattices(ZZ)("U") + Lattices(ZZ)("U") + (Lattices(ZZ)([[-1]]) ** 7)
+def _specimen(negative_rank=7):
+    r"""``B(2)`` with ``B = U ⊕ U ⊕ I_{0,n}``, ``T_Co`` for ``n = 7``, and the totally isotropic plane ``⟨e₁, e₂⟩``."""
+    base = Lattices(ZZ)("U") + Lattices(ZZ)("U") + (Lattices(ZZ)([[-1]]) ** negative_rank)
     lattice = base.twist(2)
     labels = tuple(lattice.module_generating_set())
     plane = lattice.subobject_on(
@@ -39,9 +41,9 @@ def _specimen():
     return lattice, plane
 
 
-def test_the_setwise_stabilizer_generators_pass_through_rho() -> None:
+def _check_stabilizer_generators_pass_through_rho(negative_rank) -> None:
     r"""Every generator's image lies in ``O(A_{B(2)})``, preserves ``q``, and generates a subgroup of it."""
-    lattice, plane = _specimen()
+    lattice, plane = _specimen(negative_rank)
 
     assert plane.module_rank() == 2
     assert plane.is_primitive() is True
@@ -60,9 +62,20 @@ def test_the_setwise_stabilizer_generators_pass_through_rho() -> None:
 
     order = int(target.subgroup_on(images).cardinality())
     # the orthogonal group of A_{B(2)} is not the trivial group: A_{B(2)} is
-    # F_2^11 with a nondegenerate form, so a map into it is a real test
+    # B/2B with a nondegenerate form, so a map into it is a real test
     assert int(target.cardinality()) > 1
     assert int(target.cardinality()) % order == 0
+
+
+def test_the_setwise_stabilizer_generators_of_a_rank_five_lattice_pass_through_rho() -> None:
+    r"""``B = U ⊕ U ⊕ <-1>``: ``A_{B(2)} = F_2^5`` has a nontrivial orthogonal group."""
+    _check_stabilizer_generators_pass_through_rho(1)
+
+
+@pytest.mark.hard_computation(push_case="test_the_setwise_stabilizer_generators_of_a_rank_five_lattice_pass_through_rho")
+def test_the_setwise_stabilizer_generators_pass_through_rho() -> None:
+    r"""``T_Co`` itself, with ``A = F_2^11``."""
+    _check_stabilizer_generators_pass_through_rho(7)
 
 
 def test_an_isometry_given_by_matrix_or_by_its_own_construction_has_the_same_image() -> None:

@@ -26,6 +26,8 @@ eight subgroups for these three lattices today, and the check below is that each
 stated row is compared.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 # The two cards the database's certify run holds, and the rank-seven specimen.
@@ -43,8 +45,15 @@ def catalogued_lattice(tag):
     return Lattices(ZZ)(stated_series(tag)["gram"])
 
 
-def test_the_series_returns_on_every_catalogued_lattice() -> None:
-    r"""Every call returns, and each term is the card's own row for that subgroup.
+@pytest.mark.parametrize(
+    "tag",
+    [
+        *CERTIFIED,
+        pytest.param("026E", marks=pytest.mark.hard_computation(push_case="the same test at 0016, and test_primitive_orbit_series_on_indefinite_lattices.sage::test_the_rank_three_series_counts_the_cusps_of_gamma_zero")),
+    ],
+)
+def test_the_series_returns_on_every_catalogued_lattice(tag) -> None:
+    r"""The call returns, and each term is the card's own row for that subgroup.
 
     ``026E`` contains ``U`` and ``0016`` is ``U``, so each has primitive isotropic
     vectors: the ``O`` row's ``constant`` is positive on both, which keeps the
@@ -53,22 +62,21 @@ def test_the_series_returns_on_every_catalogued_lattice() -> None:
     non-vacuous term is the positive norm count the card states, which the call
     returns.
     """
-    for tag in CATALOGUED:
-        stated = stated_series(tag)
-        lattice = catalogued_lattice(tag)
-        series = lattice.primitive_orbit_series()
+    stated = stated_series(tag)
+    lattice = catalogued_lattice(tag)
+    series = lattice.primitive_orbit_series()
 
-        assert int(lattice.module_rank()) == int(stated["rank"])
-        for subgroup, row in stated["rows"].items():
-            assert int(series[subgroup]["constant"]) == int(row["constant"]), (tag, subgroup)
-            assert [int(entry) for entry in series[subgroup]["z"]] == row["z"], (tag, subgroup)
-            assert [int(entry) for entry in series[subgroup]["w"]] == row["w"], (tag, subgroup)
-        lines = int(series["O"]["constant"])
-        if lattice.is_definite():
-            assert lines == 0, tag
-            assert sum(int(entry) for entry in series["O"]["z"]) > 0, tag
-        else:
-            assert lines > 0, tag
+    assert int(lattice.module_rank()) == int(stated["rank"])
+    for subgroup, row in stated["rows"].items():
+        assert int(series[subgroup]["constant"]) == int(row["constant"]), (tag, subgroup)
+        assert [int(entry) for entry in series[subgroup]["z"]] == row["z"], (tag, subgroup)
+        assert [int(entry) for entry in series[subgroup]["w"]] == row["w"], (tag, subgroup)
+    lines = int(series["O"]["constant"])
+    if lattice.is_definite():
+        assert lines == 0, tag
+        assert sum(int(entry) for entry in series["O"]["z"]) > 0, tag
+    else:
+        assert lines > 0, tag
 
 
 def test_the_catalogued_lattices_are_the_ones_the_cards_name() -> None:

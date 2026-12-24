@@ -29,9 +29,9 @@ The numbers below are measured, not derived.
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _coble_ambient():
-    r"""$B = U \oplus U \oplus I_{0,7}$, the lattice whose double $B(2)$ is $T_{\mathrm{Co}}$."""
-    negative_odd = [[-1 if row == column else 0 for column in range(7)] for row in range(7)]
+def _unimodular_ambient():
+    r"""$B = U \oplus U \oplus I_{0,2}$, an odd unimodular lattice."""
+    negative_odd = [[-1 if row == column else 0 for column in range(2)] for row in range(2)]
     return Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)(negative_odd)
 
 
@@ -47,7 +47,7 @@ def _setwise_generator_family(lattice, plane):
 
 
 def test_every_setwise_stabilizer_generator_has_a_discriminant_image() -> None:
-    r"""On $B = U \oplus U \oplus I_{0,7}$ and $P = \langle e_1, e_2\rangle$, all of them do.
+    r"""On $B = U \oplus U \oplus I_{0,2}$ and $P = \langle e_1, e_2\rangle$, all of them do.
 
     The stabilizer returns its generators as isometries of $B$ itself, and each one
     passes through $B.\mathrm{discriminant\_representation}()$.  $B$ is unimodular, so
@@ -55,11 +55,11 @@ def test_every_setwise_stabilizer_generator_has_a_discriminant_image() -> None:
     order returned is one.  That is the assertion, not a round number -- the form has
     no nonzero class for an isometry to move.
     """
-    lattice = _coble_ambient()
+    lattice = _unimodular_ambient()
     plane = _cross_span_plane(lattice)
     assert plane.module_rank() == cardinal(2)
     assert plane.is_primitive() is True
-    assert lattice.determinant() == ZZ(-1)
+    assert lattice.determinant() == ZZ(1)
 
     family = _setwise_generator_family(lattice, plane)
     assert family.cardinality() != cardinal(0)

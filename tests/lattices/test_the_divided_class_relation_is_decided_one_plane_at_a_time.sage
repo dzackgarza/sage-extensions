@@ -23,6 +23,8 @@ The counts are the specimen's recorded value -- four edges over three line cusps
 and two plane cusps -- and each is reached by its own route over the row.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -89,6 +91,7 @@ def test_the_otilde_row_of_u_u2_is_decided_one_plane_at_a_time() -> None:
     _assert_the_row_is_decided_one_plane_at_a_time(_kernel_rows(_u_u2())[0])
 
 
+@pytest.mark.hard_computation(push_case="test_the_otilde_row_of_u_u2_is_decided_one_plane_at_a_time")
 def test_the_otilde_plus_row_of_u_u2_is_decided_one_plane_at_a_time() -> None:
     r"""``ker(rho, sn_RR)`` on the same specimen: the finer group's row holds too."""
     _assert_the_row_is_decided_one_plane_at_a_time(_kernel_rows(_u_u2())[1])

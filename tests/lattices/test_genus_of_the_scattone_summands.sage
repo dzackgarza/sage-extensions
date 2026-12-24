@@ -158,16 +158,16 @@ def test_the_degree_four_summand_genus_through_the_unimodular_complement() -> No
 
 
 def test_a_definite_genus_with_two_spinor_genera_keeps_its_split() -> None:
-    r"""``diag(1, 16, 17)``: two improper spinor genera, and the class numbers keep their partition.
+    r"""``diag(1, 32, 32)``: two improper spinor genera, and the class numbers keep their partition.
 
     ``spinor_genus_class_numbers`` reads the split that ``_genus_classes``
     returns, so the entries must be one per improper spinor genus, add up to the
     class number, and name the representative's spinor genus first [CS99,
     Ch. 15, §9.1, Thm. 14].  This genus is definite, which is the branch whose
-    enumeration changed, and its partition is held at ``(4, 4)`` -- eight
-    classes, four in each spinor genus.
+    enumeration changed, and its partition is ``(2, 1)``: the parts differ, so
+    a list in the wrong order, or one that halves the class number, fails.
     """
-    lattice = Lattices(ZZ)([[1, 0, 0], [0, 16, 0], [0, 0, 17]])
+    lattice = Lattices(ZZ)([[1, 0, 0], [0, 32, 0], [0, 0, 32]])
     genus = lattice.genus()
 
     assert lattice.spinor_genus_count() == cardinal(2)
