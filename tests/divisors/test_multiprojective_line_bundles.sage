@@ -50,8 +50,8 @@ def test_multiplication_of_sections_of_O_1_0_and_O_0_1_is_the_segre_isomorphism(
     multiplication = left.section_multiplication(right)
     products = tuple(
         multiplication(s, t)
-        for s in left.global_sections().basis()
-        for t in right.global_sections().basis()
+        for s in left.global_sections().module_generators()
+        for t in right.global_sections().module_generators()
     )
 
     assert surface.O(1, 1).global_sections().module_rank() == 4

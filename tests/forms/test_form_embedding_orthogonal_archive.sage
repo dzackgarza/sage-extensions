@@ -11,12 +11,12 @@ def test_orthogonal_complement_of_the_diagonal_in_U_is_minus_two() -> None:
     """
     u = Lattices(ZZ)("U")
     line = Lattices(ZZ)([[2]])
-    e, f = u.basis()
-    (v,) = line.basis()
+    e, f = u.module_generators()
+    (v,) = line.module_generators()
     embedding = line.Mor(u)({v: e + f})
 
     complement = embedding.orthogonal_complement()
-    (w,) = complement.basis()
+    (w,) = complement.module_generators()
 
     assert embedding.is_primitive()
     assert complement.module_rank() == 1

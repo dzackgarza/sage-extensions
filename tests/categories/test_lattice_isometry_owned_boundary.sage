@@ -11,7 +11,7 @@ def test_orthogonal_group_of_A2_is_dihedral_of_order_12() -> None:
     """
     a2 = Lattices(ZZ)("A2")
     orthogonal_group = a2.O()
-    e1, e2 = a2.basis()
+    e1, e2 = a2.module_generators()
     minus_one = a2.Mor(a2)({e1: -e1, e2: -e2})
 
     assert orthogonal_group.cardinality() == 12
@@ -28,7 +28,7 @@ def test_orthogonal_group_of_the_hyperbolic_plane_is_the_klein_four_group() -> N
     """
     u = Lattices(ZZ)("U")
     orthogonal_group = u.O()
-    e, f = u.basis()
+    e, f = u.module_generators()
     swap = u.Mor(u)({e: f, f: e})
     minus_swap = u.Mor(u)({e: -f, f: -e})
     scaling = u.Mor(u)({e: 2 * e, f: f})

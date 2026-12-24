@@ -10,9 +10,9 @@ def test_affine_A1_lattice_modulo_its_radical_is_the_A1_root_lattice() -> None:
     ``b(e1 + e2, e_i) = 0``; in the quotient the class of ``e1`` has norm 2.
     """
     affine = Lattices(ZZ)([[2, -2], [-2, 2]])
-    e1, e2 = affine.basis()
+    e1, e2 = affine.module_generators()
     radical = affine.radical()
-    (r,) = radical.basis()
+    (r,) = radical.module_generators()
     quotient = affine.radical_quotient()
     projection = affine.radical_quotient_projection()
 

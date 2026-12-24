@@ -10,10 +10,10 @@ def test_a_root_of_A2_and_its_orthogonal_complement_span_an_index_two_sublattice
     ``A1 + <6>`` has determinant 12 and index 2 in ``A2`` (``det A2 = 3``).
     """
     a2 = Lattices(ZZ)("A2")
-    a1, _ = a2.basis()
+    a1, _ = a2.module_generators()
     root_line = a2.sublattice_from((a1,))
     complement = a2.orthogonal_complement(root_line)
-    (c,) = complement.basis()
+    (c,) = complement.module_generators()
     sum_inclusion = a2.sublattice_from((a1, complement.inclusion()(c)))
 
     assert root_line.is_isometric_to(Lattices(ZZ)("A1"))

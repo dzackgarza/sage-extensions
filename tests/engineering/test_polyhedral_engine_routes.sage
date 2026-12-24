@@ -8,8 +8,8 @@ def test_the_hyperbolic_plane_is_isometric_to_its_negative_and_not_to_its_double
     u = Lattices(ZZ)("U")
     negative = Lattices(ZZ)([[0, -1], [-1, 0]])
     doubled = Lattices(ZZ)([[0, 2], [2, 0]])
-    e, f = u.basis()
-    p, q = negative.basis()
+    e, f = u.module_generators()
+    p, q = negative.module_generators()
     witness = u.Mor(negative)({e: p, f: -q})
 
     assert u.is_isometric_to(negative)
@@ -27,7 +27,7 @@ def test_the_orthogonal_group_of_the_hyperbolic_plane_is_the_klein_four_group() 
     """
     u = Lattices(ZZ)("U")
     orthogonal_group = u.O()
-    e, f = u.basis()
+    e, f = u.module_generators()
     minus_one = u.Mor(u)({e: -e, f: -f})
     swap = u.Mor(u)({e: f, f: e})
 

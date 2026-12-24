@@ -6,7 +6,7 @@ from sage_extensions.all import *  # noqa: F401,F403
 def cyclic(order):
     r"""``Z/order`` as ``Z / order Z``, with the class of ``1``."""
     line = Modules(ZZ)(ZZ**1)
-    (e,) = line.basis()
+    (e,) = line.module_generators()
     quotient = line / line.span((order * e,))
     return quotient, quotient.projection()(e)
 
@@ -20,9 +20,9 @@ def test_finite_free_dualization_is_contravariant_and_biduality_is_natural() -> 
     m = Modules(ZZ)(ZZ**2)
     n = Modules(ZZ)(ZZ**2)
     p = Modules(ZZ)(ZZ**2)
-    x, y = m.basis()
-    u, v = n.basis()
-    r, s = p.basis()
+    x, y = m.module_generators()
+    u, v = n.module_generators()
+    r, s = p.module_generators()
     f = m.Mor(n)({x: u + 2 * v, y: 3 * u - v})
     g = n.Mor(p)({u: 2 * r + s, v: r - 4 * s})
     dual = Modules(ZZ).dualization()
@@ -72,8 +72,8 @@ def test_kernel_and_cokernel_are_functorial_on_commutative_module_squares() -> N
     """
     plane = Modules(ZZ)(ZZ**2)
     line = Modules(ZZ)(ZZ**1)
-    x, y = plane.basis()
-    (z,) = line.basis()
+    x, y = plane.module_generators()
+    (z,) = line.module_generators()
     projection = plane.Mor(line)({x: z, y: line.zero()})
     left = plane.Mor(plane)({x: 2 * x, y: 3 * y})
     right = line.Mor(line)({z: 2 * z})
@@ -87,7 +87,7 @@ def test_kernel_and_cokernel_are_functorial_on_commutative_module_squares() -> N
     first_square = arrows.morphism(arrow, arrow, left, right)
     second_square = arrows.morphism(arrow, arrow, left_again, right_again)
     kernel_object = kernel(arrow)
-    (k,) = kernel_object.basis()
+    (k,) = kernel_object.module_generators()
 
     assert projection * left == right * projection
     assert kernel_object.module_rank() == 1

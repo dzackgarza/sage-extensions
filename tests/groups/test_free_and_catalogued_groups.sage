@@ -114,8 +114,15 @@ def test_gap_group_morphism_requires_its_selected_endpoints() -> None:
     two = Groups.C(2)
     three = Groups.C(3)
     identity_of_two = libgap.IdentityMapping(_gap_model(two))
+    # A GAP map is engine output: the public constructor takes generator images.
     try:
-        three.Mor(three)(identity_of_two)
+        two.Mor(two)(identity_of_two)
+    except TypeError as error:
+        assert "give generator images" in str(error)
+    else:
+        assert False, "the public constructor admitted a GAP map"
+    try:
+        three.Mor(three)._from_engine_morphism(identity_of_two)
     except ValueError as error:
         assert "does not have the selected endpoints" in str(error)
     else:
@@ -133,7 +140,7 @@ def test_gap_group_morphism_requires_its_selected_endpoints() -> None:
         model_three.GeneratorsOfGroup(),
     )
     try:
-        four.Mor(three)(bad)
+        four.Mor(three)._from_engine_morphism(bad)
     except ValueError as error:
         assert "does not satisfy the source relations" in str(error)
     else:

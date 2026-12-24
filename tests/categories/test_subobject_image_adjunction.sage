@@ -12,8 +12,8 @@ def test_direct_image_is_left_adjoint_to_inverse_image_on_submodules() -> None:
     """
     source = Modules(ZZ)(ZZ**2)
     target = Modules(ZZ)(ZZ**2)
-    e1, e2 = source.basis()
-    u, v = target.basis()
+    e1, e2 = source.module_generators()
+    u, v = target.module_generators()
     f = source.Mor(target)({e1: 2 * u, e2: v})
     adjunction = f.subobject_image_adjunction()
     direct = adjunction.left_adjoint()
@@ -42,7 +42,7 @@ def test_direct_image_is_left_adjoint_to_inverse_image_on_submodules() -> None:
 def test_intersection_of_two_index_two_submodules_is_twice_the_lattice() -> None:
     r"""``<2e1, e2> cap <e1, 2e2> = 2Z^2``, of index 4 in ``Z^2``."""
     ambient = Modules(ZZ)(ZZ**2)
-    e1, e2 = ambient.basis()
+    e1, e2 = ambient.module_generators()
     left = ambient.span((2 * e1, e2))
     right = ambient.span((e1, 2 * e2))
 

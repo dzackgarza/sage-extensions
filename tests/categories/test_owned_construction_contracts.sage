@@ -6,7 +6,7 @@ from sage_extensions.all import *  # noqa: F401,F403
 def matrix_units():
     r"""``R = End_Q(Q^2)`` and its matrix units ``e_ij : v_j |-> v_i``."""
     plane = Modules(QQ)(QQ**2)
-    v1, v2 = plane.basis()
+    v1, v2 = plane.module_generators()
     ring = plane.End()
     zero = plane.zero()
     e11 = plane.Mor(plane)({v1: v1, v2: zero})

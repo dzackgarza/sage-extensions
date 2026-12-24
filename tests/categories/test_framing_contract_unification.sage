@@ -11,7 +11,7 @@ def test_Z_mod_2_has_the_length_one_resolution_by_multiplication_by_two() -> Non
     Homological Algebra*, 4.1).
     """
     line = Modules(ZZ)(ZZ**1)
-    (e,) = line.basis()
+    (e,) = line.module_generators()
     module = line.Mor(line)({e: 2 * e}).cokernel()
 
     resolution = module.free_resolution()

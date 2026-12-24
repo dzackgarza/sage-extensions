@@ -9,7 +9,7 @@ def test_the_lattice_2_plus_3_represents_2_3_5_and_not_1_or_4() -> None:
     ``2a^2 + 3b^2 = 4`` forces ``b = 0``, ``a^2 = 2``, or ``|b| = 1``, ``2a^2 = 1``.
     """
     lattice = Lattices(ZZ)([[2, 0], [0, 3]])
-    e, f = lattice.basis()
+    e, f = lattice.module_generators()
 
     assert lattice.vectors_of_square(1).cardinality() == 0
     assert lattice.vectors_of_square(2).cardinality() == 2

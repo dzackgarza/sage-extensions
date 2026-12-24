@@ -47,7 +47,7 @@ class _AbelianizationFunctor(Functor):
                     GroupLibGAP(projection.Range()),
                     refinements=(OwnedFiniteAbelianGroups(),),
                 )
-                quotient_projection = group.Mor(quotient)(projection)
+                quotient_projection = group.Mor(quotient)._from_engine_morphism(projection)
             case _ if group in OwnedGroups().FinitelyPresentedAsGroup():
                 assert False, (
                     f"the abelianization of the finitely presented group {group} is defined, but the current "

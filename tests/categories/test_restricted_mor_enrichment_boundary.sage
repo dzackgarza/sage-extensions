@@ -11,7 +11,7 @@ def test_derivation_determined_by_x_to_e_obeys_the_leibniz_rule() -> None:
     ring = QQ['x']
     x = ring('x')
     target = Modules(ring)(ring**1)
-    (e,) = target.basis()
+    (e,) = target.module_generators()
     derivations = ring.derivations(target)
     derivation = derivations({x: e})
 

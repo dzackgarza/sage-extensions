@@ -323,7 +323,7 @@ def _element_to_engine(group, element):
     r"""Return the GAP element modelling ``element`` of ``group``."""
     match group:
         case _ if group in GroupAutomorphismGroups():
-            return element.gap()
+            return element._gap_morphism_crossing()
         case _:
             assert _encodes_elements_in_gap(_engine_group(group)), (
                 f"an element of {group} cannot be passed to GAP: the elements of {group} are not "
@@ -6703,7 +6703,7 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
                     automorphisms = self.Aut()
                     model = _gap_model(self)
                     images = {
-                        generator: automorphisms(
+                        generator: automorphisms._from_engine_morphism(
                             libgap.ConjugatorAutomorphism(
                                 model,
                                 _element_to_engine(self, generator),

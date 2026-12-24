@@ -65,8 +65,8 @@ import operator as _operator
 
 from sage_extensions.categories.algebras.algebras import Algebras, _algebra_on_module
 from sage_extensions.categories.modules.framed.formed.form_modules import (
+    BilinearFormModules,
     PairedModules,
-    SymmetricBilinearFormModules,
 )
 from sage_extensions.categories.modules.general_modules import (
     _ConditionSubmodule,
@@ -1414,6 +1414,18 @@ def _ell2_pairing(left, right):
     return RR(product.sum(variable, ZZ.zero(), Infinity))
 
 
+def _symmetric_formed_module(module, pairing):
+    r"""The module with \(b(f,g)=\) ``pairing(f, g)``, symmetric because the reals commute.
+
+    Symmetry is a property of a constructed formed module, so the constructor of
+    :class:`BilinearFormModules` places the object in ``Symmetric()``.
+    """
+    return BilinearFormModules(RR)(
+        module.bilinear_forms(RR)(pairing),
+        _extra_categories=(BilinearFormModules(RR).Symmetric(),),
+    )
+
+
 @cached_function
 def _lebesgue_pairing_module(left, right):
     r"""The pairing \(\int fg\colon L^p\otimes L^{p'}\to\mathbb R\)."""
@@ -1515,7 +1527,7 @@ def _lebesgue_space(exponent, domain, codomain):
     )
     if (exponent == 2) is not True:
         return module
-    return SymmetricBilinearFormModules(RR)(module.bilinear_forms(RR)(_l2_pairing))
+    return _symmetric_formed_module(module, _l2_pairing)
 
 
 def Lp(p, domain, codomain):
@@ -1574,7 +1586,7 @@ def _sequence_space(exponent, domain, codomain):
     )
     if (exponent == 2) is not True:
         return module
-    return SymmetricBilinearFormModules(RR)(module.bilinear_forms(RR)(_ell2_pairing))
+    return _symmetric_formed_module(module, _ell2_pairing)
 
 
 class _SequenceSpaceNotation:

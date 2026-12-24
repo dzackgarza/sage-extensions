@@ -10,11 +10,11 @@ def test_even_a2_has_the_integral_half_norm_quadratic_module() -> None:
     ``b(e1, e2) = 1``, so ``q(e1 + e2) = (-2 + 2 - 2)/2 = -1``.
     """
     lattice = Lattices(ZZ)("A2")
-    e1, e2 = lattice.basis()
+    e1, e2 = lattice.module_generators()
     quadratic = lattice.to_quadratic_module()
-    f1, f2 = quadratic.basis()
+    f1, f2 = quadratic.module_generators()
     polarized = quadratic.associated_bilinear_module()
-    g1, g2 = polarized.basis()
+    g1, g2 = polarized.module_generators()
 
     assert lattice.is_even()
     assert quadratic.q(f1) == -1

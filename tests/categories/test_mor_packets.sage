@@ -40,7 +40,7 @@ def test_the_rank_one_lattice_has_automorphism_group_plus_minus_one() -> None:
     norm 2, which is ``+-e``, so it is surjective.
     """
     lattice = Lattices(ZZ)([[2]])
-    (e,) = lattice.basis()
+    (e,) = lattice.module_generators()
     minus_one = lattice.Mor(lattice)({e: -e})
 
     assert lattice.O().cardinality() == 2

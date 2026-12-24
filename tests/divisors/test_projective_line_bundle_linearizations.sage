@@ -47,8 +47,8 @@ def test_fixed_point_fiber_evaluation_is_equivariant_and_detects_character_twist
     point = line.point_morphism((1, 1))
     trivial_fiber = trivial.fixed_point_fiber_evaluation(point).codomain()
     sign_fiber = sign.fixed_point_fiber_evaluation(point).codomain()
-    (v,) = trivial_fiber.basis()
-    (w,) = sign_fiber.basis()
+    (v,) = trivial_fiber.module_generators()
+    (w,) = sign_fiber.module_generators()
 
     assert trivial.point_is_fixed(point)
     assert not trivial.point_is_fixed(line.point_morphism((1, 0)))

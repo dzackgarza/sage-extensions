@@ -8,7 +8,7 @@ from sage_extensions.all import *  # noqa: F401,F403
 def cyclic(order):
     r"""``Z/order`` as ``Z / order Z``, with the class of ``1``."""
     line = Modules(ZZ)(ZZ**1)
-    (e,) = line.basis()
+    (e,) = line.module_generators()
     quotient = line / line.span((order * e,))
     return quotient, quotient.projection()(e)
 

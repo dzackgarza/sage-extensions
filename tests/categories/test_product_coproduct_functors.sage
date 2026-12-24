@@ -43,8 +43,8 @@ def test_finite_product_and_coproduct_of_modules_coincide() -> None:
     """
     left = Modules(ZZ)(ZZ**1)
     right = Modules(ZZ)(ZZ**1)
-    (x,) = left.basis()
-    (y,) = right.basis()
+    (x,) = left.module_generators()
+    (y,) = right.module_generators()
     product = Modules(ZZ).product((left, right))
     coproduct = Modules(ZZ).coproduct((left, right))
     p0, p1 = product.left_projection(), product.right_projection()
@@ -73,8 +73,8 @@ def test_biproduct_identities_for_two_countable_free_modules() -> None:
     left = free(NN)
     right = free(NN)
     direct_sum = left + right
-    e5 = left.basis()[NN(5)]
-    f7 = right.basis()[NN(7)]
+    e5 = left.module_generators()[NN(5)]
+    f7 = right.module_generators()[NN(7)]
     i0, i1 = direct_sum.left_inclusion(), direct_sum.right_inclusion()
     p0, p1 = direct_sum.left_projection(), direct_sum.right_projection()
 
