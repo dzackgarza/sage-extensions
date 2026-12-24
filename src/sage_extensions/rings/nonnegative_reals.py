@@ -41,6 +41,10 @@ class NonNegativeReal(Element):
             return r"\infty"
         return self._value._latex_()
 
+    # `AdditiveMagmas` states `__add__` as an obligation on elements. The coercion of `Element`
+    # meets it: it brings both operands into one parent and calls `_add_`.
+    __add__ = Element.__add__
+
     def _add_(self, other):
         if self._value is Infinity or other._value is Infinity:
             return self.parent()(Infinity)
