@@ -13,6 +13,10 @@ jobs:
       profile: 'sage'
       infra_ref: 'main'
       setup_recipe: '_ci-tensor-tools'
+      # The checks that need no Sage run without its image. `develop-ci` is the Sage image
+      # without the Lean layers, which these checks and tests do not use.
+      parts: '["checks-static", "checks-sage", "tests-1-of-3", "tests-2-of-3", "tests-3-of-3"]'
+      sage_image: ghcr.io/dzackgarza/sage:develop-ci
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
