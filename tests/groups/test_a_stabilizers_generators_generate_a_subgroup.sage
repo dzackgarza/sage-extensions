@@ -20,8 +20,9 @@ ambient group in the second:
 * `U + U` over `QQ` with `G = <tau_1, tau_2, swap>` (the sage-extensions#287 specimen), its
   coset space on the index-two sublattice `2ZZ e_1 + ZZ f_1 + ZZ e_2 + ZZ f_2`, and the
   lattice stabilizer `S` of that sublattice in `G`;
-* `T_En = U + U(2) + E8(-2)` with `G = O(T_En)` and the setwise stabilizer `S` of the
-  primitive isotropic line `ZZ e` (sage-extensions#341's own acceptance).
+* `U + U(2)` with `G = O(U + U(2))`, infinite, and the setwise stabilizer `S` of the
+  primitive isotropic line `ZZ e`; and `T_En = U + U(2) + E8(-2)` with the same line
+  (sage-extensions#341's own acceptance).
 
 What is asserted is what the construction states: the subgroup is a subgroup of the same
 group, and its selected generators are the supplied family.  No order and no index is
@@ -76,9 +77,19 @@ def test_a_generated_groups_line_stabilizer_generates_a_subgroup():
     assert all(generator.parent() is ambient for generator in family)
 
 
-def test_the_enriques_orthogonal_groups_line_stabilizer_generates_a_subgroup():
-    r"""`O(T_En).subgroup(S.group_generators())` is constructed, `S` the stabilizer of a line."""
-    lattice = NamedLattices.TEn
+@pytest.mark.parametrize(
+    "lattice",
+    [
+        pytest.param(NamedLattices.U + NamedLattices.U_2, id="U+U(2)"),
+        pytest.param(
+            NamedLattices.TEn,
+            id="TEn",
+            marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)"),
+        ),
+    ],
+)
+def test_an_indefinite_orthogonal_groups_line_stabilizer_generates_a_subgroup(lattice):
+    r"""`O(L).subgroup(S.group_generators())` is constructed, `S` the stabilizer of a line."""
     group = lattice.O()
     e = lattice.module_generator(next(iter(lattice.module_generating_set())))
     line = lattice.primitive_isotropic_subobject(e)

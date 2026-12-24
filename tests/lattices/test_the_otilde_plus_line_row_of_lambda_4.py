@@ -14,6 +14,8 @@ with an address-space bound and an alarm, so the growth is this row's outcome an
 never the suite's, and the parent asserts the count the card states.
 """
 
+import pytest
+
 #: The child stops itself when its resident set passes this bound, which the
 #: lattice, the group and the finite character quotient together (306 MiB and one
 #: second) are far below and the family's computation is not; the alarm bounds the
@@ -50,6 +52,7 @@ print("count", group.isotropic_orbit_representatives(1).cardinality())
 """
 
 
+@pytest.mark.hard_computation(push_case="test_6jrx_has_one_line_orbit_under_otilde_plus")
 def test_the_line_row_of_lambda_4_returns_the_cards_one_orbit() -> None:
     r"""The row's count is the card's one, inside a 700 MiB child and three minutes."""
     status, counts, stderr = counts_in_bounded_child(

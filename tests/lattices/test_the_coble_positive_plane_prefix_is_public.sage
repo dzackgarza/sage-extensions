@@ -10,16 +10,22 @@ requires primitive rank-two isotropic support, distinct spans and an exact
 finite class index.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
-def test_the_positive_coble_public_plane_prefix_and_class_index() -> None:
-    lattice = NamedLattices.Tco
+def _read_the_prefix(lattice, planes, generators):
+    r"""The first four planes of `lattice`'s positive kernel row; the last one's class index.
+
+    Returns `(finite order, image order, index)` at the last plane read, after asserting
+    that the planes are primitive isotropic of rank two with distinct spans and that the
+    certified family at the last one consists of `generators` isometries.
+    """
     subgroup = lattice.stable_positive_orthogonal_group()
     rows = iter(subgroup.cusps(2))
-    selected = tuple(next(rows) for _ in range(4))
-    assert sum(True for _ in selected) == 4
-    assert sum(True for _ in {cusp.span() for cusp in selected}) == 4
+    selected = tuple(next(rows) for _ in range(planes))
+    assert sum(True for _ in {cusp.span() for cusp in selected}) == planes
     quotient = subgroup.finite_character_quotient()
     for cusp in selected:
         plane = cusp.representative()
@@ -28,10 +34,28 @@ def test_the_positive_coble_public_plane_prefix_and_class_index() -> None:
         assert int(plane.module_rank()) == 2
     plane = selected[-1].representative()
     family = tuple(quotient.certified_parabolic_generators(plane))
-    assert sum(True for _ in family) == 28
+    assert sum(True for _ in family) == generators
     for generator in family:
         assert generator.domain().gram_tensor().pullback(generator) == generator.domain().gram_tensor()
-    classes, finite_order, image_order, index = quotient.plane_class_index(plane)
+    _classes, finite_order, image_order, index = quotient.plane_class_index(plane)
+    return finite_order, image_order, index
+
+
+def test_the_rank_five_coble_shape_has_its_public_plane_prefix_and_class_index() -> None:
+    r"""`<2> + U(2) + U(2)`: `T_Co = <2> + U(2) + E_8(-2)` with `U(2)` in place of `E_8(-2)`."""
+    lattice = NamedLattices.Z_2 + NamedLattices.U_2 + NamedLattices.U_2
+    finite_order, image_order, index = _read_the_prefix(lattice, planes=4, generators=21)
+    assert finite_order == 12
+    assert image_order * index == finite_order
+
+
+@pytest.mark.hard_computation(
+    push_case="test_the_rank_five_coble_shape_has_its_public_plane_prefix_and_class_index"
+)
+def test_the_positive_coble_public_plane_prefix_and_class_index() -> None:
+    finite_order, image_order, index = _read_the_prefix(
+        NamedLattices.Tco, planes=4, generators=28
+    )
     assert finite_order == 1981808640
     assert image_order == 247726080
     assert index == 8

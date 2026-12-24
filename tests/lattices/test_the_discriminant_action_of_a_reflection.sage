@@ -23,6 +23,8 @@ refuses.  The actions of a hundred and fifty-six reflections, on this specimen,
 are what one walk over Sterk's cusp asks.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -85,6 +87,7 @@ def test_the_discriminant_action_is_a_homomorphism_on_the_twelve_reflections() -
     assert all(rho(left * right) == rho(left) * rho(right) for left, right in products)
 
 
+@pytest.mark.hard_computation(push_case="test_the_discriminant_action_is_a_homomorphism_on_the_twelve_reflections")
 def test_the_discriminant_actions_of_the_roots_the_walk_asks_about() -> None:
     r"""A hundred and fifty-six reflections' actions, and each one an involution.
 

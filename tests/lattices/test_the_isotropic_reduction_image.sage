@@ -224,7 +224,34 @@ def test_the_membership_questions_at_the_first_cusp_are_one_sift_per_root() -> N
 
 
 def test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp() -> None:
-    r"""``admits_root`` and ``contains_root_reflection`` decide the same twelve roots.
+    r"""One root both routes admit and one both refuse, at ``Sterk_1``.
+
+    ``a_1`` is a root of ``E_8(-2)``, and Sterk prints it as a wall.  ``e_3 + \theta``, with
+    ``\theta`` the highest root of ``E_8(-2)``, has the same square ``-4`` and the same
+    divisibility two, and its reflection is not in the stabilizer's image: a route that
+    read the square and the divisibility alone would admit it.  The same comparison on
+    every wall of the chamber is
+    ``test_the_lift_criterion_agrees_with_the_levi_route_on_every_wall_of_the_first_chamber``.
+    """
+    image = _cusp_images()["Sterk_1"]
+    lattice = image.lattice()
+    labels = tuple(lattice.module_generating_set())
+    admitted = lattice.module_generator(labels[4])
+    highest = (2, 3, 4, 6, 5, 4, 3, 2)
+    refused = lattice.linear_combination(
+        {labels[3]: ZZ(1), **dict(zip(labels[4:], map(ZZ, highest), strict=True))}
+    )
+
+    for root, decision in ((admitted, True), (refused, False)):
+        assert root.q() == ZZ(-4)
+        assert root.div() == ZZ(2)
+        assert image.admits_root(image.root_class(root)) is decision
+        assert image.contains_root_reflection(root) is decision
+
+
+@pytest.mark.hard_computation(push_case="test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp")
+def test_the_lift_criterion_agrees_with_the_levi_route_on_every_wall_of_the_first_chamber() -> None:
+    r"""``admits_root`` and ``contains_root_reflection`` decide the same walls.
 
     The chamber of #297 asks about a *class* of ``N``, and ``admits_root`` decides
     it on the lift alone (``contains_lift``); the tests above ask about a vector of

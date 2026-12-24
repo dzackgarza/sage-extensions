@@ -17,7 +17,7 @@ carrying that line onto the flag's transported line -- so the two steps here
 are recorded the way the rows record them.
 
 The specimens are the smallest rows that have more than one line cusp:
-`U + U(2) + <-2>` under `ker rho` and under `ker(rho, sn_RR)`, whose line rows
+`U + U(2)` under `ker rho` and under `ker(rho, sn_RR)`, whose line rows
 have three cusps each (no printed card states these rows; nothing here is
 compared with a count from the lattice database).
 """
@@ -25,18 +25,14 @@ compared with a count from the lattice database).
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u2_m2():
-    r"""``U + U(2) + <-2>``: the kernel rows have three line cusps of their own."""
-    return (
-        Lattices(ZZ)("U")
-        + Lattices(ZZ)(((0, 2), (2, 0)))
-        + Lattices(ZZ)(((-2,),))
-    )
+def _u_u2():
+    r"""``U + U(2)``: the kernel rows have three line cusps of their own."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0)))
 
 
 def _kernel_rows():
-    r"""``ker rho`` and ``ker(rho, sn_RR)`` of ``U + U(2) + <-2>``."""
-    lattice = _u_u2_m2()
+    r"""``ker rho`` and ``ker(rho, sn_RR)`` of ``U + U(2)``."""
+    lattice = _u_u2()
     stable = lattice.stable_orthogonal_group()
     return (stable, stable.intersection(lattice.O_plus()))
 

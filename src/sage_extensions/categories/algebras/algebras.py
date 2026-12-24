@@ -3301,7 +3301,10 @@ class Algebras(OwnedCategoryOverBaseRing):
                 inside ``RR``) is that element of ``R``.  Everything else,
                 including the module ``A`` is built on, is read by the
                 realization below; so is a scalar when ``A`` is built on
-                ``R`` itself, where ``r`` already is the element ``r * 1``.
+                ``R`` itself, where ``r`` already is the element ``r * 1``,
+                and an element of ``A`` read as a scalar of the module
+                ``A_A``, which already names an element of ``A`` whether or
+                not its value also lies in ``R``.
                 """
                 ring = self.algebra_base_ring()
                 source = element_parent(value)
@@ -3324,6 +3327,7 @@ class Algebras(OwnedCategoryOverBaseRing):
 
 
 
+                        and source is not _scalar_module(self)
                         and ask(ring.is_parent_of(value)) is True
                     ):
                         return self.unit_morphism()(ring(value))

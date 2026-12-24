@@ -40,6 +40,8 @@ establishes that the rows alone do not is that each folded root is a fixed point
 that produced it, and that the orbit sums the fold discards are the isotropic ones.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -124,8 +126,10 @@ def test_the_two_lattices_of_each_fold_decompose_the_span_of_the_roots() -> None
         assert _signature(invariant) == (1, 9)
         assert _signature(anti_invariant) == (0, 8)
         assert _signature(invariant) == _signature(wall_span)
+        assert folding.folded_diagram().root_realization() is invariant
 
 
+@pytest.mark.hard_computation(push_case="test_the_folded_families_carry_the_card_squares_and_pairings")
 def test_the_five_folded_families_carry_the_card_counts_and_squares() -> None:
     r"""The folded families are the five printed chambers by their counts and their squares.
 

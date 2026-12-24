@@ -6,16 +6,30 @@ For the even unimodular ``E8`` genus there is one class, so its mass is exactly
 the reciprocal of the full orthogonal-group order.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
-def test_archived_e8_genus_has_one_owned_representative() -> None:
-    lattice = Lattices.E8
+@pytest.mark.parametrize(
+    "root_type, determinant",
+    [
+        pytest.param("D4", 4, id="D4"),
+        pytest.param(
+            "E8",
+            1,
+            id="E8",
+            marks=pytest.mark.hard_computation(push_case="the same test at D4"),
+        ),
+    ],
+)
+def test_an_archived_one_class_genus_has_one_owned_representative(root_type, determinant) -> None:
+    lattice = Lattices(ZZ)(root_type)
     genus = lattice.genus()
     representatives = genus.representatives()
 
     assert genus.exists()
-    assert genus.determinant() == 1
+    assert genus.determinant() == determinant
     assert genus.class_number() == 1
     assert representatives.cardinality() == 1
     assert representatives[0].genus() == genus

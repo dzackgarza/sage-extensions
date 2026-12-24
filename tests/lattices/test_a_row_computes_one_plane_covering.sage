@@ -34,6 +34,8 @@ the two ambient flag orbits and the four edges are the row's own, and the two
 premises the counts rest on are asserted rather than typed.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -102,6 +104,7 @@ def test_the_otilde_row_computes_one_plane_covering() -> None:
     _assert_one_covering_per_row(lattice.stable_orthogonal_group())
 
 
+@pytest.mark.hard_computation(push_case="test_the_otilde_row_computes_one_plane_covering")
 def test_the_otilde_plus_row_computes_one_plane_covering() -> None:
     r"""``Otilde+`` on ``U + U(-2)``: one covering per row, carried to the other plane."""
     lattice = _u_u_minus_two()

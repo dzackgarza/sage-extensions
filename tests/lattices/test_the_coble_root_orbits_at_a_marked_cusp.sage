@@ -210,7 +210,21 @@ def _transported_to_coble(root, lattice, enriques, eta):
     return transported
 
 
-def test_the_printed_cusp_walls_are_distinct_classes_of_the_boundary_lattice() -> None:
+@pytest.mark.parametrize(
+    "number",
+    [
+        pytest.param(2, id="cusp2"),
+        *(
+            pytest.param(
+                cusp,
+                id=f"cusp{cusp}",
+                marks=pytest.mark.hard_computation(push_case="the same test at cusp 2"),
+            )
+            for cusp in (1, 3, 4, 5)
+        ),
+    ],
+)
+def test_the_printed_cusp_walls_are_distinct_classes_of_the_boundary_lattice(number) -> None:
     r"""The printed roots at cusps 1--5 are as many distinct classes of `K_J` as the card's walls.
 
     Card `029J` states 12, 10, 12, 11 and 14 walls for Sterk's diagrams 4.3.5--4.3.9, and
@@ -222,20 +236,16 @@ def test_the_printed_cusp_walls_are_distinct_classes_of_the_boundary_lattice() -
     comparison the cusp-4 and cusp-5 transcriptions have to survive.  The cusp vector each is read at
     is the card's own row (`_card_cusp`), which is the chamber's line at every cusp.
     """
-    rows = card("cusp_chambers", "029J")["rows"]["gamma-en-2"]
-    walls = [cardinal(row["walls"]) for row in rows]
-    for number, expected in zip(range(1, 6), walls):
-        name = f"Sterk_{number}"
-        image = _enriques_cusp_image(number)
-        roots = tuple(Sterk.cusp_roots_in_TEn(name))
-        classes = tuple(image.root_class(root) for root in roots)
-        representatives = []
-        for class_ in classes:
-            if all(class_ != seen for seen in representatives):
-                representatives.append(class_)
-        assert cardinal(sum(1 for _ in representatives)) == expected
-        assert image.lattice().q(image.vector()) == ZZ.zero()
-        assert image.vector().is_primitive() is True
+    row = card("cusp_chambers", "029J")["rows"]["gamma-en-2"][number - 1]
+    image = _enriques_cusp_image(number)
+    roots = tuple(Sterk.cusp_roots_in_TEn(f"Sterk_{number}"))
+    representatives = []
+    for class_ in (image.root_class(root) for root in roots):
+        if all(class_ != seen for seen in representatives):
+            representatives.append(class_)
+    assert cardinal(sum(1 for _ in representatives)) == cardinal(row["walls"])
+    assert image.lattice().q(image.vector()) == ZZ.zero()
+    assert image.vector().is_primitive() is True
 
 
 def test_a_wall_that_is_not_a_root_is_refused_and_a_root_round_trips() -> None:

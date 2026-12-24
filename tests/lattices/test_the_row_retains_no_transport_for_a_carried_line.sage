@@ -35,6 +35,8 @@ cusps, the two ambient flag orbits and the four edges are the row's own, and the
 premises are asserted rather than typed.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -106,6 +108,7 @@ def test_the_otilde_row_retains_only_its_coverings() -> None:
     _assert_no_carried_line_is_retained(_u_u2().stable_orthogonal_group())
 
 
+@pytest.mark.hard_computation(push_case="test_the_otilde_row_retains_only_its_coverings")
 def test_the_otilde_plus_row_retains_only_its_coverings() -> None:
     r"""``Otilde+`` on ``U + U(2)``: the carried plane's lines keep no datum."""
     lattice = _u_u2()

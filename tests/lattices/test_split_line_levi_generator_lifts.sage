@@ -12,7 +12,14 @@ import pytest
 from sage_extensions.all import *
 
 
-@pytest.mark.parametrize("name", ("A1", "A2", "E8"))
+@pytest.mark.parametrize(
+    "name",
+    (
+        "A1",
+        "A2",
+        pytest.param("E8", marks=pytest.mark.hard_computation(push_case="the same test at A2")),
+    ),
+)
 @pytest.mark.parametrize("scale", (1, 2))
 @pytest.mark.parametrize("sign", (1, -1))
 def test_every_complement_generator_has_a_pointwise_line_lift(name, scale, sign):

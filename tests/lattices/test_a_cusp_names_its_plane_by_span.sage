@@ -8,6 +8,8 @@ incidence of the quotient building: a certificate's line lies in its plane, and
 each of its two transporters carries the term to the representative of its cusp.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -48,6 +50,7 @@ def test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span() -> None:
         assert representative.is_totally_isotropic()
 
 
+@pytest.mark.hard_computation(push_case="test_a_kernel_row_incidence_names_its_line_and_plane_vertices")
 def test_each_incidence_certificate_carries_its_terms_to_its_cusps() -> None:
     r"""A certificate's line lies in its plane, and each transporter reaches its cusp.
 

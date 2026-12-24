@@ -197,6 +197,7 @@ def test_6jrx_has_one_line_orbit_under_otilde_plus() -> None:
     assert stable_plus.isotropic_orbit_representatives(1).cardinality() == cardinal(1)
 
 
+@pytest.mark.hard_computation(push_case="test_6jrx_has_one_line_orbit_under_otilde_plus")
 def test_6jry_has_one_line_orbit_under_otilde_plus() -> None:
     r"""``6JRY``'s other line row: ``Otilde+ -> constant: 1`` (Theorem 4.0.1, p. 55).
     """

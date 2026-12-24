@@ -182,6 +182,7 @@ def test_the_class_route_and_the_flag_row_agree_for_the_otilde_row_of_u_u2() -> 
     _assert_the_two_routes_are_one_relation(stable)
 
 
+@pytest.mark.hard_computation(push_case="test_the_class_route_and_the_flag_row_agree_for_the_otilde_row_of_u_u2")
 def test_the_class_route_and_the_flag_row_agree_for_the_otilde_plus_row_of_u_u2() -> None:
     r"""``ker(rho, sn_RR)`` on ``U + U(2)``: the finer group's relation too."""
     lattice = _u_u2()

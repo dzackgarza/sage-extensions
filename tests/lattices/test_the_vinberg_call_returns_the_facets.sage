@@ -34,6 +34,8 @@ enumeration.  The record of which sequences were measured is
 `results/issue401-vinberg-facets.md`.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -74,6 +76,7 @@ def test_the_walls_of_u_plus_a1_are_its_facets() -> None:
     _chamber_is_its_facets(Lattices(ZZ)("U") + Lattices(ZZ)("A1"))
 
 
+@pytest.mark.hard_computation(push_case="test_the_walls_of_u_plus_e8_minus_2_are_its_facets")
 def test_the_walls_of_u_plus_e8_are_its_facets() -> None:
     r"""The ten walls of \(II_{1,9}\), read off as ten facets.
 
@@ -92,6 +95,7 @@ def test_the_walls_of_u_plus_e8_minus_2_are_its_facets() -> None:
     _chamber_is_its_facets(NamedLattices.U_E8_2)
 
 
+@pytest.mark.hard_computation(push_case="test_the_walls_of_u_plus_e8_minus_2_are_its_facets")
 def test_the_walls_of_u_2_plus_e8_minus_2_are_its_facets() -> None:
     r"""The ten walls of card `0125`'s cusp lattice \(U(2)\oplus E_8(-2)\).
 

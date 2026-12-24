@@ -66,6 +66,14 @@ def test_a_kernel_row_incidence_names_its_line_and_plane_vertices() -> None:
             assert incidence.line_cusp() in lines
             assert incidence.plane_cusp() in planes
             assert _contained(incidence.line(), incidence.plane())
+            assert (
+                incidence.line_transporter().transport_isotropic_object(incidence.line())
+                in incidence.line_cusp()
+            )
+            assert (
+                incidence.plane_transporter().transport_isotropic_object(incidence.plane())
+                in incidence.plane_cusp()
+            )
             witness = incidence.plane_transporter() * ~incidence.line_transporter()
             assert witness in subgroup
             assert _contained(

@@ -30,6 +30,8 @@ what is asserted here is what has an oracle: the calls return, the two routes ag
 the rays are what a chamber of a hyperbolic reflection group must have.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 # The bounds the issue's record uses.  The search completes inside them, which the first
@@ -46,12 +48,26 @@ def _hyperbolic_from_gram(named):
     return HyperbolicLattices(ZZ)(Lattices(ZZ)(rows))
 
 
-def _cusp_lattices():
-    r"""`U + E_8(-2)` (card `0124`) and `U(2) + E_8(-2)` (card `0125`), from their Grams."""
-    return (
-        _hyperbolic_from_gram(NamedLattices.U_E8_2),
-        _hyperbolic_from_gram(NamedLattices.E10_2),
-    )
+# `U + <-2>` is isotropic, so its chamber has an ideal vertex.  `x^2 = 3(y^2 + z^2)` has no
+# rational solution but zero, by descent modulo 3, so the chamber of `<1> + <-3> + <-3>`
+# has none.  The two cusp lattices are `U + E_8(-2)` (card `0124`) and `U(2) + E_8(-2)`
+# (card `0125`); both are isotropic.
+_LATTICES = [
+    pytest.param(Lattices(ZZ)("U") + Lattices(ZZ)([[-2]]), False, id="U+<-2>"),
+    pytest.param(Lattices(ZZ)([[1, 0, 0], [0, -3, 0], [0, 0, -3]]), True, id="<1>+<-3>+<-3>"),
+    pytest.param(
+        NamedLattices.U_E8_2,
+        False,
+        id="0124",
+        marks=pytest.mark.hard_computation(push_case="the same test at U+<-2>"),
+    ),
+    pytest.param(
+        NamedLattices.E10_2,
+        False,
+        id="0125",
+        marks=pytest.mark.hard_computation(push_case="the same test at U+<-2>"),
+    ),
+]
 
 
 def _chamber_ray_squares(lattice):
@@ -63,7 +79,8 @@ def _chamber_ray_squares(lattice):
     return chamber, squares
 
 
-def test_the_chamber_rays_of_the_two_cusp_lattices_square_into_one_component() -> None:
+@pytest.mark.parametrize("named, cocompact", _LATTICES)
+def test_the_chamber_rays_square_into_one_component(named, cocompact) -> None:
     r"""The completed chamber's rays are at least `rank` in number and all on one side.
 
     The chamber is a fundamental polyhedron of `W(L)` — its wall set is complete at these
@@ -76,17 +93,19 @@ def test_the_chamber_rays_of_the_two_cusp_lattices_square_into_one_component() -
     A full-dimensional pointed cone in `R^rank` has at least `rank` extreme rays, so a
     chamber that answers with fewer has collapsed.
     """
-    for lattice in _cusp_lattices():
-        chamber, squares = _chamber_ray_squares(lattice)
+    lattice = _hyperbolic_from_gram(named)
+    chamber, squares = _chamber_ray_squares(lattice)
 
-        assert chamber.is_complete_wall_set() is True
-        assert sum(1 for _ in squares) >= int(lattice.module_rank())
-        assert all(square >= ZZ(0) for square in squares) or all(
-            square <= ZZ(0) for square in squares
-        )
+    assert chamber.is_complete_wall_set() is True
+    assert sum(1 for _ in squares) >= int(lattice.module_rank())
+    assert all(square >= ZZ(0) for square in squares) or all(
+        square <= ZZ(0) for square in squares
+    )
+    assert all(square != ZZ(0) for square in squares) is cocompact
 
 
-def test_cocompactness_is_the_decision_on_those_rays() -> None:
+@pytest.mark.parametrize("named, cocompact", _LATTICES)
+def test_cocompactness_is_the_decision_on_those_rays(named, cocompact) -> None:
     r"""`is_cocompact` returns a decision, holding exactly when no vertex square is zero.
 
     The decision is computed from the dual cone's own ray list, while the squares above
@@ -94,12 +113,13 @@ def test_cocompactness_is_the_decision_on_those_rays() -> None:
     agreement is a check on both.  An answer still carried as a proposition — what
     `is_cocompact` returns when the search did not complete — is not a decision.
     """
-    for lattice in _cusp_lattices():
-        _chamber, squares = _chamber_ray_squares(lattice)
+    lattice = _hyperbolic_from_gram(named)
+    _chamber, squares = _chamber_ray_squares(lattice)
 
-        cocompact = lattice.is_cocompact(
-            max_roots=_MAX_ROOTS, max_decompositions=_MAX_DECOMPOSITIONS
-        )
+    decision = lattice.is_cocompact(
+        max_roots=_MAX_ROOTS, max_decompositions=_MAX_DECOMPOSITIONS
+    )
 
-        assert cocompact in (True, False)
-        assert cocompact == all(square != ZZ(0) for square in squares)
+    assert decision in (True, False)
+    assert decision == all(square != ZZ(0) for square in squares)
+    assert decision == cocompact

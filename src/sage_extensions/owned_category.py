@@ -735,6 +735,17 @@ def _owned_implementation_bases(
         predecessors[Objects.ParentMethods].update(
             provider for provider in bases if provider is not Objects.ParentMethods
         )
+    # Sage's ``Sets()`` is a runtime edge of an owned category and supplies no owned
+    # operation, so its defaults follow every owned level's.  Before them it would answer
+    # ``is_parent_of`` by comparing parents, where the owned sets state membership.
+    from sage.categories.sets_cat import Sets as SageSets
+
+    if SageSets.ParentMethods in predecessors:
+        predecessors[SageSets.ParentMethods].update(
+            provider
+            for provider in bases
+            if provider not in (SageSets.ParentMethods, Objects.ParentMethods)
+        )
     for producer in bases:
         derived = frozenset(
             getattr(producer, "_derived_construction_parameters", ())

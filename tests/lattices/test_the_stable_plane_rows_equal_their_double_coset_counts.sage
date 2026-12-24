@@ -50,6 +50,8 @@ of all three lattices wait on lattice-database#13, so the expected numbers
 are computed, never typed.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -112,6 +114,7 @@ def _assert_both_kernel_rows(lattice) -> None:
     assert planes_plus.cardinality() >= planes.cardinality()
 
 
+@pytest.mark.hard_computation(push_case="test_the_kernel_plane_rows_of_u_plus_u2_equal_their_double_coset_counts")
 def test_the_kernel_plane_rows_of_6jrs_equal_their_double_coset_counts() -> None:
     r"""``6JRS``: both kernel plane rows equal their independently enumerated double cosets."""
     _assert_both_kernel_rows(Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-2]]))

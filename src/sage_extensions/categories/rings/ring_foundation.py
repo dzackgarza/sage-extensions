@@ -6974,8 +6974,13 @@ class _OwnedRingParent(Parent):
 
 
 
+            source_engine = _engine_ring(source)
+            if source_engine is source:
+                # The source computes in itself, so no engine represents its elements;
+                # a computer algebra ring asked about one could only parse its display.
+                return False
             represented = _engine_element(source, value)
-            return self._engine.has_coerce_map_from(_engine_ring(source)) or represented in self._engine
+            return self._engine.has_coerce_map_from(source_engine) or represented in self._engine
         from sage_extensions.categories.sets.set_categories import NN
 
         if source is NN:

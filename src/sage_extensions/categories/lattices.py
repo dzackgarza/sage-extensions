@@ -439,6 +439,17 @@ def _subobject_basis_key(module, basis, root_system_type_name=None):
     return module, coordinates, root_system_type_name
 
 
+def _primitive_isotropic_subobject_key(lattice, *basis):
+    # `basis` may name an ambient element or its coordinates; both name one span.
+    return _subobject_basis_key(
+        lattice,
+        tuple(
+            element if element_parent(element) is lattice else lattice(element)
+            for element in basis
+        ),
+    )
+
+
 @weak_cached_function(cache=0, key=_subobject_basis_key)
 def _lattice_subobject_spanning(module, basis, root_system_type_name=None):
     r"""Return the canonical lattice subobject on a finite span basis.
@@ -459,7 +470,7 @@ def _lattice_subobject_spanning(module, basis, root_system_type_name=None):
             )
 
 
-@weak_cached_function(cache=0, key=_subobject_basis_key)
+@weak_cached_function(cache=0, key=_primitive_isotropic_subobject_key)
 def _primitive_isotropic_subobject(lattice, *basis):
     r"""The primitive totally isotropic sublattice of ``lattice`` spanned by ``basis``.
 

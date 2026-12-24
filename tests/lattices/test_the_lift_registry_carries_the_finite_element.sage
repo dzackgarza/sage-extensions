@@ -23,6 +23,8 @@ nothing here is a card value: the two plane cusps of each row are the row's own
 and the pairs counted are the row's own.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -42,7 +44,13 @@ def _kernel_rows():
 
 
 def _registered_planes(subgroup):
-    r"""One ``(plane, lift, element)`` per plane cusp of ``subgroup``'s row."""
+    r"""One ``(plane, lift, element)`` per plane cusp of ``subgroup``'s row.
+
+    The row is asked fresh: an incidence walk spends each plane's registered lift
+    (:meth:`...OrthogonalCharacterQuotient.release_isotropic_lift_of_span`), so a row an
+    earlier test has walked holds none, while the row itself is a cache of the subgroup.
+    """
+    subgroup.cusps.clear_cache()
     quotient = subgroup.finite_character_quotient()
     registered = []
     for cusp in subgroup.cusps(2):
@@ -73,6 +81,7 @@ def test_the_otilde_row_registers_the_finite_element_beside_the_lift() -> None:
     _assert_register_is_the_finite_element(subgroup)
 
 
+@pytest.mark.hard_computation(push_case="test_the_otilde_row_registers_the_finite_element_beside_the_lift")
 def test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift() -> None:
     r"""``Otilde+`` on ``U + U(2)``: ``rho(s_P)`` is the registered element."""
     _lattice, subgroup = _kernel_rows()[1]

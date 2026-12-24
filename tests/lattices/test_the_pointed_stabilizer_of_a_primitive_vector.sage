@@ -43,6 +43,8 @@ The specimens are read from ``dzackgarza/lattice-database`` by tag, never typed:
   family's image in it is a computation.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 # The rank-seven catalogued specimen, and the hyperbolic plane.
@@ -300,6 +302,7 @@ def test_a_proper_pointwise_levi_image_still_has_the_full_finite_image() -> None
         assert finite_orthogonal.subgroup(tuple(rho(isometry) for isometry in images)).cardinality() == expected.cardinality()
 
 
+@pytest.mark.hard_computation(push_case="test_the_pointed_family_fixes_its_vector_and_the_setwise_one_does_not")
 def test_the_coble_cusp_five_pointed_family_returns() -> None:
     r"""`T_Co` at Sterk's fifth cusp: the public pointed family returns and fixes its vector.
 
@@ -330,6 +333,7 @@ def test_the_coble_cusp_five_pointed_family_returns() -> None:
     assert all(generator(vector) == vector for generator in family)
 
 
+@pytest.mark.hard_computation(push_case="test_a_proper_pointwise_levi_image_still_has_the_full_finite_image")
 def test_the_second_cusp_of_the_enriques_lattice_lifts_the_whole_quotient() -> None:
     r"""`029J`'s `L_2 = Ze_3`: every certified generator of `O(K_I)` has a pointwise lift.
 
