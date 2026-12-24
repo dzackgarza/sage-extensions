@@ -863,18 +863,19 @@ def _is_bilinear_form(form) -> bool:
 
     A bilinear form on ``M`` classified by a represented tensor square is an
     arrow out of ``M \otimes_R M``; otherwise it is an element of the space of
-    bilinear maps.  Which of the two applies is the routing that built the
-    form's space.  A pairing of two
+    bilinear maps.  The space of the form decides which of the two applies:
+    a module can represent its bilinear maps and not its quadratic maps, so
+    the module alone does not.  A pairing of two
     distinct modules is not a form on one module, and ``form.module()``
     refuses it.
     """
     module = form.module()
     forms = element_parent(form)
-    match module:
-        case _ if _bilinear_classifier_is_represented(module, module, form.codomain()):
-            return forms.domain() in TensorProductModules(module.base_ring())
-        case _:
+    match forms:
+        case _CallableFormSpace() | _CallableFormModule():
             return forms.kind() == "bilinear"
+        case _:
+            return forms.domain() in TensorProductModules(module.base_ring())
 
 
 def _is_quadratic_form(form) -> bool:
@@ -886,11 +887,11 @@ def _is_quadratic_form(form) -> bool:
     """
     module = form.module()
     forms = element_parent(form)
-    match module:
-        case _ if _quadratic_classifier_is_represented(module, form.codomain()):
-            return forms.domain() in DividedSquareModules(module.base_ring())
-        case _:
+    match forms:
+        case _CallableFormSpace() | _CallableFormModule():
             return forms.kind() == "quadratic"
+        case _:
+            return forms.domain() in DividedSquareModules(module.base_ring())
 
 
 def _pairings(left_module, right_module, value_module):
