@@ -645,6 +645,8 @@ class OrthogonalCharacterQuotient:
         integral generating family, as the discriminant image alone
         does not determine the additional characters.
         """
+        from sage_extensions.coble import _direct_coble_restricted_subgroup
+
         ambient = self.supergroup
         if self._has_discriminant and not (
             self.determinant_kernel or self.spinor_kernel
@@ -653,7 +655,7 @@ class OrthogonalCharacterQuotient:
         if (
             self.lattice._presents_the_coble_form()
             and self.subgroup is self.lattice.stable_positive_orthogonal_group()
-        ):
+        ) or _direct_coble_restricted_subgroup(self.subgroup, self):
             from sage_extensions.coble import _direct_character_lifts
 
             return _direct_character_lifts(self.lattice)
@@ -4969,6 +4971,8 @@ def _eichler_line_representatives(subgroup, quotient):
 def _yield_subgroup_isotropic_orbit_representatives(
     subgroup, rank, *, flag=False, resume_after=0
 ):
+    from sage_extensions.coble import _direct_coble_restricted_subgroup
+
     r"""Yield the subgroup's orbits of primitive isotropic subobjects one at a time.
 
     This is the row :func:`_subgroup_isotropic_orbit_representatives` collects,
@@ -5039,7 +5043,33 @@ def _yield_subgroup_isotropic_orbit_representatives(
         )
         return
 
-    sourced = orthogonal_group.isotropic_orbit_representatives(rank, flag=flag)
+    if _direct_coble_restricted_subgroup(subgroup, quotient):
+        from sage_extensions.coble import _direct_plane_split
+        from sage_extensions.categories.isotropic_orbits import IsotropicFlag
+
+        base, family, _transports = _direct_plane_split(lattice)
+        basis = tuple(
+            base.inclusion()(generator)
+            for generator in base.inclusion().domain().module_generators()
+        )
+        direct_flag = IsotropicFlag(lattice, basis)
+        if not flag and index(rank) == 2:
+            quotient.register_isotropic_lift(
+                base,
+                quotient.supergroup.one(),
+                family,
+                quotient._discriminant_group.one(),
+            )
+            yield from _iter_transported_planes(quotient, base, family)
+            return
+        if index(rank) == 1:
+            sourced = (direct_flag.terms()[0],)
+        elif index(rank) == 2:
+            sourced = (direct_flag,)
+        else:
+            sourced = orthogonal_group.isotropic_orbit_representatives(rank, flag=flag)
+    else:
+        sourced = orthogonal_group.isotropic_orbit_representatives(rank, flag=flag)
     with stage("coset splitting and transport", row):
         for representative in sourced:
             if not flag and index(rank) == 1:

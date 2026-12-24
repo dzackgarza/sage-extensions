@@ -105,6 +105,25 @@ def _incidence_ambient_sources(subgroup, quotient):
     covering in the quotient's covering registry.
     """
     orthogonal_group = subgroup.supergroup()
+    from sage_extensions.coble import _direct_coble_restricted_subgroup
+
+    if _direct_coble_restricted_subgroup(subgroup, quotient):
+        from sage_extensions.coble import _direct_plane_split
+        from sage_extensions.categories.isotropic_orbits import IsotropicFlag
+
+        lattice = orthogonal_group.domain()
+        base, family, _transports = _direct_plane_split(lattice)
+        basis = tuple(
+            base.inclusion()(generator)
+            for generator in base.inclusion().domain().module_generators()
+        )
+        quotient.register_isotropic_lift(
+            base,
+            orthogonal_group.one(),
+            family,
+            quotient._discriminant_group.one(),
+        )
+        return ((IsotropicFlag(lattice, basis), orthogonal_group.one(), None),)
     ambient_sources = []
     ambient_plane_representatives = None
     for ambient_flag in orthogonal_group.isotropic_orbit_representatives(2, flag=True):

@@ -1,0 +1,135 @@
+{
+ ".": [
+  {
+   "feature": "",
+   "run_id": "0d564d18",
+   "state": "paused",
+   "status": "paused",
+   "step": "intake",
+   "tasks": "",
+   "updated": "2026-12-01T06:36:04+00:00",
+   "work_unit": "2d9226b4",
+   "workflow": "owner-sdd"
+  },
+  {
+   "feature": "",
+   "run_id": "10fede90",
+   "state": "paused",
+   "status": "paused",
+   "step": "execute",
+   "tasks": "",
+   "updated": "2026-12-01T14:18:30+00:00",
+   "work_unit": "sage-381-restricted-group-and-transporters",
+   "workflow": "owner-sdd"
+  },
+  {
+   "feature": "",
+   "run_id": "130e2f6c",
+   "state": "paused",
+   "status": "paused",
+   "step": "intake",
+   "tasks": "",
+   "updated": "2026-12-01T13:15:54+00:00",
+   "work_unit": "review-sage-637-spinor-normalized-section-fdbd",
+   "workflow": "owner-sdd"
+  },
+  {
+   "feature": "",
+   "run_id": "28a61c1d",
+   "state": "paused",
+   "status": "paused",
+   "step": "converge",
+   "tasks": "",
+   "updated": "2026-12-01T23:51:43+00:00",
+   "work_unit": "itree-metadata-audit-20261202",
+   "workflow": "owner-sdd"
+  },
+  {
+   "block": "Revision e5c08b82 leaves UNDECIDED_REFUSAL unproved: it removes the only named containment refusal and supplies no named public refusal with the plane and the failed containment reason. Independent review is complete, but this run grants no repair or publication authorization.",
+   "feature": "",
+   "run_id": "5fb3264b",
+   "state": "blocked",
+   "status": "paused",
+   "step": "audit-contribution",
+   "tasks": "",
+   "updated": "2026-12-01T06:40:27+00:00",
+   "work_unit": "review-sage-extensions-386-full-stabilizer-e5c08b82",
+   "workflow": "owner-sdd"
+  },
+  {
+   "feature": "",
+   "run_id": "7341bce4",
+   "state": "paused",
+   "status": "paused",
+   "step": "intake",
+   "tasks": "",
+   "updated": "2026-12-01T04:08:20+00:00",
+   "work_unit": "dzackgarza/sage-extensions#386",
+   "workflow": "owner-sdd"
+  },
+  {
+   "block": "The required independent reviewer did not run: review-czi_z2jg/events.jsonl records the provider usage limit before any review result was produced. No independent acceptance evidence exists; the mathematical review itself is complete and read-only.",
+   "feature": "",
+   "run_id": "8323eac9",
+   "state": "blocked",
+   "status": "paused",
+   "step": "audit-contribution",
+   "tasks": "",
+   "updated": "2026-12-01T11:46:02+00:00",
+   "work_unit": "review-coble-flag-quotient-equivalence",
+   "workflow": "owner-sdd"
+  },
+  {
+   "block": "Exact-head issue 464 acceptance independently exercised: five tests pass; source review and hosted check evidence retained. This separate review work unit requires a fresh non-author reviewer for its audit gate. Current workstream is an ordinary worker, not an authorized orchestrator; no native delegation capability is available. Do not merge until that gate is satisfied.",
+   "feature": "",
+   "run_id": "86100905",
+   "state": "blocked",
+   "status": "paused",
+   "step": "audit-contribution",
+   "tasks": "",
+   "updated": "2026-12-02T16:42:54+00:00",
+   "work_unit": "sage-extensions-pr-639-review-7550db3a",
+   "workflow": "owner-sdd"
+  },
+  {
+   "feature": "",
+   "run_id": "a615bb71",
+   "state": "paused",
+   "status": "paused",
+   "step": "intake",
+   "tasks": "",
+   "updated": "2026-12-01T13:33:53+00:00",
+   "work_unit": "review-sage-381-direct-targeted-double-cosets",
+   "workflow": "owner-sdd"
+  },
+  {
+   "feature": "",
+   "run_id": "e96e3154",
+   "state": "paused",
+   "status": "paused",
+   "step": "execute",
+   "tasks": "",
+   "updated": "2026-12-01T08:44:27+00:00",
+   "work_unit": "sage-extensions-637-public-plane-materialization",
+   "workflow": "owner-sdd"
+  }
+ ],
+ "../../../../../../../gitclones/.worktrees/sage-extensions-cas-plan-20261212": [
+  {
+   "feature": "specs/001-cas-native-prerequisites",
+   "run_id": "65d9a072",
+   "state": "failed",
+   "status": "failed",
+   "step": "review-spec",
+   "tasks": "",
+   "updated": "2026-12-12T17:55:27+00:00",
+   "work_unit": "cas-core-first-sage-native-planning-20261212",
+   "workflow": "research-plan"
+  }
+ ]
+}
+   "work_unit": "cas-core-first-sage-native-planning-20261212",
+   "workflow": "research-plan"
+  }
+ ]
+}

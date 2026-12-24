@@ -140,28 +140,53 @@ def _kneser_neighbour_gram(gram, coordinates):
     pairings = gram * coordinates
     divisibility = gcd(*(int(entry) for entry in pairings))
     if divisibility != 1:
-        raise ValueError(f"the neighbour needs a divisibility-one vector, but w has divisibility {divisibility}")
-    solution = engine_matrix(SageZZ, [list(pairings)]).solve_right(engine_vector(SageZZ, [1]))
+        raise ValueError(
+            f"the neighbour needs a divisibility-one vector, but w has divisibility {divisibility}"
+        )
+    solution = engine_matrix(SageZZ, [list(pairings)]).solve_right(
+        engine_vector(SageZZ, [1])
+    )
     kernel = engine_matrix(SageZZ, [list(pairings)]).right_kernel().basis()
-    basis = engine_matrix(SageZZ, [list(SageZZ(2) * solution)] + [list(k) for k in kernel])
+    basis = engine_matrix(
+        SageZZ, [list(SageZZ(2) * solution)] + [list(k) for k in kernel]
+    )
     if basis.rank() != basis.nrows() or abs(int(basis.det())) != 2:
         raise ValueError("the even-pairing sublattice K_w is degenerate")
     coordinates_of_w = basis.solve_left(coordinates)
-    if coordinates_of_w * basis != coordinates or not all(coefficient in SageZZ for coefficient in coordinates_of_w):
+    if coordinates_of_w * basis != coordinates or not all(
+        coefficient in SageZZ for coefficient in coordinates_of_w
+    ):
         raise ValueError("w does not lie in the even-pairing sublattice K_w")
-    residue = engine_vector(SageZZ, [int(coefficient) % 2 for coefficient in coordinates_of_w])
+    residue = engine_vector(
+        SageZZ, [int(coefficient) % 2 for coefficient in coordinates_of_w]
+    )
     if residue == 0:
         raise ValueError("w lies in 2K_w: no neighbour")
     doubled = engine_matrix(
         SageZZ,
-        [list(SageZZ(2) * engine_vector(SageZZ, [SageZZ(1) if i == j else SageZZ(0) for j in range(len(residue))])) for i in range(len(residue))]
+        [
+            list(
+                SageZZ(2)
+                * engine_vector(
+                    SageZZ,
+                    [SageZZ(1) if i == j else SageZZ(0) for j in range(len(residue))],
+                )
+            )
+            for i in range(len(residue))
+        ]
         + [list(residue)],
     )
     echelon = doubled.echelon_form()
-    rows = [echelon.row(index) for index in range(echelon.nrows()) if echelon.row(index) != 0]
+    rows = [
+        echelon.row(index)
+        for index in range(echelon.nrows())
+        if echelon.row(index) != 0
+    ]
     if len(rows) != len(residue):
         raise ValueError("the doubled lattice is degenerate")
-    half = engine_matrix(SageQQ, [[SageQQ(coefficient) / 2 for coefficient in row] for row in rows])
+    half = engine_matrix(
+        SageQQ, [[SageQQ(coefficient) / 2 for coefficient in row] for row in rows]
+    )
     prime = half * basis.change_ring(SageQQ)
     return prime * gram.change_ring(SageQQ) * prime.transpose()
 
@@ -225,13 +250,19 @@ def _degenerate_null_orbits(lattice, content):
     if classes.is_finite():
         primitive_vector = primitive(0)
         if content is not None:
-            return finite_ordered_set((lattice.scalar_multiple(ring(int(content)), primitive_vector),))
+            return finite_ordered_set(
+                (lattice.scalar_multiple(ring(int(content)), primitive_vector),)
+            )
         return OrderedEnumeratedSets()(
             NN,
             lambda index: lattice.scalar_multiple(ring(int(index)), primitive_vector),
             index_of=lambda vector: (
-                NN(int(vector.content())) if vector != lattice.zero() and vector.primitive_part() == primitive_vector
-                else NN(0) if vector == lattice.zero() else None
+                NN(int(vector.content()))
+                if vector != lattice.zero()
+                and vector.primitive_part() == primitive_vector
+                else NN(0)
+                if vector == lattice.zero()
+                else None
             ),
             description=lambda: f"Square-zero orbit representatives of {lattice}",
         )
@@ -241,10 +272,15 @@ def _degenerate_null_orbits(lattice, content):
             NN,
             lambda index: lattice.scalar_multiple(selected, primitive(int(index))),
             index_of=lambda vector: (
-                None if vector == lattice.zero() or vector.content() != selected
-                else (lambda position: None if position is None else NN(position))(classes.index_of(vector.primitive_part()))
+                None
+                if vector == lattice.zero() or vector.content() != selected
+                else (lambda position: None if position is None else NN(position))(
+                    classes.index_of(vector.primitive_part())
+                )
             ),
-            description=lambda: f"Square-zero orbit representatives of content {content} of {lattice}",
+            description=lambda: (
+                f"Square-zero orbit representatives of content {content} of {lattice}"
+            ),
         )
 
     def element_at(index):
@@ -256,7 +292,9 @@ def _degenerate_null_orbits(lattice, content):
         while remaining > diagonal:
             remaining -= diagonal + 1
             diagonal += 1
-        return lattice.scalar_multiple(ring(remaining + 1), primitive(diagonal - remaining))
+        return lattice.scalar_multiple(
+            ring(remaining + 1), primitive(diagonal - remaining)
+        )
 
     def index_of(vector):
         if element_parent(vector) is not lattice or vector.q() != ring.zero():
@@ -358,7 +396,9 @@ def _rho_step_matrix(current, following):
     r"""Return the exact ``SL_2(ZZ)`` matrix pulling ``current`` back to ``following=current._Rho()``."""
     denominator = SageZZ(2) * SageZZ(current[2])
     if denominator == 0:
-        raise ArithmeticError(f"the reduction step Rho is undefined on the binary form {current}: its c-coefficient is 0")
+        raise ArithmeticError(
+            f"the reduction step Rho is undefined on the binary form {current}: its c-coefficient is 0"
+        )
     numerator = SageZZ(following[1]) + SageZZ(current[1])
     step_parameter = numerator // denominator
     if denominator * step_parameter != numerator:
@@ -430,7 +470,9 @@ def _binary_indefinite_isometry_matrix(domain_gram, codomain_gram):
         )
         if transformation is None:
             improper_twist = engine_matrix(SageZZ, ((-1, 0), (0, 1)))
-            twisted_codomain = _engine_binary_form_pullback(codomain_form, improper_twist)
+            twisted_codomain = _engine_binary_form_pullback(
+                codomain_form, improper_twist
+            )
             proper_after_twist = _proper_split_binary_equivalence_matrix(
                 twisted_codomain,
                 domain_form,
@@ -515,7 +557,8 @@ def _labelled_generator_images(domain, images):
         (
             key
             if element_parent(key) is domain
-            else labels(key) if key in labels
+            else labels(key)
+            if key in labels
             else labels[int(key)]
         ): value
         for key, value in images.items()
@@ -567,10 +610,12 @@ class _DiscriminantF2Model:
             for point in elements:
                 if point in masks:
                     continue
-                masks.update({
-                    vector + point: mask | (1 << len(basis))
-                    for vector, mask in masks.items()
-                })
+                masks.update(
+                    {
+                        vector + point: mask | (1 << len(basis))
+                        for vector, mask in masks.items()
+                    }
+                )
                 basis.append(point)
                 break
             else:
@@ -586,8 +631,7 @@ class _DiscriminantF2Model:
         for point, mask in masks.items():
             classes[mask] = point
         self._classes = tuple(classes)
-        q_zero = form.q(zero)
-        self._quadratic = tuple(0 if form.q(point) == q_zero else 1 for point in self._classes)
+        self._quadratic_zero = form.q(zero)
 
     @property
     def form(self):
@@ -602,9 +646,13 @@ class _DiscriminantF2Model:
         r"""The number of classes of ``A_L``."""
         return len(self._classes)
 
+    @cached_method
     def quadratic_values(self):
         r"""The ``q`` value ``0`` or ``1`` of each class, indexed by bit mask."""
-        return self._quadratic
+        return tuple(
+            0 if self._form.q(point) == self._quadratic_zero else 1
+            for point in self._classes
+        )
 
     def coordinates(self, point):
         r"""The coordinate masks of a finite set of classes, sorted."""
@@ -621,7 +669,9 @@ class _DiscriminantF2Model:
     def permutation_of(self, automorphism):
         r"""The permutation of the classes of ``A_L`` an automorphism induces, indexed by mask."""
         matrix = self.matrix_of(automorphism)
-        return tuple(_discriminant_mask_image(matrix, mask) for mask in range(len(self._classes)))
+        return tuple(
+            _discriminant_mask_image(matrix, mask) for mask in range(len(self._classes))
+        )
 
     def orbit_of(self, masks, permutations):
         r"""The orbit of the subspace ``masks`` under the given class permutations.
@@ -650,12 +700,14 @@ class LatticeMorphismMethods:
     r"""A module morphism preserving the lattice form."""
 
     if TYPE_CHECKING:
+
         def domain(self) -> Lattices.ParentMethods: ...
         def codomain(self) -> Lattices.ParentMethods: ...
-        def __call__(self, element: Lattices.ElementMethods) -> Lattices.ElementMethods: ...
-    _derived_construction_parameters = frozenset(
-        {"module_morphism", "value_morphism"}
-    )
+        def __call__(
+            self, element: Lattices.ElementMethods
+        ) -> Lattices.ElementMethods: ...
+
+    _derived_construction_parameters = frozenset({"module_morphism", "value_morphism"})
 
     def _factor_from_generator_preimages(self, target_embedding, preimages):
         r"""Factor a form-preserving map through a lattice embedding.
@@ -666,20 +718,24 @@ class LatticeMorphismMethods:
         factorization owner, without reconstructing an existing arrow.
         """
         base = self.parent().base_category()
-        assert _category_accepts_morphism(base, target_embedding.domain(), self.codomain(), target_embedding), (
-            f"factorization in {base} needs a lattice subobject map of {base}"
-        )
+        assert _category_accepts_morphism(
+            base, target_embedding.domain(), self.codomain(), target_embedding
+        ), f"factorization in {base} needs a lattice subobject map of {base}"
         return self.domain().Mor(target_embedding.domain())(preimages)
 
     def __init__(self, parent, images, *, elementwise=False) -> None:
         domain = parent.domain()
         codomain = parent.codomain()
         module_mor = domain.module_category().Mor(domain, codomain)
-        module_morphism = module_mor.elementwise(images) if elementwise else module_mor(images)
+        module_morphism = (
+            module_mor.elementwise(images) if elementwise else module_mor(images)
+        )
         values = _represented_value_module(domain)
         target_values = _represented_value_module(codomain)
         if target_values is not values:
-            raise TypeError(f"a lattice morphism {domain} -> {codomain} needs both forms valued in one module, but they take values in {values} and {target_values}")
+            raise TypeError(
+                f"a lattice morphism {domain} -> {codomain} needs both forms valued in one module, but they take values in {values} and {target_values}"
+            )
         super().__init__(
             parent,
             module_morphism,
@@ -696,7 +752,9 @@ class LatticeMorphismMethods:
         if getattr(other, "_preamble_lattice_identity", False):
             return self
         source = other.domain()
-        return source.Mor(self.codomain())(lambda label: self(other(source.module_generator(label))))
+        return source.Mor(self.codomain())(
+            lambda label: self(other(source.module_generator(label)))
+        )
 
 
 LatticeMorphism = LatticeMorphismMethods
@@ -711,7 +769,9 @@ class LatticeEmbeddingMethods:
 
     def _factor_from_generator_preimages(self, target_embedding, preimages):
         base = self.domain().lattice_category()
-        assert _category_accepts_morphism(base, target_embedding.domain(), self.codomain(), target_embedding), (
+        assert _category_accepts_morphism(
+            base, target_embedding.domain(), self.codomain(), target_embedding
+        ), (
             f"factorization of a lattice embedding needs a lattice subobject map of {base}"
         )
         return self.domain().Emb(target_embedding.domain())(preimages)
@@ -722,9 +782,13 @@ class LatticeEmbeddingMethods:
         domain = self.domain()
         decision = self.module_morphism().is_injective()
         if decision is False:
-            raise ValueError(f"{domain} -> {self.codomain()} is not a lattice embedding: its kernel is nonzero")
+            raise ValueError(
+                f"{domain} -> {self.codomain()} is not a lattice embedding: its kernel is nonzero"
+            )
         if decision is not True:
-            raise ValueError(f"cannot accept {domain} -> {self.codomain()} as a lattice embedding: its injectivity cannot be decided")
+            raise ValueError(
+                f"cannot accept {domain} -> {self.codomain()} as a lattice embedding: its injectivity cannot be decided"
+            )
 
     @validator
     def validate_primitivity(self) -> None:
@@ -740,7 +804,9 @@ class LatticeEmbeddingMethods:
         if other.codomain() is not self.domain():
             return NotImplemented
         source = other.domain()
-        return source.Emb(self.codomain())(lambda label: self(other(source.module_generator(label))))
+        return source.Emb(self.codomain())(
+            lambda label: self(other(source.module_generator(label)))
+        )
 
     def isotropic_reduction(self):
         r"""Return \(K_I=I^\perp/I\) for this totally isotropic embedding \(\iota:I\hookrightarrow L\).
@@ -862,9 +928,11 @@ class LatticeEmbeddingMethods:
             sage: assert phi.codomain() is U
         """
         complement = self.orthogonal_complement()
-        return self.codomain().orthogonal_decomposition(
-            (self, complement.inclusion())
-        ).inverse()
+        return (
+            self.codomain()
+            .orthogonal_decomposition((self, complement.inclusion()))
+            .inverse()
+        )
 
     def discriminant_inclusion(self):
         r"""Return ``A_S -> A_L`` for an orthogonal direct-summand embedding.
@@ -885,11 +953,21 @@ class LatticeEmbeddingMethods:
         """
         source = self.domain()
         target = self.codomain()
-        assert _engine_ring(source.base_ring()) is SageZZ and _engine_ring(target.base_ring()) is SageZZ, (
+        assert (
+            _engine_ring(source.base_ring()) is SageZZ
+            and _engine_ring(target.base_ring()) is SageZZ
+        ), (
             f"the discriminant inclusion of {self} is computed only for ZZ-lattices, but {source} is over {source.base_ring()} and {target} is over {target.base_ring()}"
         )
-        if not (source.module_rank().is_finite() and target.module_rank().is_finite() and source.is_nondegenerate() and target.is_nondegenerate()):
-            raise ValueError(f"{self} has no discriminant inclusion: {source} and {target} must both be nondegenerate lattices of finite rank")
+        if not (
+            source.module_rank().is_finite()
+            and target.module_rank().is_finite()
+            and source.is_nondegenerate()
+            and target.is_nondegenerate()
+        ):
+            raise ValueError(
+                f"{self} has no discriminant inclusion: {source} and {target} must both be nondegenerate lattices of finite rank"
+            )
 
         target_discriminant = target.discriminant_module()
         target_dual = target_discriminant.projection().domain()
@@ -915,7 +993,10 @@ class LatticeEmbeddingMethods:
                 rationals,
                 (),
                 (source_rank,),
-                [rationals.one() if index == source_position else rationals.zero() for index in range(source_rank)],
+                [
+                    rationals.one() if index == source_position else rationals.zero()
+                    for index in range(source_rank)
+                ],
             )
             source_vector = source_dual_form * basis_covector
             target_vector = inclusion_tensor * source_vector
@@ -927,7 +1008,9 @@ class LatticeEmbeddingMethods:
                     f"of {source} at discriminant generator {label} gives a covector with coefficients "
                     f"outside {target_ring}"
                 )
-            integral_coefficients = tuple(target_ring(coefficient) for coefficient in extended_covector)
+            integral_coefficients = tuple(
+                target_ring(coefficient) for coefficient in extended_covector
+            )
             dual_element = target_dual.linear_combination(
                 {
                     target_label: coefficient
@@ -951,11 +1034,17 @@ class LatticeEmbeddingMethods:
         """
         source = self.domain()
         target = self.codomain()
-        assert source.base_ring() is _owned_integers() and target.base_ring() is _owned_integers(), (
+        assert (
+            source.base_ring() is _owned_integers()
+            and target.base_ring() is _owned_integers()
+        ), (
             f"the glue of {self} is a subgroup of the discriminant group A_M, defined here for lattices "
             f"over ZZ, but {source} is over {source.base_ring()} and {target} over {target.base_ring()}"
         )
-        assert source.module_rank().is_finite() and source.module_rank() == target.module_rank(), (
+        assert (
+            source.module_rank().is_finite()
+            and source.module_rank() == target.module_rank()
+        ), (
             f"{self} is not of finite index: {source} has rank {source.module_rank()} and {target} "
             f"has rank {target.module_rank()}"
         )
@@ -1040,6 +1129,7 @@ class LatticeEmbeddingMethods:
                 left_image = left
                 right_image = lattice.orthogonal_complement(left)
             case False, True:
+
                 def image_in_codomain(summand):
                     inclusion = summand.inclusion()
                     return lattice.subobject_on(
@@ -1128,7 +1218,9 @@ class LatticeEmbeddingMethods:
         def descended_images(action):
             images = {}
             for label in target_form.module_generating_set():
-                lifted = target_form.dual_lattice_lift(target_form.module_generator(label))
+                lifted = target_form.dual_lattice_lift(
+                    target_form.module_generator(label)
+                )
                 source_class = source_form.projection()(dual_inclusion(lifted))
                 moved_lift = source_form.dual_lattice_lift(action(source_class))
                 target_lift = dual_inclusion.lift(moved_lift)
@@ -1242,14 +1334,20 @@ class LatticeEmbeddingMethods:
             lambda element, point: inclusion(element).discriminant_isometry()(point),
         )
         glue = self.gluing_subgroup().inclusion()
-        subset = points.power_set()(tuple(glue(point) for point in glue.domain().elements()))
+        subset = points.power_set()(
+            tuple(glue(point) for point in glue.domain().elements())
+        )
         extending = restricted.setwise_stabilizer(subset)
         into_source = inclusion * extending.inclusion()
-        return self.codomain().O().subgroup(
-            finite_ordered_set(
-                tuple(
-                    self.isometry_extension(into_source(generator))
-                    for generator in extending.group_generators()
+        return (
+            self.codomain()
+            .O()
+            .subgroup(
+                finite_ordered_set(
+                    tuple(
+                        self.isometry_extension(into_source(generator))
+                        for generator in extending.group_generators()
+                    )
                 )
             )
         )
@@ -1257,7 +1355,9 @@ class LatticeEmbeddingMethods:
 
 def _subgroup_inclusion_into(subgroup, group):
     r"""Return the composite of subgroup inclusions ``H -> ... -> G``, the identity when ``H`` is ``G``."""
-    inclusion = group.Mor(group).identity() if subgroup is group else subgroup.inclusion()
+    inclusion = (
+        group.Mor(group).identity() if subgroup is group else subgroup.inclusion()
+    )
     current = subgroup if subgroup is group else subgroup.supergroup()
     while current is not group:
         assert current.supergroup() is not current, (
@@ -1295,10 +1395,12 @@ class LatticeIsometryMethods:
         forward = domain.module_category().Mor(domain, codomain)(images)
         if inverse_computation is None:
             if domain.module_rank().is_finite() and codomain.module_rank().is_finite():
+
                 def inverse_computation():
                     inverse_matrix = _engine_matrix(_module_matrix(forward)).inverse()
                     linear = _morphism_from_engine_matrix(
-                        codomain.module_category().Mor(codomain, domain), inverse_matrix,
+                        codomain.module_category().Mor(codomain, domain),
+                        inverse_matrix,
                     )
                     parent = codomain.Mor(domain)
                     return parent.element_class(parent, linear)
@@ -1337,9 +1439,13 @@ class LatticeIsometryMethods:
         domain = self.domain()
         decision = self.module_morphism().is_surjective()
         if decision is False:
-            raise ValueError(f"{domain} -> {self.codomain()} is not an isometry: it is not surjective")
+            raise ValueError(
+                f"{domain} -> {self.codomain()} is not an isometry: it is not surjective"
+            )
         if decision is not True:
-            raise ValueError(f"cannot accept {domain} -> {self.codomain()} as an isometry: its surjectivity cannot be decided")
+            raise ValueError(
+                f"cannot accept {domain} -> {self.codomain()} as an isometry: its surjectivity cannot be decided"
+            )
 
     @cached_method
     def _coordinate_tensor(self):
@@ -1365,17 +1471,29 @@ class LatticeIsometryMethods:
         target = scalar_extension(self.codomain())
         forward = scalar_extension(self)
         inverse = scalar_extension(self.inverse())
-        module_isomorphism = source.module_category().Core().Mor(
-            source,
-            target,
-        )._from_known_inverse_pair(
-            forward,
-            inverse,
+        module_isomorphism = (
+            source.module_category()
+            .Core()
+            .Mor(
+                source,
+                target,
+            )
+            ._from_known_inverse_pair(
+                forward,
+                inverse,
+            )
         )
         homset = source.Isom(target)
         return homset.element_class(homset, module_isomorphism)
 
-    def extension_across(self, source_vector, target_vector, *, source_inclusion=None, target_inclusion=None):
+    def extension_across(
+        self,
+        source_vector,
+        target_vector,
+        *,
+        source_inclusion=None,
+        target_inclusion=None,
+    ):
         r"""Extend this perpendicular isometry over the common fraction field.
 
         The endpoints must admit specified codimension-one embeddings into
@@ -1432,7 +1550,9 @@ class LatticeIsometryMethods:
         if target.base_ring() is not ring:
             raise ValueError("orthogonal extension requires a common base ring")
         if not source_vector.q() or source_vector.q() != target_vector.q():
-            raise ValueError("orthogonal extension requires equal nonzero vector squares")
+            raise ValueError(
+                "orthogonal extension requires equal nonzero vector squares"
+            )
         if source_inclusion is None:
             source_inclusion = self.domain().inclusion()
         if target_inclusion is None:
@@ -1442,13 +1562,24 @@ class LatticeIsometryMethods:
             (target_inclusion, self.codomain(), target, target_vector),
         ):
             if inclusion.codomain() is not ambient:
-                raise ValueError("the perpendicular inclusion has the wrong ambient lattice")
+                raise ValueError(
+                    "the perpendicular inclusion has the wrong ambient lattice"
+                )
             if inclusion.domain() is not endpoint:
-                raise ValueError("the perpendicular embedding must start at the corresponding isometry endpoint")
+                raise ValueError(
+                    "the perpendicular embedding must start at the corresponding isometry endpoint"
+                )
             if inclusion.domain().module_rank() + 1 != ambient.module_rank():
-                raise ValueError("the perpendicular subobject must have codimension one")
-            if any(ambient.b(vector, inclusion(x)) for x in inclusion.domain().module_generators()):
-                raise ValueError("the subobject is not perpendicular to the selected vector")
+                raise ValueError(
+                    "the perpendicular subobject must have codimension one"
+                )
+            if any(
+                ambient.b(vector, inclusion(x))
+                for x in inclusion.domain().module_generators()
+            ):
+                raise ValueError(
+                    "the subobject is not perpendicular to the selected vector"
+                )
         fraction_map = ring.fraction_field_map()
         rational_source = source.base_change(fraction_map)
         rational_target = target.base_change(fraction_map)
@@ -1458,10 +1589,16 @@ class LatticeIsometryMethods:
         source_coordinates = source_vector.to_vector()
         target_coordinates = target_vector.to_vector()
         v = rational_source.linear_combination(
-            {label: fraction_map(source_coordinates(label)) for label in source_coordinates.support().domain()}
+            {
+                label: fraction_map(source_coordinates(label))
+                for label in source_coordinates.support().domain()
+            }
         )
         w = rational_target.linear_combination(
-            {label: fraction_map(target_coordinates(label)) for label in target_coordinates.support().domain()}
+            {
+                label: fraction_map(target_coordinates(label))
+                for label in target_coordinates.support().domain()
+            }
         )
         source_line = rational_source.subobject_on((v,))
         target_line = rational_target.subobject_on((w,))
@@ -1475,15 +1612,19 @@ class LatticeIsometryMethods:
         def line_image(label):
             x = source_line.inclusion()(source_line.module_generator(label))
             coefficient = rational_source.b(x, v) / v.q()
-            return target_line.inclusion().lift(rational_target.scalar_multiple(coefficient, w))
+            return target_line.inclusion().lift(
+                rational_target.scalar_multiple(coefficient, w)
+            )
 
         line_isometry = source_line.Isom(target_line)(line_image)
         source_sum = source_splitting.codomain()
         target_sum = target_splitting.codomain()
-        assembled = source_sum.from_coproduct_cocone((
-            target_sum.injection(0) * line_isometry,
-            target_sum.injection(1) * restriction,
-        ))
+        assembled = source_sum.from_coproduct_cocone(
+            (
+                target_sum.injection(0) * line_isometry,
+                target_sum.injection(1) * restriction,
+            )
+        )
         sum_isometry = source_sum.Isom(target_sum)(
             lambda label: assembled(source_sum.module_generator(label))
         )
@@ -1514,10 +1655,17 @@ class LatticeIsometryMethods:
         fraction_map = ring.fraction_field_map()
         if target.base_ring() is not ring:
             raise ValueError("integrality requires a common integral scalar ring")
-        if self.domain() is not source.base_change(fraction_map) or self.codomain() is not target.base_change(fraction_map):
-            raise ValueError("integrality requires the source and target integral structures of this rational map")
+        if self.domain() is not source.base_change(
+            fraction_map
+        ) or self.codomain() is not target.base_change(fraction_map):
+            raise ValueError(
+                "integrality requires the source and target integral structures of this rational map"
+            )
         restrict = Modules(fraction_map.codomain()).restriction_of_scalars(fraction_map)
-        return (restrict(self) * ModulesOverIntegralDomains(ring)(source).generic_fibre_map()).factor_through_or_none(
+        return (
+            restrict(self)
+            * ModulesOverIntegralDomains(ring)(source).generic_fibre_map()
+        ).factor_through_or_none(
             ModulesOverIntegralDomains(ring)(target).generic_fibre_map()
         ) is not None
 
@@ -1525,15 +1673,26 @@ class LatticeIsometryMethods:
         r"""The full locus of ambient isometries extending this partial isometry."""
         from sage_extensions.categories.sets.set_categories import Sets
 
-        if source_inclusion.domain() is not self.domain() or target_inclusion.domain() is not self.codomain():
-            raise ValueError("the inclusions must start at the endpoints of the partial isometry")
+        if (
+            source_inclusion.domain() is not self.domain()
+            or target_inclusion.domain() is not self.codomain()
+        ):
+            raise ValueError(
+                "the inclusions must start at the endpoints of the partial isometry"
+            )
         source, target = source_inclusion.codomain(), target_inclusion.codomain()
         maps = Modules(source.base_ring()).Mor(self.domain(), target)
         isometries = source.Isom(target)
         restriction = Sets().Mor(isometries, maps)(
-            lambda extension: Modules(source.base_ring()).Mor(source, target)(extension) * source_inclusion
+            lambda extension: (
+                Modules(source.base_ring()).Mor(source, target)(extension)
+                * source_inclusion
+            )
         )
-        prescribed = Modules(source.base_ring()).Mor(self.codomain(), target)(target_inclusion) * self
+        prescribed = (
+            Modules(source.base_ring()).Mor(self.codomain(), target)(target_inclusion)
+            * self
+        )
         constant = Sets().Mor(isometries, maps)(lambda extension: prescribed)
         return Sets().equalizer_construction(restriction, constant)
 
@@ -1599,8 +1758,12 @@ class LatticeIsometryMethods:
         source, target = source_inclusion.codomain(), target_inclusion.codomain()
         field = source.base_ring()
         if field is not _owned_rationals() or target.base_ring() is not field:
-            raise TypeError("this extension computation requires rational quadratic spaces")
-        coisotropic = _engine_coisotropic_witt_extension(self, source_inclusion, target_inclusion)
+            raise TypeError(
+                "this extension computation requires rational quadratic spaces"
+            )
+        coisotropic = _engine_coisotropic_witt_extension(
+            self, source_inclusion, target_inclusion
+        )
         if coisotropic is not None:
             extension = source.Isom(target)._isometry_from_column_matrix(
                 _engine_column_matrix_from_row_action(coisotropic)
@@ -1608,12 +1771,19 @@ class LatticeIsometryMethods:
             points = locus.object()
             return points.inclusion()(points._retain_admitted_member(extension))
         for inclusion in (source_inclusion, target_inclusion):
-            if inclusion.domain().module_rank() + 1 != inclusion.codomain().module_rank():
-                raise ValueError("the specified subspaces must be coisotropic in nondegenerate spaces or have codimension one")
+            if (
+                inclusion.domain().module_rank() + 1
+                != inclusion.codomain().module_rank()
+            ):
+                raise ValueError(
+                    "the specified subspaces must be coisotropic in nondegenerate spaces or have codimension one"
+                )
         source_radical = source.metric_map().kernel()
         target_radical = target.metric_map().kernel()
         if source_radical.module_rank() != target_radical.module_rank():
-            raise ValueError("isometric ambient spaces must have radicals of equal dimension")
+            raise ValueError(
+                "isometric ambient spaces must have radicals of equal dimension"
+            )
         for partial, first, second, ambient in (
             (self, source_inclusion, target_inclusion, target),
             (self.inverse(), target_inclusion, source_inclusion, source),
@@ -1621,8 +1791,13 @@ class LatticeIsometryMethods:
             intersection = (first.codomain().metric_map() * first).kernel()
             for vector in intersection.module_generators():
                 image = second(partial(intersection.inclusion()(vector)))
-                if ambient.metric_map()(image) != ambient.metric_map().codomain().zero():
-                    raise ValueError("the partial isometry does not identify the ambient radical intersections")
+                if (
+                    ambient.metric_map()(image)
+                    != ambient.metric_map().codomain().zero()
+                ):
+                    raise ValueError(
+                        "the partial isometry does not identify the ambient radical intersections"
+                    )
 
         radical_complements = tuple(
             source_radical.inclusion()(vector)
@@ -1635,36 +1810,48 @@ class LatticeIsometryMethods:
             if not target_inclusion.is_in_image(target_radical.inclusion()(vector))
         )
         if bool(radical_complements) != bool(target_radical_complements):
-            raise ValueError("the specified hyperplanes have incompatible ambient-radical intersections")
+            raise ValueError(
+                "the specified hyperplanes have incompatible ambient-radical intersections"
+            )
         if radical_complements:
             source_vector = radical_complements[0]
             target_vector = target_radical_complements[0]
         else:
             source_vector = next(
-                vector for vector in source.module_generators()
+                vector
+                for vector in source.module_generators()
                 if not source_inclusion.is_in_image(vector)
             )
             scalars = field.regular_module()
             functionals = Modules(field).Mor(self.domain(), scalars)
             pairing = Modules(field).Mor(target, functionals)(
                 lambda label: functionals(
-                    lambda index: scalars(target.b(
-                        target.module_generator(label),
-                        target_inclusion(self(self.domain().module_generator(index))),
-                    ))
+                    lambda index: scalars(
+                        target.b(
+                            target.module_generator(label),
+                            target_inclusion(
+                                self(self.domain().module_generator(index))
+                            ),
+                        )
+                    )
                 )
             )
             prescribed = functionals(
-                lambda label: scalars(source.b(
-                    source_vector, source_inclusion(self.domain().module_generator(label))
-                ))
+                lambda label: scalars(
+                    source.b(
+                        source_vector,
+                        source_inclusion(self.domain().module_generator(label)),
+                    )
+                )
             )
             target_vector = pairing.solution_fibre(prescribed).base_point()
             perpendicular = pairing.kernel()
             normal = next(
                 perpendicular.inclusion()(vector)
                 for vector in perpendicular.module_generators()
-                if not target_radical.inclusion().is_in_image(perpendicular.inclusion()(vector))
+                if not target_radical.inclusion().is_in_image(
+                    perpendicular.inclusion()(vector)
+                )
             )
             a = target.q(normal)
             b = field(2) * target.b(target_vector, normal)
@@ -1672,33 +1859,53 @@ class LatticeIsometryMethods:
             if a == field.zero():
                 if b == field.zero():
                     if c != field.zero():
-                        raise ValueError("the complementary norm equation has no solution")
+                        raise ValueError(
+                            "the complementary norm equation has no solution"
+                        )
                     parameters = (field.zero(), field.one())
                 else:
                     parameters = (-c / b,)
             else:
                 discriminant = b * b - field(4) * a * c
                 if not discriminant.is_square():
-                    raise ValueError("the complementary norm equation has no rational solution")
+                    raise ValueError(
+                        "the complementary norm equation has no rational solution"
+                    )
                 root = discriminant.sqrt()
-                parameters = ((-b + root) / (field(2) * a), (-b - root) / (field(2) * a))
-            candidates = tuple(target_vector + target.scalar_multiple(t, normal) for t in parameters)
+                parameters = (
+                    (-b + root) / (field(2) * a),
+                    (-b - root) / (field(2) * a),
+                )
+            candidates = tuple(
+                target_vector + target.scalar_multiple(t, normal) for t in parameters
+            )
             target_vector = next(
-                (vector for vector in candidates if not target_inclusion.is_in_image(vector)), None
+                (
+                    vector
+                    for vector in candidates
+                    if not target_inclusion.is_in_image(vector)
+                ),
+                None,
             )
             if target_vector is None:
-                raise ValueError("no norm-compatible complementary vector extends the partial isometry")
+                raise ValueError(
+                    "no norm-compatible complementary vector extends the partial isometry"
+                )
 
         scalars = field.regular_module()
         frame = Modules(field).biproduct((self.domain(), scalars))
         source_map = frame.from_summands(
-            source_inclusion, Modules(field).Mor(scalars, source)(lambda label: source_vector)
+            source_inclusion,
+            Modules(field).Mor(scalars, source)(lambda label: source_vector),
         )
         target_map = frame.from_summands(
-            target_inclusion * self, Modules(field).Mor(scalars, target)(lambda label: target_vector)
+            target_inclusion * self,
+            Modules(field).Mor(scalars, target)(lambda label: target_vector),
         )
         extended_map = target_map * source_map.section()
-        extension = source.Isom(target)(lambda label: extended_map(source.module_generator(label)))
+        extension = source.Isom(target)(
+            lambda label: extended_map(source.module_generator(label))
+        )
         points = locus.object()
         return points.inclusion()(points(extension))
 
@@ -1728,8 +1935,12 @@ class LatticeIsometryMethods:
         if target.base_ring() is not ring:
             raise ValueError("integral restriction requires a common base ring")
         fraction_map = ring.fraction_field_map()
-        if self.domain() is not source.base_change(fraction_map) or self.codomain() is not target.base_change(fraction_map):
-            raise ValueError("the isometry must join the selected lattices' fraction-field extensions")
+        if self.domain() is not source.base_change(
+            fraction_map
+        ) or self.codomain() is not target.base_change(fraction_map):
+            raise ValueError(
+                "the isometry must join the selected lattices' fraction-field extensions"
+            )
         restrict = Modules(fraction_map.codomain()).restriction_of_scalars(fraction_map)
         source_inclusion = ModulesOverIntegralDomains(ring)(source).generic_fibre_map()
         target_inclusion = ModulesOverIntegralDomains(ring)(target).generic_fibre_map()
@@ -1747,18 +1958,29 @@ class LatticeIsometryMethods:
             coordinates = rational_matrix.change_ring(SageZZ)
             if int(coordinates.determinant()) not in (1, -1):
                 return None
-            forward = _morphism_from_engine_matrix(source.module_category().Mor(source, target), coordinates)
+            forward = _morphism_from_engine_matrix(
+                source.module_category().Mor(source, target), coordinates
+            )
             backward = _morphism_from_engine_matrix(
-                source.module_category().Mor(target, source), coordinates.inverse().change_ring(SageZZ)
+                source.module_category().Mor(target, source),
+                coordinates.inverse().change_ring(SageZZ),
             )
         else:
-            linear = rational_source.module_category().Mor(rational_source, rational_target)(self)
-            forward = (restrict(linear) * source_inclusion).factor_through_or_none(target_inclusion)
+            linear = rational_source.module_category().Mor(
+                rational_source, rational_target
+            )(self)
+            forward = (restrict(linear) * source_inclusion).factor_through_or_none(
+                target_inclusion
+            )
             if forward is None:
                 return None
             inverse = self.inverse()
-            inverse_linear = rational_target.module_category().Mor(rational_target, rational_source)(inverse)
-            backward = (restrict(inverse_linear) * target_inclusion).factor_through_or_none(source_inclusion)
+            inverse_linear = rational_target.module_category().Mor(
+                rational_target, rational_source
+            )(inverse)
+            backward = (
+                restrict(inverse_linear) * target_inclusion
+            ).factor_through_or_none(source_inclusion)
             if backward is None:
                 return None
         module_isomorphism = Modules(ring).Core().Mor(source, target)(forward, backward)
@@ -1773,28 +1995,40 @@ class LatticeIsometryMethods:
         is the integral image submodule, which may have nontrivial index.
         For ``diag(2,1/2)`` on U, these are 2, 4, and index 4 respectively.
         """
-        from sage_extensions.categories.modules.framed.formed.form_modules import FormModules
+        from sage_extensions.categories.modules.framed.formed.form_modules import (
+            FormModules,
+        )
 
         ideal = self.denominator_ideal(source, target)
         (scale,) = tuple(ideal.ideal_generators())
         ring = source.base_ring()
         field_map = ring.fraction_field_map()
         restrict = Modules(field_map.codomain()).restriction_of_scalars(field_map)
-        rational = restrict(self) * ModulesOverIntegralDomains(ring)(source).generic_fibre_map()
+        rational = (
+            restrict(self)
+            * ModulesOverIntegralDomains(ring)(source).generic_fibre_map()
+        )
         scaled = Modules(ring).Mor(source, rational.codomain())(
             lambda label: rational.codomain().scalar_multiple(
                 scale, rational(source.module_generator(label))
             )
         )
-        integral = scaled.factor_through_or_none(ModulesOverIntegralDomains(ring)(target).generic_fibre_map())
+        integral = scaled.factor_through_or_none(
+            ModulesOverIntegralDomains(ring)(target).generic_fibre_map()
+        )
         if integral is None:
-            raise ArithmeticError("the denominator ideal failed to clear the rational map")
+            raise ArithmeticError(
+                "the denominator ideal failed to clear the rational map"
+            )
         values = ring.regular_module()
         value_map = Modules(ring).Mor(values, values)(
-            lambda label: values.scalar_multiple(scale * scale, values.module_generator(label))
+            lambda label: values.scalar_multiple(
+                scale * scale, values.module_generator(label)
+            )
         )
         return FormModules(ring).Mono(source, target)(
-            integral, value_morphism=value_map,
+            integral,
+            value_morphism=value_map,
             denominator_clearing=(self, ideal, scale),
         )
 
@@ -1809,15 +2043,23 @@ class LatticeIsometryMethods:
         module_isomorphism = self._underlying_module_isomorphism
         if module_isomorphism is not None:
             target = codomain.Isom(self.domain())
-            reverse = codomain.module_category().Core().Mor(
-                codomain,
-                self.domain(),
-            )._from_known_inverse_pair(
-                module_isomorphism.inverse().forward(),
-                module_isomorphism.forward(),
+            reverse = (
+                codomain.module_category()
+                .Core()
+                .Mor(
+                    codomain,
+                    self.domain(),
+                )
+                ._from_known_inverse_pair(
+                    module_isomorphism.inverse().forward(),
+                    module_isomorphism.forward(),
+                )
             )
             return target.element_class(target, reverse)
-        if self.domain().module_rank().is_finite() and codomain.module_rank().is_finite():
+        if (
+            self.domain().module_rank().is_finite()
+            and codomain.module_rank().is_finite()
+        ):
             from sage_extensions.rings.real import RR
 
             if codomain.base_ring() is RR:
@@ -1855,7 +2097,9 @@ class LatticeIsometryMethods:
             return codomain.Isom(self.domain())._isometry_from_column_matrix(
                 forward_matrix.inverse()
             )
-        return codomain.Isom(self.domain())(lambda label: self.lift(codomain.module_generator(label)))
+        return codomain.Isom(self.domain())(
+            lambda label: self.lift(codomain.module_generator(label))
+        )
 
     def __invert__(self):
         return self.inverse()
@@ -1929,11 +2173,16 @@ class LatticeIsometryMethods:
     def determinant(self):
         r"""Return the determinant of this automorphism/isometry tensor."""
         if self.domain().module_rank() != self.codomain().module_rank():
-            raise ValueError(f"{self} has no determinant: its domain has rank {self.domain().module_rank()} and its codomain has rank {self.codomain().module_rank()}")
+            raise ValueError(
+                f"{self} has no determinant: its domain has rank {self.domain().module_rank()} and its codomain has rank {self.codomain().module_rank()}"
+            )
         return _module_matrix(self).determinant()
 
     def __mul__(self, other):
-        if isinstance(other, LatticeIsometryMethods) and other.codomain() is self.domain():
+        if (
+            isinstance(other, LatticeIsometryMethods)
+            and other.codomain() is self.domain()
+        ):
             return self.parent().compose(self, other)
         return super().__mul__(other)
 
@@ -1968,10 +2217,16 @@ class LatticeIsometryMethods:
     def invariant_lattice(self):
         r"""Return ``ker(self-id)`` as a formed subobject of the lattice."""
         if self.domain() is not self.codomain():
-            raise ValueError(f"{self} has no invariant lattice: it is an isometry from {self.domain()} to {self.codomain()}, not an automorphism of one lattice")
+            raise ValueError(
+                f"{self} has no invariant lattice: it is an isometry from {self.domain()} to {self.codomain()}, not an automorphism of one lattice"
+            )
         lattice = self.domain()
 
-        difference = lattice.module_category().Mor(lattice, lattice)(tuple(self(generator) - generator for generator in lattice.module_generators()))
+        difference = lattice.module_category().Mor(lattice, lattice)(
+            tuple(
+                self(generator) - generator for generator in lattice.module_generators()
+            )
+        )
         return difference.kernel()
 
     @cached_method
@@ -1994,7 +2249,9 @@ class LatticeIsometryMethods:
         complement; it is not the module quotient ``L/(self-id)L``.
         """
         if self.domain() is not self.codomain():
-            raise ValueError(f"{self} cuts out no primitive extension: it is an isometry from {self.domain()} to {self.codomain()}, not an automorphism of one lattice")
+            raise ValueError(
+                f"{self} cuts out no primitive extension: it is an isometry from {self.domain()} to {self.codomain()}, not an automorphism of one lattice"
+            )
         from sage_extensions.categories.lattice_centralizers import (
             IsometryPrimitiveExtension,
         )
@@ -2032,7 +2289,9 @@ class LatticeIsometryMethods:
                 iterate = self(iterate)
             return total
 
-        evaluated = lattice.module_category().Mor(lattice, lattice)({label: image(label) for label in lattice.module_generating_set()})
+        evaluated = lattice.module_category().Mor(lattice, lattice)(
+            {label: image(label) for label in lattice.module_generating_set()}
+        )
         return evaluated.kernel()
 
     @cached_method
@@ -2063,7 +2322,10 @@ class LatticeIsometryMethods:
 
     def equivariant_isometry_to(self, other):
         r"""Return ``h`` with ``h*self = other*h`` when exactly decidable."""
-        if self.domain() is not self.codomain() or other.domain() is not other.codomain():
+        if (
+            self.domain() is not self.codomain()
+            or other.domain() is not other.codomain()
+        ):
             raise ValueError(
                 f"an equivariant isometry from {self} to {other} requires both to be "
                 f"automorphisms of one lattice each, but they are maps "
@@ -2148,7 +2410,9 @@ class LatticeIsometryMethods:
 
         flags = tuple(flags)
         if any(flag.isometry() != self for flag in flags):
-            raise ValueError(f"the flags {flags} are not all stable flags of {self}: some flag belongs to a different automorphism")
+            raise ValueError(
+                f"the flags {flags} are not all stable flags of {self}: some flag belongs to a different automorphism"
+            )
         return _equivariant_finite_orbit_decomposition(
             self,
             flags,
@@ -2177,7 +2441,9 @@ class LatticeIsometryMethods:
         )
         images = {}
         for domain_label, label in zip(
-            self.domain().module_generating_set(), source.module_generating_set(), strict=True
+            self.domain().module_generating_set(),
+            source.module_generating_set(),
+            strict=True,
         ):
             dual_image = sum(
                 (
@@ -2250,7 +2516,9 @@ class LatticeIsometryMethods:
     def cyclic_subgroup(self):
         r"""Return the literal subgroup ``<self> <= O(L)``."""
         if self.domain() is not self.codomain():
-            raise ValueError(f"{self} generates no cyclic subgroup of an orthogonal group: it is an isometry from {self.domain()} to {self.codomain()}, not an automorphism")
+            raise ValueError(
+                f"{self} generates no cyclic subgroup of an orthogonal group: it is an isometry from {self.domain()} to {self.codomain()}, not an automorphism"
+            )
 
         return CyclicGroups()(self)
 
@@ -2280,7 +2548,9 @@ class LatticeIsometryMethods:
         image = _tensor_view(self).change_ring(rationals) * vector
         pairing = gram.contract(vector, image)
         if pairing == rationals.zero():
-            raise ArithmeticError(f"the positive vector {vector} of {lattice} is orthogonal to its image {image} under {self}, which is impossible in signature (1,n)")
+            raise ArithmeticError(
+                f"the positive vector {vector} of {lattice} is orthogonal to its image {image} under {self}, which is impossible in signature (1,n)"
+            )
         return bool(pairing > rationals.zero())
 
     @cached_method
@@ -2306,17 +2576,28 @@ class LatticeIsometryMethods:
             f"the image of the centralizer of {self} in O(A_L) is computed only for ZZ-lattices, but {lattice} is over {lattice.base_ring()}"
         )
         if not lattice.module_rank().is_finite() or not lattice.is_nondegenerate():
-            raise ValueError(f"the image of the centralizer of {self} in O(A_L) requires {lattice} to be a nondegenerate lattice of finite rank")
+            raise ValueError(
+                f"the image of the centralizer of {self} in O(A_L) requires {lattice} to be a nondegenerate lattice of finite rank"
+            )
         if lattice.is_unimodular():
             return lattice.discriminant_group().orthogonal_group().subgroup_on(())
 
         action = _engine_row_action_matrix(self).change_ring(SageZZ)
         minimal = action.minpoly()
         definite = lattice.is_definite()
-        assert definite is True or definite is False, f"whether {lattice} is definite is undecided: {definite}"
-        if minimal.is_cyclotomic() and minimal.degree() >= 2 and lattice.module_rank() > minimal.degree() and definite is False:
+        assert definite is True or definite is False, (
+            f"whether {lattice} is definite is undecided: {definite}"
+        )
+        if (
+            minimal.is_cyclotomic()
+            and minimal.degree() >= 2
+            and lattice.module_rank() > minimal.degree()
+            and definite is False
+        ):
             if not lattice.is_even():
-                raise ValueError(f"the image of the centralizer of {self} in O(A_L) is computed by hermitian Miranda--Morrison theory only for even lattices, but {lattice} is odd")
+                raise ValueError(
+                    f"the image of the centralizer of {self} in O(A_L) is computed by hermitian Miranda--Morrison theory only for even lattices, but {lattice} is odd"
+                )
             return _hermitian_miranda_morrison_image(self, action)
 
         if not minimal.is_cyclotomic():
@@ -2328,13 +2609,17 @@ class LatticeIsometryMethods:
                     f"the cyclotomic centralizer image of {self} requires "
                     "an isometry of finite order"
                 )
-            return self.cyclotomic_decomposition(order).glued_centralizer_discriminant_image()
+            return self.cyclotomic_decomposition(
+                order
+            ).glued_centralizer_discriminant_image()
 
         representation = lattice.discriminant_representation()
-        return representation.codomain().subgroup_on(tuple(
-            representation(generator)
-            for generator in self.centralizer_group().group_generators()
-        ))
+        return representation.codomain().subgroup_on(
+            tuple(
+                representation(generator)
+                for generator in self.centralizer_group().group_generators()
+            )
+        )
 
 
 def _hermitian_miranda_morrison_image(isometry, action):
@@ -2349,20 +2634,37 @@ def _hermitian_miranda_morrison_image(isometry, action):
 
     lattice = isometry.domain()
     gram = _engine_component_matrix(lattice.gram_tensor()).change_ring(SageZZ)
-    matrices, _order = _hermitian_miranda_morrison._centralizer_image_matrices(gram, action)
+    matrices, _order = _hermitian_miranda_morrison._centralizer_image_matrices(
+        gram, action
+    )
     form = lattice.discriminant_group()
     projection = lattice.discriminant_projection()
     dual = projection.domain()
-    classes = tuple(projection(dual.module_generator(label)) for label in dual.module_generating_set())
+    classes = tuple(
+        projection(dual.module_generator(label))
+        for label in dual.module_generating_set()
+    )
     orthogonal_group = form.orthogonal_group()
     generators = []
     for matrix in matrices:
-        forward = form.module_category().Mor(form, form)({
-            label: sum((int(entry) * image for entry, image in zip(row, classes, strict=True)), form.zero())
-            for label, row in zip(form.module_generating_set(), matrix.rows(), strict=True)
-        })
+        forward = form.module_category().Mor(form, form)(
+            {
+                label: sum(
+                    (
+                        int(entry) * image
+                        for entry, image in zip(row, classes, strict=True)
+                    ),
+                    form.zero(),
+                )
+                for label, row in zip(
+                    form.module_generating_set(), matrix.rows(), strict=True
+                )
+            }
+        )
         isometry_on_form = _torsion_form_isometry(
-            forward, forward.inverse(), quadratic=True,
+            forward,
+            forward.inverse(),
+            quadratic=True,
         )
         generators.append(orthogonal_group.from_morphism(isometry_on_form))
     return orthogonal_group.subgroup_on(tuple(generators))
@@ -2397,13 +2699,18 @@ class LatticeMor(CategoricalMor):
 
     def _morphism_from_images(self, images):
         if isinstance(images, (Map, CategoricalArrow)):
-            if images.domain() is not self.domain() or images.codomain() is not self.codomain():
+            if (
+                images.domain() is not self.domain()
+                or images.codomain() is not self.codomain()
+            ):
                 raise ValueError(
                     f"the morphism {images} goes from {images.domain()} to {images.codomain()}, so it is not a lattice morphism from {self.domain()} to {self.codomain()}"
                 )
             if images.parent() is self:
                 return images
-            _refuse_foreign_arrow(self, images, "use the functor between the source and target categories")
+            _refuse_foreign_arrow(
+                self, images, "use the functor between the source and target categories"
+            )
         if isinstance(images, dict):
             images = _labelled_generator_images(self.domain(), images)
         return self.element_class(self, images)
@@ -2412,7 +2719,9 @@ class LatticeMor(CategoricalMor):
         if isinstance(function, (Map, CategoricalArrow)):
             return self(function)
         if not callable(function):
-            raise TypeError(f"{function} cannot define a lattice morphism from {self.domain()} to {self.codomain()}: it is not a function of the elements of {self.domain()}")
+            raise TypeError(
+                f"{function} cannot define a lattice morphism from {self.domain()} to {self.codomain()}: it is not a function of the elements of {self.domain()}"
+            )
         source = self.domain()
         return self.element_class(
             self,
@@ -2423,7 +2732,9 @@ class LatticeMor(CategoricalMor):
     @cached_method
     def identity(self):
         if self.domain() is not self.codomain():
-            raise ValueError(f"there is no identity morphism from {self.domain()} to {self.codomain()}: they are different lattices")
+            raise ValueError(
+                f"there is no identity morphism from {self.domain()} to {self.codomain()}: they are different lattices"
+            )
         identity = self.elementwise(lambda element: element)
         identity._preamble_lattice_identity = True
         return identity
@@ -2459,13 +2770,18 @@ class LatticeEmbeddingMor(CategoricalMor):
 
     def _morphism_from_images(self, images):
         if isinstance(images, (Map, CategoricalArrow)):
-            if images.domain() is not self.domain() or images.codomain() is not self.codomain():
+            if (
+                images.domain() is not self.domain()
+                or images.codomain() is not self.codomain()
+            ):
                 raise ValueError(
                     f"the morphism {images} goes from {images.domain()} to {images.codomain()}, so it is not a lattice embedding of {self.domain()} into {self.codomain()}"
                 )
             if images.parent() is self:
                 return images
-            _refuse_foreign_arrow(self, images, "use the functor between the source and target categories")
+            _refuse_foreign_arrow(
+                self, images, "use the functor between the source and target categories"
+            )
         if isinstance(images, dict):
             images = _labelled_generator_images(self.domain(), images)
         return self.element_class(self, images)
@@ -2474,7 +2790,9 @@ class LatticeEmbeddingMor(CategoricalMor):
         if isinstance(function, (Map, CategoricalArrow)):
             return self(function)
         if not callable(function):
-            raise TypeError(f"{function} cannot define a lattice embedding of {self.domain()} into {self.codomain()}: it is not a function of the elements of {self.domain()}")
+            raise TypeError(
+                f"{function} cannot define a lattice embedding of {self.domain()} into {self.codomain()}: it is not a function of the elements of {self.domain()}"
+            )
         source = self.domain()
         return self.element_class(
             self,
@@ -2503,7 +2821,11 @@ class LatticeEmbeddingMor(CategoricalMor):
         packet = self.base_category().category_packet()
         source = self.domain()
         target = self.codomain()
-        inherited = [superpacket.Monos().Of(source, target) for superpacket in packet.super_packets() if source in superpacket.C() and target in superpacket.C()]
+        inherited = [
+            superpacket.Monos().Of(source, target)
+            for superpacket in packet.super_packets()
+            if source in superpacket.C() and target in superpacket.C()
+        ]
         return [packet.Mors().Of(source, target), *inherited]
 
     def _repr_(self):
@@ -2517,7 +2839,11 @@ class LatticeEmbeddingMor(CategoricalMor):
         enumerated shell by shell.
         """
         target = self.codomain()
-        return target.base_ring() is _owned_integers() and target.module_rank().is_finite() and target.is_definite()
+        return (
+            target.base_ring() is _owned_integers()
+            and target.module_rank().is_finite()
+            and target.is_definite()
+        )
 
     def _codomain_is_even_unimodular_indefinite(self) -> bool:
         target = self.codomain()
@@ -2529,7 +2855,12 @@ class LatticeEmbeddingMor(CategoricalMor):
             return False
         _signature = target.signature_pair()
         positive, negative = _signature.first(), _signature.second()
-        return positive > 0 and negative > 0 and target.is_even() and target.is_unimodular()
+        return (
+            positive > 0
+            and negative > 0
+            and target.is_even()
+            and target.is_unimodular()
+        )
 
     def even_overlattice_inclusions(self):
         r"""Return the finite even-overlattice sweep used by Nikulin existence."""
@@ -2563,11 +2894,15 @@ class LatticeEmbeddingMor(CategoricalMor):
             f"the source of smaller rank and an indefinite target"
         )
         if data is False:
-            raise ValueError(f"there is no primitive embedding of {self.domain()} into {self.codomain()}")
+            raise ValueError(
+                f"there is no primitive embedding of {self.domain()} into {self.codomain()}"
+            )
         return self._reconstruct_target_primitive_embedding(data)
 
     @cached_method
-    def _integral_embedding_factorization(self) -> tuple[LatticeEmbeddingMethods, CategoricalMor] | bool:
+    def _integral_embedding_factorization(
+        self,
+    ) -> tuple[LatticeEmbeddingMethods, CategoricalMor] | bool:
         r"""Find a finite overlattice factorization, or decide there is none.
 
         For nondegenerate ZZ endpoints of finite rank and an indefinite target,
@@ -2594,7 +2929,9 @@ class LatticeEmbeddingMor(CategoricalMor):
             and source.is_nondegenerate()
             and target.is_nondegenerate()
             and not target.is_definite()
-        ), "the finite integral embedding factorization needs nondegenerate ZZ endpoints and an indefinite target"
+        ), (
+            "the finite integral embedding factorization needs nondegenerate ZZ endpoints and an indefinite target"
+        )
         if source.module_rank() > target.module_rank():
             return False
         for inclusion in source.integral_overlattice_inclusions():
@@ -2646,7 +2983,12 @@ class LatticeEmbeddingMor(CategoricalMor):
             )
         )
         composed = target_prime_to_target * inclusion * source_to_prime
-        embedding = self(tuple(composed(source.module_generator(label)) for label in source.module_generating_set()))
+        embedding = self(
+            tuple(
+                composed(source.module_generator(label))
+                for label in source.module_generating_set()
+            )
+        )
         embedding.validate_primitivity(check=False)
         return embedding
 
@@ -2843,8 +3185,13 @@ class LatticeEmbeddingMor(CategoricalMor):
             ):
                 images = tuple(
                     sum(
-                        (vector * _owned_engine_element(ring, coordinates[position * width + index])
-                         for index, vector in enumerate(target_generators)),
+                        (
+                            vector
+                            * _owned_engine_element(
+                                ring, coordinates[position * width + index]
+                            )
+                            for index, vector in enumerate(target_generators)
+                        ),
                         target.zero(),
                     )
                     for position in range(len(source_generators))
@@ -2861,7 +3208,10 @@ class LatticeEmbeddingMor(CategoricalMor):
                 return
         source_generators = tuple(source.module_generators())
         source_gram = source.gram_tensor()
-        pools = tuple(tuple(target.vectors_of_square(source_gram[index, index])) for index in range(len(source_generators)))
+        pools = tuple(
+            tuple(target.vectors_of_square(source_gram[index, index]))
+            for index in range(len(source_generators))
+        )
 
         def assign(placed):
             position = len(placed)
@@ -2869,7 +3219,10 @@ class LatticeEmbeddingMor(CategoricalMor):
                 yield self(tuple(placed))
                 return
             for candidate in pools[position]:
-                if all(target.b(placed[index], candidate) == source_gram[index, position] for index in range(position)):
+                if all(
+                    target.b(placed[index], candidate) == source_gram[index, position]
+                    for index in range(position)
+                ):
                     yield from assign((*placed, candidate))
 
         yield from assign(())
@@ -2935,17 +3288,23 @@ class LatticeEmbeddingMor(CategoricalMor):
         if target.module_rank() == cardinal(0):
             return True
         if (
-            (source.base_ring() in OwnedFields() or source.base_ring() is _owned_integers())
+            (
+                source.base_ring() in OwnedFields()
+                or source.base_ring() is _owned_integers()
+            )
             and source.module_rank().is_finite()
             and target.module_rank().is_finite()
             and source.module_rank() > target.module_rank()
         ):
             return True
-        from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+        from sage_extensions.categories.rings.ring_foundation import (
+            _owned_real_algebraic_numbers,
+        )
         from sage_extensions.rings.real import RR
 
         if (
-            source.base_ring() in (_owned_rationals(), _owned_real_algebraic_numbers(), RR)
+            source.base_ring()
+            in (_owned_rationals(), _owned_real_algebraic_numbers(), RR)
             and source.module_rank().is_finite()
             and target.module_rank().is_finite()
             and source.is_nondegenerate()
@@ -2959,12 +3318,18 @@ class LatticeEmbeddingMor(CategoricalMor):
                     or source_signature.second() > target_signature.second()
                 )
             difference = target + source.twist(-source.base_ring().one())
-            return difference.witt_index() < _owned_integers()(source.module_rank().finite_value())
+            return difference.witt_index() < _owned_integers()(
+                source.module_rank().finite_value()
+            )
         if self._codomain_is_definite_over_integers():
             for _embedding in self:
                 return False
             return True
-        if source.module_rank().is_finite() and target.module_rank().is_finite() and source.module_rank() == target.module_rank():
+        if (
+            source.module_rank().is_finite()
+            and target.module_rank().is_finite()
+            and source.module_rank() == target.module_rank()
+        ):
             match source.Isom(target).is_empty():
                 case True if source.base_ring() in OwnedFields():
                     return True
@@ -2982,7 +3347,12 @@ class LatticeEmbeddingMor(CategoricalMor):
                 case True:
                     _signature = self.codomain().signature_pair()
                     positive, negative = _signature.first(), _signature.second()
-                    return not any(inclusion.codomain().embeds_in_even_unimodular(positive, negative) for inclusion in self.even_overlattice_inclusions())
+                    return not any(
+                        inclusion.codomain().embeds_in_even_unimodular(
+                            positive, negative
+                        )
+                        for inclusion in self.even_overlattice_inclusions()
+                    )
         if (
             source.base_ring() is _owned_integers()
             and source.module_rank().is_finite()
@@ -3011,8 +3381,13 @@ class LatticeEmbeddingMor(CategoricalMor):
         source = self.domain()
         target = self.codomain()
         ring = source.base_ring()
-        if isinstance(self, LatticeIsometryMor) and source.module_rank() != target.module_rank():
-            raise ValueError(f"there is no isometry from {source} to {target}: the dimensions differ")
+        if (
+            isinstance(self, LatticeIsometryMor)
+            and source.module_rank() != target.module_rank()
+        ):
+            raise ValueError(
+                f"there is no isometry from {source} to {target}: the dimensions differ"
+            )
         source_diagonalization = source.diagonalization()
         target_diagonalization = target.diagonalization()
         diagonal_source = source_diagonalization.domain()
@@ -3021,15 +3396,25 @@ class LatticeEmbeddingMor(CategoricalMor):
         for label in diagonal_target.module_generating_set():
             vector = target_diagonalization(diagonal_target.module_generator(label))
             square = target.q(vector)
-            sign = ring._sign_of_nonzero(square) if ring is RR else (1 if square > ring.zero() else -1)
+            sign = (
+                ring._sign_of_nonzero(square)
+                if ring is RR
+                else (1 if square > ring.zero() else -1)
+            )
             available[sign].append((label, vector, square))
         images = []
         inverse_images = {}
         for generator in diagonal_source.module_generators():
             square = diagonal_source.q(generator)
-            sign = ring._sign_of_nonzero(square) if ring is RR else (1 if square > ring.zero() else -1)
+            sign = (
+                ring._sign_of_nonzero(square)
+                if ring is RR
+                else (1 if square > ring.zero() else -1)
+            )
             if not available[sign]:
-                raise ValueError(f"there is no lattice embedding of {source} into {target}")
+                raise ValueError(
+                    f"there is no lattice embedding of {source} into {target}"
+                )
             label, vector, target_square = available[sign].pop()
             if ring is RR:
                 ratio = ring._divide_by_nonzero(square, target_square)
@@ -3038,24 +3423,40 @@ class LatticeEmbeddingMor(CategoricalMor):
                 scale = (square / target_square).sqrt()
             images.append(vector * scale)
             if isinstance(self, LatticeIsometryMor):
-                reciprocal = ring._divide_by_nonzero(ring.one(), scale) if ring is RR else ring.one() / scale
+                reciprocal = (
+                    ring._divide_by_nonzero(ring.one(), scale)
+                    if ring is RR
+                    else ring.one() / scale
+                )
                 inverse_images[label] = source_diagonalization(generator) * reciprocal
-        diagonal_embedding = diagonal_source.module_category().Mor(diagonal_source, target)(tuple(images))
+        diagonal_embedding = diagonal_source.module_category().Mor(
+            diagonal_source, target
+        )(tuple(images))
         inverse = source_diagonalization.inverse()
         forward_images = tuple(
             diagonal_embedding(inverse(generator))
             for generator in source.module_generators()
         )
         if isinstance(self, LatticeIsometryMor):
-            diagonal_inverse = diagonal_target.module_category().Mor(diagonal_target, source)(inverse_images)
+            diagonal_inverse = diagonal_target.module_category().Mor(
+                diagonal_target, source
+            )(inverse_images)
             target_inverse = target_diagonalization.inverse()
             forward = source.module_category().Mor(source, target)(forward_images)
-            backward = target.module_category().Mor(target, source)(tuple(
-                diagonal_inverse(target_inverse(generator))
-                for generator in target.module_generators()
-            ))
-            module_isomorphism = source.module_category().Core().Mor(source, target)._from_known_inverse_pair(
-                forward, backward,
+            backward = target.module_category().Mor(target, source)(
+                tuple(
+                    diagonal_inverse(target_inverse(generator))
+                    for generator in target.module_generators()
+                )
+            )
+            module_isomorphism = (
+                source.module_category()
+                .Core()
+                .Mor(source, target)
+                ._from_known_inverse_pair(
+                    forward,
+                    backward,
+                )
             )
             return self.element_class(self, module_isomorphism)
         return self(forward_images)
@@ -3116,14 +3517,20 @@ class LatticeEmbeddingMor(CategoricalMor):
         if self.domain().module_rank() == cardinal(0):
             return self(())
         if self.codomain().module_rank() == cardinal(0):
-            raise ValueError(f"there is no lattice embedding of {self.domain()} into {self.codomain()}")
+            raise ValueError(
+                f"there is no lattice embedding of {self.domain()} into {self.codomain()}"
+            )
         if self._codomain_is_definite_over_integers():
             for embedding in self:
                 return embedding
-            raise ValueError(f"there is no lattice embedding of {self.domain()} into {self.codomain()}")
+            raise ValueError(
+                f"there is no lattice embedding of {self.domain()} into {self.codomain()}"
+            )
         source = self.domain()
         target = self.codomain()
-        from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+        from sage_extensions.categories.rings.ring_foundation import (
+            _owned_real_algebraic_numbers,
+        )
         from sage_extensions.rings.real import RR
 
         if (
@@ -3144,13 +3551,20 @@ class LatticeEmbeddingMor(CategoricalMor):
             )
         ):
             isometry = source.Isom(target).an_element()
-            return self(tuple(isometry(source.module_generator(label)) for label in source.module_generating_set()))
+            return self(
+                tuple(
+                    isometry(source.module_generator(label))
+                    for label in source.module_generating_set()
+                )
+            )
         target_embedding_data = self._target_primitive_embedding_data()
         if target_embedding_data is not None and target_embedding_data is not False:
             return self._target_primitive_embedding()
         if self._codomain_is_even_unimodular_indefinite():
             if self.is_empty():
-                raise ValueError(f"there is no lattice embedding of {self.domain()} into {self.codomain()}")
+                raise ValueError(
+                    f"there is no lattice embedding of {self.domain()} into {self.codomain()}"
+                )
             _signature = self.codomain().signature_pair()
             positive, negative = _signature.first(), _signature.second()
             for inclusion in self.even_overlattice_inclusions():
@@ -3161,7 +3575,12 @@ class LatticeEmbeddingMor(CategoricalMor):
                 constructed = primitive.codomain()
                 transport = constructed.Isom(self.codomain()).an_element()
                 composed = transport * primitive * inclusion
-                return self(tuple(composed(self.domain().module_generator(label)) for label in self.domain().module_generating_set()))
+                return self(
+                    tuple(
+                        composed(self.domain().module_generator(label))
+                        for label in self.domain().module_generating_set()
+                    )
+                )
             raise ArithmeticError(
                 f"Nikulin's criterion says {self.domain()} embeds into the even unimodular "
                 f"lattice {self.codomain()}, but no even overlattice of {self.domain()} "
@@ -3176,7 +3595,9 @@ class LatticeEmbeddingMor(CategoricalMor):
         ):
             factorization = self._integral_embedding_factorization()
             if factorization is False:
-                raise ValueError(f"there is no lattice embedding of {source} into {target}")
+                raise ValueError(
+                    f"there is no lattice embedding of {source} into {target}"
+                )
             inclusion, embeddings = factorization
             primitive = embeddings.an_element()
             composite = primitive.module_morphism() * inclusion.module_morphism()
@@ -3191,8 +3612,13 @@ class LatticeEmbeddingMor(CategoricalMor):
             and target.module_rank().is_finite()
             and source.is_nondegenerate()
         ):
-            if source.base_ring() is _owned_rationals() and self._emptiness_decision() is True:
-                raise ValueError(f"there is no lattice embedding of {source} into {target}")
+            if (
+                source.base_ring() is _owned_rationals()
+                and self._emptiness_decision() is True
+            ):
+                raise ValueError(
+                    f"there is no lattice embedding of {source} into {target}"
+                )
             for embedding in self:
                 return embedding
             raise ValueError(f"there is no lattice embedding of {source} into {target}")
@@ -3238,7 +3664,10 @@ def _orthogonal_group_is_finite_by_theorem(lattice) -> bool:
     not routed either; its group is infinite by Pell's equation, whose
     solvability has no opened source here.
     """
-    if _engine_ring(lattice.base_ring()) is not SageZZ or not lattice.module_rank().is_finite():
+    if (
+        _engine_ring(lattice.base_ring()) is not SageZZ
+        or not lattice.module_rank().is_finite()
+    ):
         return False
     from sage_extensions.categories.lattices import RootLattices
 
@@ -3249,7 +3678,6 @@ def _orthogonal_group_is_finite_by_theorem(lattice) -> bool:
         if minus_determinant != 0 and minus_determinant.is_square():
             return True
     return lattice.is_definite()
-
 
 
 def _summandwise_isometry(source, target):
@@ -3354,10 +3782,16 @@ def _definite_isometry_matrix(domain_gram, codomain_gram, sign):
     target_pari = pari(2 * sign * target_form)
     source_transformation = source_pari.qflllgram()
     target_transformation = target_pari.qflllgram()
-    reduced_source = (source_transformation.mattranspose() * source_pari * source_transformation).sage()
-    reduced_target = (target_transformation.mattranspose() * target_pari * target_transformation).sage()
+    reduced_source = (
+        source_transformation.mattranspose() * source_pari * source_transformation
+    ).sage()
+    reduced_target = (
+        target_transformation.mattranspose() * target_pari * target_transformation
+    ).sage()
     if reduced_source == reduced_target:
-        transformation = target_transformation.sage() * source_transformation.sage().inverse()
+        transformation = (
+            target_transformation.sage() * source_transformation.sage().inverse()
+        )
     elif _minimal_shell(reduced_source) != _minimal_shell(reduced_target):
         transformation = False
     else:
@@ -3365,13 +3799,24 @@ def _definite_isometry_matrix(domain_gram, codomain_gram, sign):
         if transformation is None:
             reduced_source_form = QuadraticForm(SageZZ, reduced_source)
             reduced_target_form = QuadraticForm(SageZZ, reduced_target)
-            transformation = reduced_target_form.is_globally_equivalent_to(reduced_source_form, return_matrix=True)
+            transformation = reduced_target_form.is_globally_equivalent_to(
+                reduced_source_form, return_matrix=True
+            )
         if transformation is not False:
-            transformation = target_transformation.sage() * transformation * source_transformation.sage().inverse()
+            transformation = (
+                target_transformation.sage()
+                * transformation
+                * source_transformation.sage().inverse()
+            )
     if transformation is False:
         return False
-    if abs(transformation.det()) != 1 or transformation.transpose() * codomain_gram * transformation != domain_gram:
-        raise ArithmeticError("the definite-isometry witness fails the integral form equation")
+    if (
+        abs(transformation.det()) != 1
+        or transformation.transpose() * codomain_gram * transformation != domain_gram
+    ):
+        raise ArithmeticError(
+            "the definite-isometry witness fails the integral form equation"
+        )
     transformation.set_immutable()
     return transformation
 
@@ -3410,17 +3855,23 @@ def _definite_automorphisms(gram):
         change_inverse = change.inverse()
         order_and_generators = pari(reduced).qfauto()
         return SageZZ(order_and_generators[0]), tuple(
-            engine_matrix(SageZZ, change * generator.sage() * change_inverse).transpose()
+            engine_matrix(
+                SageZZ, change * generator.sage() * change_inverse
+            ).transpose()
             for generator in order_and_generators[1]
         )
-    change = engine_matrix(SageZZ, [row for basis in summands for row in basis.rows()]).transpose()
+    change = engine_matrix(
+        SageZZ, [row for basis in summands for row in basis.rows()]
+    ).transpose()
     reduced = change.transpose() * gram * change
     blocks = []
     start = 0
     for basis in summands:
         blocks.append(tuple(range(start, start + basis.nrows())))
         start += basis.nrows()
-    block_grams = tuple(reduced.matrix_from_rows_and_columns(block, block) for block in blocks)
+    block_grams = tuple(
+        reduced.matrix_from_rows_and_columns(block, block) for block in blocks
+    )
     size = reduced.nrows()
     classes = []
     for position, block_gram in enumerate(block_grams):
@@ -3439,7 +3890,9 @@ def _definite_automorphisms(gram):
         first = members[0]
         first_block = blocks[first]
         order_and_generators = pari(block_grams[first]).qfauto()
-        order *= SageZZ(order_and_generators[0]) ** len(members) * factorial(len(members))
+        order *= SageZZ(order_and_generators[0]) ** len(members) * factorial(
+            len(members)
+        )
         for generator in order_and_generators[1]:
             local = generator.sage()
             embedded = identity_matrix(SageZZ, size)
@@ -3449,13 +3902,17 @@ def _definite_automorphisms(gram):
             column_generators.append(embedded)
         for position, witness in members[1:]:
             block = blocks[position]
-            if witness.transpose() * block_grams[first] * witness == block_grams[position]:
+            if (
+                witness.transpose() * block_grams[first] * witness
+                == block_grams[position]
+            ):
                 forward = witness
             else:
                 forward = witness.inverse()
-            assert forward.transpose() * block_grams[first] * forward == block_grams[position], (
-                "the qfisom witness does not carry one block form to the other"
-            )
+            assert (
+                forward.transpose() * block_grams[first] * forward
+                == block_grams[position]
+            ), "the qfisom witness does not carry one block form to the other"
             backward = forward.inverse()
             swap = identity_matrix(SageZZ, size)
             for index in first_block + block:
@@ -3476,6 +3933,7 @@ def _definite_automorphisms(gram):
         original = change * generator * change_inverse
         generators.append(engine_matrix(SageZZ, original).transpose())
     return order, tuple(generators)
+
 
 class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     r"""``Isom(L, M)``: the core Mor of ``Lattices(R)``, its isomorphisms being the isometries.
@@ -3508,10 +3966,12 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     def _from_inverse_computation(self, forward, inverse_computation):
         r"""Retain the core's forward lattice arrow and lazy inverse (``CoreMor``'s protected contract)."""
         base = self.core_category().base_category()
-        assert _category_accepts_morphism(base, self.domain(), self.codomain(), forward), (
-            f"{forward} is not a lattice morphism {self.domain()} -> {self.codomain()}"
+        assert _category_accepts_morphism(
+            base, self.domain(), self.codomain(), forward
+        ), f"{forward} is not a lattice morphism {self.domain()} -> {self.codomain()}"
+        return self.element_class(
+            self, forward, inverse_computation=inverse_computation
         )
-        return self.element_class(self, forward, inverse_computation=inverse_computation)
 
     def __init__(self, mor_family, domain, codomain) -> None:
         category = CoreMor._vertex_group_placement(domain, codomain)
@@ -3539,17 +3999,24 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     def _morphism_from_images(self, images):
         if isinstance(images, LatticeIsometryMethods):
             same_lattices = (
-                images.domain() is self.domain() and images.codomain() is self.codomain()
+                images.domain() is self.domain()
+                and images.codomain() is self.codomain()
             )
             if same_lattices and images.parent() is self:
                 return images
             if same_lattices:
-                _refuse_foreign_arrow(self, images, "use the functor between the source and target categories")
+                _refuse_foreign_arrow(
+                    self,
+                    images,
+                    "use the functor between the source and target categories",
+                )
             images = self._generator_images_of_an_equal_copy(images)
         if isinstance(images, (Map, CategoricalArrow)):
             _refuse_foreign_arrow(
-                self, images, "an isometry is given by its generator images, a function on elements or a "
-                "matrix; the scalar extension of an isometry is its base_change"
+                self,
+                images,
+                "an isometry is given by its generator images, a function on elements or a "
+                "matrix; the scalar extension of an isometry is its base_change",
             )
         if isinstance(images, dict):
             images = _labelled_generator_images(self.domain(), images)
@@ -3605,7 +4072,11 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         packet = self.base_category().category_packet()
         source = self.domain()
         target = self.codomain()
-        inherited = [superpacket.Isos().Of(source, target) for superpacket in packet.super_packets() if source in superpacket.C() and target in superpacket.C()]
+        inherited = [
+            superpacket.Isos().Of(source, target)
+            for superpacket in packet.super_packets()
+            if source in superpacket.C() and target in superpacket.C()
+        ]
         supers = [
             packet.Mors().Of(source, target),
             packet.Monos().Of(source, target),
@@ -3614,14 +4085,20 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         ]
         if self.aut_family() is not None:
             supers.append(packet.Ends().Of(source))
-            supers.extend(superpacket.Auts().Of(source) for superpacket in packet.super_packets() if source in superpacket.C())
+            supers.extend(
+                superpacket.Auts().Of(source)
+                for superpacket in packet.super_packets()
+                if source in superpacket.C()
+            )
         return _distinct_supercategories(supers)
 
     @object_level
     @cached_method
     def identity(self) -> LatticeIsometryMethods:
         if self.domain() is not self.codomain():
-            raise ValueError(f"there is no identity isometry from {self.domain()} to {self.codomain()}: they are different lattices")
+            raise ValueError(
+                f"there is no identity isometry from {self.domain()} to {self.codomain()}: they are different lattices"
+            )
         return self(lambda label: self.domain().module_generator(label))
 
     def one(self):
@@ -3660,7 +4137,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 return cardinal(1)
             if self.domain().is_definite():
                 return cardinal(int(self._engine_group().order()))
-            generated = self._engine_subgroup_from_generators(tuple(self._computed_group_generators()))
+            generated = self._engine_subgroup_from_generators(
+                tuple(self._computed_group_generators())
+            )
             if generated.is_finite():
                 return cardinal(int(generated.order()))
             return aleph(0)
@@ -3685,7 +4164,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             raise ValueError(
                 f"{automorphism} acts by postcomposition only on isometries {self.domain()} -> {self.codomain()}, but {isometry} lies in {element_parent(isometry)}"
             )
-        return self(lambda label: automorphism(isometry(self.domain().module_generator(label))))
+        return self(
+            lambda label: automorphism(isometry(self.domain().module_generator(label)))
+        )
 
     def transporter(self, source, target):
         r"""Return an orthogonal transporter.
@@ -3700,11 +4181,20 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         computation and its spanning hypothesis.
         """
         lattice = self.codomain()
-        if self.domain() is lattice and element_parent(source) is lattice and element_parent(target) is lattice:
+        if (
+            self.domain() is lattice
+            and element_parent(source) is lattice
+            and element_parent(target) is lattice
+        ):
             return self.vector_equivalence_witness(source, target)
-        from sage_extensions.categories.coloured_vector_families import _is_family_in, _transporter
+        from sage_extensions.categories.coloured_vector_families import (
+            _is_family_in,
+            _transporter,
+        )
 
-        if _is_family_in(source, self.domain()) and _is_family_in(target, self.codomain()):
+        if _is_family_in(source, self.domain()) and _is_family_in(
+            target, self.codomain()
+        ):
             return _transporter(self, source, target)
         if element_parent(source) is not self or element_parent(target) is not self:
             raise ValueError(
@@ -3713,7 +4203,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 f"{self.codomain()}, or two isometries {self.domain()} -> {self.codomain()}"
             )
         codomain = self.codomain()
-        return self.acting_group()(lambda label: target(source.lift(codomain.module_generator(label))))
+        return self.acting_group()(
+            lambda label: target(source.lift(codomain.module_generator(label)))
+        )
 
     @cached_method
     def discriminant_image_reflection_lifts(self, fixed_vector=None):
@@ -3743,15 +4235,24 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         """
         from itertools import chain, combinations
         from sage.libs.gap.libgap import libgap
-        from sage_extensions.categories.group.groups import _element_to_engine, _gap_model
+        from sage_extensions.categories.group.groups import (
+            _element_to_engine,
+            _gap_model,
+        )
 
         lattice = self.domain()
-        if (self.codomain() is not lattice or self is not lattice.O()
-                or lattice.base_ring() is not _owned_integers()):
+        if (
+            self.codomain() is not lattice
+            or self is not lattice.O()
+            or lattice.base_ring() is not _owned_integers()
+        ):
             return None
         rank = int(lattice.module_rank())
-        if (rank % 2 != 1 or lattice.form_content() != 2
-                or abs(lattice.determinant()) != 2 ** rank):
+        if (
+            rank % 2 != 1
+            or lattice.form_content() != 2
+            or abs(lattice.determinant()) != 2**rank
+        ):
             return None
         signature = lattice.signature_pair()
         if min(int(signature.first()), int(signature.second())) < 2:
@@ -3764,19 +4265,26 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             assert fixed_vector.parent() is lattice
             assert fixed_vector.is_primitive() is True and fixed_vector.q() == 0
             c = lattice.divided_discriminant_class(fixed_vector)
-            datum = libgap.Set([orthogonal._engine_abelian_element(c),
-                                orthogonal._engine_abelian_element(-c)])
+            datum = libgap.Set(
+                [
+                    orthogonal._engine_abelian_element(c),
+                    orthogonal._engine_abelian_element(-c),
+                ]
+            )
             upper = libgap.Stabilizer(engine, datum, libgap.OnSets)
         generated = libgap.TrivialSubgroup(engine)
         if generated == upper:
             return finite_ordered_set((self.one(),))
         basis = tuple(lattice.module_generators())
         lifts = []
-        for root in chain(basis,
-                          (a + b for a, b in combinations(basis, 2)),
-                          (a - b for a, b in combinations(basis, 2))):
-            if abs(root.q()) != 4 or (fixed_vector is not None
-                                     and lattice.b(root, fixed_vector) != 0):
+        for root in chain(
+            basis,
+            (a + b for a, b in combinations(basis, 2)),
+            (a - b for a, b in combinations(basis, 2)),
+        ):
+            if abs(root.q()) != 4 or (
+                fixed_vector is not None and lattice.b(root, fixed_vector) != 0
+            ):
                 continue
             reflection = lattice.reflection(root)
             image = _element_to_engine(orthogonal, reflection.discriminant_morphism())
@@ -3800,9 +4308,13 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     def discriminant_image(self):
         r"""Return the subgroup of O(A_L) that is the actual image of O(L)."""
         if self.domain() is not self.codomain():
-            raise ValueError(f"the isometries {self.domain()} -> {self.codomain()} form no group, so they have no image in the orthogonal group of a discriminant form")
+            raise ValueError(
+                f"the isometries {self.domain()} -> {self.codomain()} form no group, so they have no image in the orthogonal group of a discriminant form"
+            )
         target = self.domain().discriminant_group().O()
-        return target.subgroup(tuple(g.discriminant_morphism() for g in self.discriminant_image_lifts()))
+        return target.subgroup(
+            tuple(g.discriminant_morphism() for g in self.discriminant_image_lifts())
+        )
 
     def discriminant_lift(self, automorphism):
         r"""Return ``g in O(L)`` inducing ``automorphism`` on ``A_L``, or ``None``.
@@ -3845,7 +4357,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             letters = letters[::-1]
         lift = self.one()
         for index in letters:
-            lift = lift * (generators[index - 1] if index > 0 else ~generators[-index - 1])
+            lift = lift * (
+                generators[index - 1] if index > 0 else ~generators[-index - 1]
+            )
         if lift.discriminant_morphism() != automorphism:
             raise ArithmeticError(
                 f"the word-section lift of {automorphism} in O({lattice}) was checked against "
@@ -3904,7 +4418,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         lattice = self.domain()
         generators = lattice.discriminant_group().orthogonal_group().group_generators()
         labels = generators.index_set()
-        lifts = {label: self.discriminant_lift(generators.value(label)) for label in labels}
+        lifts = {
+            label: self.discriminant_lift(generators.value(label)) for label in labels
+        }
         for label, lift in lifts.items():
             assert lift is not None, (
                 f"cannot lift {generators.value(label)} along O(L) -> O(A_L) for L = {lattice}: it "
@@ -3914,7 +4430,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         return finite_indexed_family(
             labels,
             lambda label: lifts[label],
-            description=lambda lattice=lattice: f"lifts along O(L) -> O(A_L) of the group generators of O(A_L), L = {lattice}",
+            description=lambda lattice=lattice: (
+                f"lifts along O(L) -> O(A_L) of the group generators of O(A_L), L = {lattice}"
+            ),
         )
 
     def discriminant_factorization(self, isometry):
@@ -3997,7 +4515,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         the orbit search itself identifies.
         """
         if self.domain() is not self.codomain():
-            raise ValueError(f"the isometries {self.domain()} -> {self.codomain()} form no orthogonal group O(L), so {subgroup} has no preimage under O(L) -> O(A_L)")
+            raise ValueError(
+                f"the isometries {self.domain()} -> {self.codomain()} form no orthogonal group O(L), so {subgroup} has no preimage under O(L) -> O(A_L)"
+            )
         target = self.domain().discriminant_group().orthogonal_group()
         assert subgroup.inclusion().codomain() is target, (
             f"{subgroup} has no preimage under O(L) -> O(A_L) for L = {self.domain()}: "
@@ -4035,7 +4555,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         )
         _fix_selected_generating_morphism(
             preimage,
-            lambda preimage: self._discriminant_point_stabilizer_morphism(preimage, point),
+            lambda preimage: self._discriminant_point_stabilizer_morphism(
+                preimage, point
+            ),
             replace=True,
         )
         return preimage
@@ -4119,13 +4641,20 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         the selection reaches them.
         """
         from sage.libs.gap.libgap import libgap
-        from sage_extensions.categories.group.groups import _element_to_engine, _gap_model
-        from sage_extensions.categories.sets.finite_ordered_sets import finite_ordered_set
+        from sage_extensions.categories.group.groups import (
+            _element_to_engine,
+            _gap_model,
+        )
+        from sage_extensions.categories.sets.finite_ordered_sets import (
+            finite_ordered_set,
+        )
 
         form = self.domain().discriminant_group()
         orthogonal = form.orthogonal_group()
         point = frozenset(point)
-        orbit_points, orbit_words, augmentation = self._discriminant_point_orbit_and_section(point)
+        orbit_points, orbit_words, augmentation = (
+            self._discriminant_point_orbit_and_section(point)
+        )
         orbit_size = int(len(orbit_points))
         order = int(orthogonal.cardinality())
         if order % orbit_size != 0:
@@ -4191,7 +4720,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                     f"the orbit of {point} needs classes of A_L for L = {self.domain()}, but "
                     f"{class_!r} is not one"
                 )
-        return FiniteGSets(self).from_finite_orbits((point,), self._discriminant_class_action())
+        return FiniteGSets(self).from_finite_orbits(
+            (point,), self._discriminant_class_action()
+        )
 
     @cached_method
     def _discriminant_class_action(self):
@@ -4206,10 +4737,12 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         model = _DiscriminantF2Model(self.domain().discriminant_group())
         generators = tuple(self.group_generators())
         permutations = tuple(
-            model.permutation_of(generator.discriminant_morphism()) for generator in generators
+            model.permutation_of(generator.discriminant_morphism())
+            for generator in generators
         )
         by_identity = {
-            id(isometry): permutation for isometry, permutation in zip(generators, permutations)
+            id(isometry): permutation
+            for isometry, permutation in zip(generators, permutations)
         }
         retained = list(generators)
 
@@ -4220,7 +4753,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 by_identity[id(element)] = permutation
                 retained.append(element)
             return frozenset(
-                model.point(tuple(permutation[mask] for mask in model.coordinates(point)))
+                model.point(
+                    tuple(permutation[mask] for mask in model.coordinates(point))
+                )
             )
 
         return action
@@ -4308,7 +4843,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     def preimage(self, morphism, subgroup):
         r"""Return the subgroup ``morphism^{-1}(subgroup)`` of this group."""
         if morphism.domain() is not self:
-            raise ValueError(f"cannot take the preimage of {subgroup} in {self} under {morphism}: its domain is {morphism.domain()}, not {self}")
+            raise ValueError(
+                f"cannot take the preimage of {subgroup} in {self} under {morphism}: its domain is {morphism.domain()}, not {self}"
+            )
         return morphism.preimage_subgroup(
             subgroup,
             stated_clause=lambda: (
@@ -4319,7 +4856,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
     def kernel(self, morphism):
         r"""Return the kernel subgroup of a represented group morphism."""
         if morphism.domain() is not self:
-            raise ValueError(f"the kernel of {morphism} is not a subgroup of {self}: its domain is {morphism.domain()}, not {self}")
+            raise ValueError(
+                f"the kernel of {morphism} is not a subgroup of {self}: its domain is {morphism.domain()}, not {self}"
+            )
         return morphism.kernel()
 
     def stable_subgroup(self):
@@ -4364,11 +4903,17 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         ``sage-indefinite-port``.
         """
         lattice = self.lattice()
-        if lattice.is_definite() or subgroup is self or not subgroup.has_selected_finite_group_generating_set():
+        if (
+            lattice.is_definite()
+            or subgroup is self
+            or not subgroup.has_selected_finite_group_generating_set()
+        ):
             return None
         from sage.groups.matrix_gps.linear import GL
         from sage.rings.finite_rings.finite_field_constructor import GF
-        from sage_indefinite_port.indefinite.finite_normalizers import FiniteSubgroupNormalizer
+        from sage_indefinite_port.indefinite.finite_normalizers import (
+            FiniteSubgroupNormalizer,
+        )
 
         generators = tuple(subgroup.group_generators())
         framing = tuple(lattice.module_generators())
@@ -4388,7 +4933,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         def normalizes(automorphism):
             inverse = automorphism.inverse()
-            return all(key(automorphism * generator * inverse) in elements for generator in generators)
+            return all(
+                key(automorphism * generator * inverse) in elements
+                for generator in generators
+            )
 
         normalizer = StabilizerSubgroups(self)(
             subgroup,
@@ -4397,7 +4945,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             lambda: f"normalizer of {_named_by_its_own_words(subgroup)} in {self}",
         )
         return normalizer.select_group_generators(
-            lambda: finite_ordered_set(FiniteSubgroupNormalizer(lattice, generators).normalizer_generators())
+            lambda: finite_ordered_set(
+                FiniteSubgroupNormalizer(lattice, generators).normalizer_generators()
+            )
         )
 
     def intersection(self, *subgroups):
@@ -4451,24 +5001,38 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         if isinstance(target, IsotropicFlag):
             if target.lattice() is not lattice:
-                raise ValueError(f"{target} is a flag in {target.lattice()}, not in {lattice}")
+                raise ValueError(
+                    f"{target} is a flag in {target.lattice()}, not in {lattice}"
+                )
             if action == "pointwise":
                 return self.pointwise_stabilizer(target.top().inclusion())
             if action == "setwise":
-                category = _marked_isotropic_category(lattice, int(target.flag_length()))
-                return category.apex_stabilizer(_marked_isotropic_object(target, flag=True))
-            raise ValueError(f"action={action!r} must be 'setwise' or 'pointwise' for the flag {target}")
+                category = _marked_isotropic_category(
+                    lattice, int(target.flag_length())
+                )
+                return category.apex_stabilizer(
+                    _marked_isotropic_object(target, flag=True)
+                )
+            raise ValueError(
+                f"action={action!r} must be 'setwise' or 'pointwise' for the flag {target}"
+            )
         if target in ModuleSubobjects(lattice.base_ring()):
             embedding = target.inclusion()
             if embedding.codomain() is not lattice:
-                raise ValueError(f"{target} has no stabilizer in O({lattice}): it is a sublattice of {embedding.codomain()}, not of {lattice}")
+                raise ValueError(
+                    f"{target} has no stabilizer in O({lattice}): it is a sublattice of {embedding.codomain()}, not of {lattice}"
+                )
             if action == "setwise":
                 return self.setwise_stabilizer(embedding)
             if action == "pointwise":
                 return self.pointwise_stabilizer(embedding)
-            raise ValueError(f"action={action!r} is not a stabilizer of the sublattice {target}: use 'setwise' (g(I) = I) or 'pointwise' (g fixes I elementwise)")
+            raise ValueError(
+                f"action={action!r} is not a stabilizer of the sublattice {target}: use 'setwise' (g(I) = I) or 'pointwise' (g fixes I elementwise)"
+            )
         if action != "setwise":
-            raise ValueError(f"action={action!r} applies only to sublattices; {target} is not a sublattice of {lattice}, and a vector or a family is stabilized up to reindexing")
+            raise ValueError(
+                f"action={action!r} applies only to sublattices; {target} is not a sublattice of {lattice}, and a vector or a family is stabilized up to reindexing"
+            )
         if element_parent(target) is not lattice:
             return self._family_stabilizer(target)
         stabilizer = StabilizerSubgroups(self)(
@@ -4510,7 +5074,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         stabilizer = self.predicate_subgroup(
             preserves_family,
-            lambda: "isometries preserving the defining coloured vector family up to reindexing",
+            lambda: (
+                "isometries preserving the defining coloured vector family up to reindexing"
+            ),
             character_data={"stabilized_family": family},
             cardinality_decision=cardinality,
             enumeration=lambda: (
@@ -4552,7 +5118,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         )
         return FiniteGSets(self.stabilizer(family))(
             realization.indices(),
-            lambda automorphism, index: _index_permutation(self, family, automorphism)[index],
+            lambda automorphism, index: _index_permutation(self, family, automorphism)[
+                index
+            ],
             injectivity_decision=True if faithful else None,
         )
 
@@ -4578,12 +5146,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             f"{embedding} does not embed into {lattice}, so its image has no stabilizer in O({lattice}); its codomain is {embedding.codomain()}"
         )
         source = embedding.domain()
-        embedded = tuple(embedding(generator) for generator in source.module_generators())
+        embedded = tuple(
+            embedding(generator) for generator in source.module_generators()
+        )
         isotropic = _primitive_isotropic_subobject_or_none(lattice, embedded)
         stabilizer = StabilizerSubgroups(self)(
             embedding,
             self.natural_module_action_functor(),
-            lambda automorphism: all(automorphism(vector) == vector for vector in embedded),
+            lambda automorphism: all(
+                automorphism(vector) == vector for vector in embedded
+            ),
             lambda: f"g fixes {_named_by_its_own_words(embedding)} pointwise",
             vector_witness=(
                 None
@@ -4625,18 +5197,26 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             f"{embedding} does not embed into {lattice}, so its image has no stabilizer in O({lattice}); its codomain is {embedding.codomain()}"
         )
         source = embedding.domain()
-        embedded = tuple(embedding(generator) for generator in source.module_generators())
+        embedded = tuple(
+            embedding(generator) for generator in source.module_generators()
+        )
 
         def preserves_image(automorphism):
             inverse = automorphism.inverse()
-            return all(embedding.is_in_image(automorphism(vector)) and embedding.is_in_image(inverse(vector)) for vector in embedded)
+            return all(
+                embedding.is_in_image(automorphism(vector))
+                and embedding.is_in_image(inverse(vector))
+                for vector in embedded
+            )
 
         isotropic = _primitive_isotropic_subobject_or_none(lattice, embedded)
         stabilizer = StabilizerSubgroups(self)(
             embedding,
             self.natural_module_action_functor(),
             preserves_image,
-            lambda: f"g(im({_named_by_its_own_words(embedding)}))=im({_named_by_its_own_words(embedding)})",
+            lambda: (
+                f"g(im({_named_by_its_own_words(embedding)}))=im({_named_by_its_own_words(embedding)})"
+            ),
             vector_witness=(
                 None if isotropic is None else isotropic.vector_equivalence_witness
             ),
@@ -4662,7 +5242,11 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         exact computation of it is supplied here (``CAT-01``).
         """
         lattice = self.domain()
-        assert lattice.base_ring() is _owned_integers() and lattice.module_rank().is_finite() and lattice.is_definite(), (
+        assert (
+            lattice.base_ring() is _owned_integers()
+            and lattice.module_rank().is_finite()
+            and lattice.is_definite()
+        ), (
             f"cannot {operation} O({lattice}) as a finite group: that computation is supplied for a definite "
             f"lattice of finite rank over ZZ, and {lattice} is a lattice over {lattice.base_ring()} of rank "
             f"{lattice.module_rank()}"
@@ -4673,8 +5257,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         lattice = self.domain()
         if lattice is not self.codomain():
             return False
-        rank_one = lattice.base_ring() in (_owned_integers(), _owned_rationals()) and lattice.module_rank() == 1 and lattice.is_definite()
-        definite = lattice.base_ring() is _owned_integers() and lattice.module_rank().is_finite() and lattice.is_definite()
+        rank_one = (
+            lattice.base_ring() in (_owned_integers(), _owned_rationals())
+            and lattice.module_rank() == 1
+            and lattice.is_definite()
+        )
+        definite = (
+            lattice.base_ring() is _owned_integers()
+            and lattice.module_rank().is_finite()
+            and lattice.is_definite()
+        )
         return rank_one or definite
 
     @cached_method
@@ -4697,7 +5289,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         """
         lattice = self.domain()
         if lattice is not self.codomain():
-            raise ValueError(f"the isometries {lattice} -> {self.codomain()} are not an orthogonal group O(L): domain and codomain are different lattices")
+            raise ValueError(
+                f"the isometries {lattice} -> {self.codomain()} are not an orthogonal group O(L): domain and codomain are different lattices"
+            )
         if lattice.module_rank() == 0:
             return MatrixGroup((identity_matrix(SageZZ, 1),)).subgroup(())
         if (
@@ -4712,17 +5306,28 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             u = polynomials.gen()
             coefficient = _engine_component_matrix(lattice.gram_tensor())[0, 0]
             solutions = (coefficient * u**2 - coefficient).roots(multiplicities=False)
-            return MatrixGroup(tuple(engine_matrix(ring, [[solution]]) for solution in solutions if solution != ring.one()))
+            return MatrixGroup(
+                tuple(
+                    engine_matrix(ring, [[solution]])
+                    for solution in solutions
+                    if solution != ring.one()
+                )
+            )
         self._assert_definite_over_integers("compute")
         from sage.modules.free_quadratic_module_integer_symmetric import IntegralLattice
 
         gram = _engine_component_matrix(lattice.gram_tensor()).change_ring(SageZZ)
         signature = lattice.signature_pair()
-        if signature.first() == lattice.base_ring().zero() and signature.second() != lattice.base_ring().zero():
+        if (
+            signature.first() == lattice.base_ring().zero()
+            and signature.second() != lattice.base_ring().zero()
+        ):
             gram = -gram
         gram.set_immutable()
         order, generators = _definite_automorphisms(gram)
-        engine = IntegralLattice(gram).orthogonal_group(gens=list(generators), is_finite=True)
+        engine = IntegralLattice(gram).orthogonal_group(
+            gens=list(generators), is_finite=True
+        )
         engine.gap().SetSize(order)
         return engine
 
@@ -4741,22 +5346,30 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 sum(
                     (
                         codomain.scalar_multiple(
-                            _owned_engine_element(ring, _engine_ring(ring)(coefficient)),
+                            _owned_engine_element(
+                                ring, _engine_ring(ring)(coefficient)
+                            ),
                             generator,
                         )
-                        for coefficient, generator in zip(column, generators, strict=True)
+                        for coefficient, generator in zip(
+                            column, generators, strict=True
+                        )
                         if coefficient
                     ),
                     codomain.zero(),
                 )
-                for column in _engine_column_matrix_from_row_action(row_action_matrix).columns()
+                for column in _engine_column_matrix_from_row_action(
+                    row_action_matrix
+                ).columns()
             )
         )
 
     def _row_action_matrix(self, automorphism):
         r"""Return the private row-action matrix of one live lattice isometry."""
         if element_parent(automorphism) is not self:
-            raise ValueError(f"{automorphism} has no matrix in {self}: it lies in {element_parent(automorphism)}")
+            raise ValueError(
+                f"{automorphism} has no matrix in {self}: it lies in {element_parent(automorphism)}"
+            )
         return _engine_row_action_matrix(automorphism)
 
     def _engine_action_matrix(self, automorphism):
@@ -4779,15 +5392,21 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         computation can generate their represented subgroup even when Sage has
         no engine for all of ``O(L)``.
         """
-        matrices = tuple(self._engine_action_matrix(generator) for generator in generators)
+        matrices = tuple(
+            self._engine_action_matrix(generator) for generator in generators
+        )
         lattice = self.domain()
         if lattice.module_rank() == 0:
             return self._engine_group().subgroup(())
         if lattice.base_ring() is _owned_integers() and lattice.is_definite():
-            from sage_extensions.categories.group.groups import _engine_generated_subgroup
+            from sage_extensions.categories.group.groups import (
+                _engine_generated_subgroup,
+            )
 
             ambient = self._engine_group()
-            return _engine_generated_subgroup(ambient, tuple(ambient(matrix) for matrix in matrices))
+            return _engine_generated_subgroup(
+                ambient, tuple(ambient(matrix) for matrix in matrices)
+            )
         if not matrices:
             rank = int(self.domain().module_rank())
             identity = engine_matrix.identity(SageZZ, rank)
@@ -4801,8 +5420,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def _engine_subgroup_contains(self, automorphism, engine_subgroup):
         matrix = self._engine_action_matrix(automorphism)
-        if any(matrix == generator.matrix() or matrix == generator.matrix().inverse()
-               for generator in engine_subgroup.gens()):
+        if any(
+            matrix == generator.matrix() or matrix == generator.matrix().inverse()
+            for generator in engine_subgroup.gens()
+        ):
             return True
         return matrix in engine_subgroup
 
@@ -4844,16 +5465,22 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         elif (
             lattice.base_ring() is _owned_integers()
             and lattice.module_rank() == 2
-            and (discriminant := lattice_engines._binary_form_discriminant(lattice)) != 0
+            and (discriminant := lattice_engines._binary_form_discriminant(lattice))
+            != 0
             and discriminant > 0
             and discriminant.is_square()
         ):
             generators = tuple(
                 self(images)
-                for images in lattice_engines._split_binary_orthogonal_group_generators(lattice)
+                for images in lattice_engines._split_binary_orthogonal_group_generators(
+                    lattice
+                )
             )
         elif lattice.is_definite():
-            generators = tuple(self._from_engine(generator) for generator in self._engine_group().gens())
+            generators = tuple(
+                self._from_engine(generator)
+                for generator in self._engine_group().gens()
+            )
         else:
             assert lattice.base_ring() is _owned_integers(), (
                 f"the indefinite orthogonal-group algorithm computes O(L) for "
@@ -4912,12 +5539,20 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             and lattice.module_rank().is_finite()
             and lattice.is_nondegenerate()
             and not lattice.is_definite()
-            and min(int(lattice.signature_pair().first()), int(lattice.signature_pair().second())) >= 2
+            and min(
+                int(lattice.signature_pair().first()),
+                int(lattice.signature_pair().second()),
+            )
+            >= 2
             and int(lattice.witt_index()) < 2
         ):
-            from sage_indefinite_port.indefinite.low_witt import fair_orthogonal_group_elements
+            from sage_indefinite_port.indefinite.low_witt import (
+                fair_orthogonal_group_elements,
+            )
 
-            return (self(isometry) for isometry in fair_orthogonal_group_elements(lattice))
+            return (
+                self(isometry) for isometry in fair_orthogonal_group_elements(lattice)
+            )
         self._assert_definite_over_integers("enumerate")
         return (self._from_engine(element) for element in self._engine_group())
 
@@ -4931,7 +5566,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         """
         lattice = self.domain()
         if lattice is not self.codomain():
-            raise ValueError(f"{left} and {right} cannot be compared under the isometries {lattice} -> {self.codomain()}: these form no orthogonal group O(L)")
+            raise ValueError(
+                f"{left} and {right} cannot be compared under the isometries {lattice} -> {self.codomain()}: these form no orthogonal group O(L)"
+            )
         left = left if element_parent(left) is lattice else lattice(left)
         right = right if element_parent(right) is lattice else lattice(right)
         if left == right:
@@ -4945,9 +5582,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
             category, marked_left = _pointed_marking(lattice, left)
             source = category.base_object()
-            marked_right = category.object(
-                source.Mor(lattice)(lambda _label: right)
-            )
+            marked_right = category.object(source.Mor(lattice)(lambda _label: right))
             return isometry(category, marked_left, marked_right)
         self._assert_definite_over_integers("search")
         for automorphism in self:
@@ -4964,7 +5599,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         """
         from sage_indefinite_port.indefinite.pairing_slices import SubgroupVectorOrbits
 
-        return SubgroupVectorOrbits(self.domain(), self if subgroup is None else subgroup, square)
+        return SubgroupVectorOrbits(
+            self.domain(), self if subgroup is None else subgroup, square
+        )
 
     def vectors_are_equivalent(self, left, right) -> bool:
         r"""Return whether two vectors lie in the same ``O(L)``-orbit."""
@@ -5002,9 +5639,18 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         lattice isometries cross back into the public result.
         """
         self._assert_definite_over_integers("reduce a subgroup of")
-        elements = tuple(automorphism for automorphism in self if automorphism in subgroup)
-        engine_subgroup = self._engine_group().subgroup(tuple(self._to_engine(automorphism) for automorphism in elements))
-        return finite_ordered_set(tuple(self._from_engine(engine_isometry) for engine_isometry in engine_subgroup.gens()))
+        elements = tuple(
+            automorphism for automorphism in self if automorphism in subgroup
+        )
+        engine_subgroup = self._engine_group().subgroup(
+            tuple(self._to_engine(automorphism) for automorphism in elements)
+        )
+        return finite_ordered_set(
+            tuple(
+                self._from_engine(engine_isometry)
+                for engine_isometry in engine_subgroup.gens()
+            )
+        )
 
     def _marking_stabilizer_generators(self, category, marked, stabilizer):
         r"""Generators of ``stabilizer``, the apex image in ``O(L)`` of ``Aut`` of a marked lattice with apex ``L``.
@@ -5023,12 +5669,20 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         import time as _time
 
         if _os.environ.get("SE_DEBUG_STAGES"):
-            print(f"[se-stage] _marked_automorphism_generators start t={_time.monotonic():.1f}", flush=True)
+            print(
+                f"[se-stage] _marked_automorphism_generators start t={_time.monotonic():.1f}",
+                flush=True,
+            )
         _t = _time.monotonic()
-        result = lattice.lattice_category()._marked_automorphism_generators(category, marked)
+        result = lattice.lattice_category()._marked_automorphism_generators(
+            category, marked
+        )
         counted = list(result)
         if _os.environ.get("SE_DEBUG_STAGES"):
-            print(f"[se-stage] _marked_automorphism_generators done in {_time.monotonic()-_t:.1f}s: {len(counted)} gens", flush=True)
+            print(
+                f"[se-stage] _marked_automorphism_generators done in {_time.monotonic() - _t:.1f}s: {len(counted)} gens",
+                flush=True,
+            )
         return finite_ordered_set(tuple(counted))
 
     def _marking_category(self, marked):
@@ -5043,7 +5697,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         from sage_extensions.categories.abstract_categories.products import (
             FiniteOrdinalCategory,
         )
-        from sage_extensions.categories.lattices import OrientedFlagDiagram, OrientedIsotropicFlags
+        from sage_extensions.categories.lattices import (
+            OrientedFlagDiagram,
+            OrientedIsotropicFlags,
+        )
 
         lattice = self.lattice()
         lattices = lattice.lattice_category()
@@ -5052,7 +5709,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         diagram = marked.functor() if isinstance(marked, _FunctorObject) else marked
         match diagram:
             case OrientedFlagDiagram():
-                category = OrientedIsotropicFlags(lattices, int(diagram.oriented_flag().flag().flag_length()))
+                category = OrientedIsotropicFlags(
+                    lattices, int(diagram.oriented_flag().flag().flag_length())
+                )
             case _ if marked in sublattices:
                 category = sublattices
             case _ if marked in flags:
@@ -5116,19 +5775,31 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 if category is arrows:
                     arrow = marked.arrow()
                     if arrow.domain().module_rank() == 1:
-                        images = tuple(arrow(point) for point in arrow.domain().module_generators())
-                        if len(images) == 1 and images[0].is_primitive() and images[0].q() == lattice.base_ring().zero():
-                            line_image = quotient.isotropic_line_stabilizer_image(lattice.subobject_on(images))
+                        images = tuple(
+                            arrow(point) for point in arrow.domain().module_generators()
+                        )
+                        if (
+                            len(images) == 1
+                            and images[0].is_primitive()
+                            and images[0].q() == lattice.base_ring().zero()
+                        ):
+                            line_image = quotient.isotropic_line_stabilizer_image(
+                                lattice.subobject_on(images)
+                            )
                             if line_image == "NOSPLIT":
                                 return finite_ordered_set((marked,))
                             if line_image is not None:
                                 return finite_ordered_set(
                                     tuple(
                                         category.apex_action(splitting, marked)
-                                        for splitting in quotient.splitting_isometries_from_line_class(*line_image)
+                                        for splitting in quotient.splitting_isometries_from_line_class(
+                                            *line_image
+                                        )
                                     )
                                 )
-                stabilizer_generators = self._marking_stabilizer_generators(category, marked, stabilizer)
+                stabilizer_generators = self._marking_stabilizer_generators(
+                    category, marked, stabilizer
+                )
                 return finite_ordered_set(
                     tuple(
                         category.apex_action(splitting, marked)
@@ -5137,7 +5808,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                         )
                     )
                 )
-        from sage_extensions.categories.group.predicate_subgroups import PreimageSubgroups
+        from sage_extensions.categories.group.predicate_subgroups import (
+            PreimageSubgroups,
+        )
 
         if (
             subgroup in PreimageSubgroups(self)
@@ -5146,16 +5819,25 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         ):
             representation = subgroup.preimage_morphism()
             image = representation.codomain()
-            stabilizer_image = image.subgroup(tuple(
-                representation(generator) for generator in self._marking_stabilizer_generators(category, marked, stabilizer)
-            ))
-            double_cosets = image.left_cosets(stabilizer_image).double_cosets(subgroup.target_subgroup())
+            stabilizer_image = image.subgroup(
+                tuple(
+                    representation(generator)
+                    for generator in self._marking_stabilizer_generators(
+                        category, marked, stabilizer
+                    )
+                )
+            )
+            double_cosets = image.left_cosets(stabilizer_image).double_cosets(
+                subgroup.target_subgroup()
+            )
             representative = double_cosets.double_coset_section()
             section = representation.image_section()
-            return finite_ordered_set(tuple(
-                category.apex_action(section(representative(orbit)), marked)
-                for orbit in double_cosets
-            ))
+            return finite_ordered_set(
+                tuple(
+                    category.apex_action(section(representative(orbit)), marked)
+                    for orbit in double_cosets
+                )
+            )
         assert False, (
             f"cannot split the orbit of {marked} under {self} along {subgroup}: the splitting is "
             f"computed through a finite quotient of {self} by characters (discriminant, determinant, "
@@ -5178,16 +5860,31 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         def reduce(isometry):
             reduced = scalar_change(isometry)
-            return general_linear({label: reduced(changed.module_generator(label)) for label in changed.module_generating_set()})
+            return general_linear(
+                {
+                    label: reduced(changed.module_generator(label))
+                    for label in changed.module_generating_set()
+                }
+            )
 
         representation = self.Mor(general_linear)(reduce).image_factorization()[0]
-        assert representation.codomain().is_finite() is True, f"the image of {self} in Aut(L/{modulus}L) is finite"
+        assert representation.codomain().is_finite() is True, (
+            f"the image of {self} in Aut(L/{modulus}L) is finite"
+        )
         return representation
 
-    def joint_arithmetic_representation(self, *, determinant=False, real_spinor=False,
-                                        field_spinor=False, positive_cone=False,
-                                        field_map=None, form_multiplier=None,
-                                        level_modulus=None, ambient_generators=None):
+    def joint_arithmetic_representation(
+        self,
+        *,
+        determinant=False,
+        real_spinor=False,
+        field_spinor=False,
+        positive_cone=False,
+        field_map=None,
+        form_multiplier=None,
+        level_modulus=None,
+        ambient_generators=None,
+    ):
         r"""The *actual* finite image of the joint orthogonal arithmetic characters.
 
         Return an owned group morphism ``G ->> F``, where ``G`` is this
@@ -5211,10 +5908,15 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         from sage_indefinite_port.indefinite.recursive import EichlerRecursion
 
         return EichlerRecursion().joint_discriminant_character_representation(
-            self.lattice(), determinant=determinant, real_spinor=real_spinor,
-            field_spinor=field_spinor, positive_cone=positive_cone,
-            field_map=field_map, form_multiplier=form_multiplier,
-            level_modulus=level_modulus, ambient_generators=ambient_generators,
+            self.lattice(),
+            determinant=determinant,
+            real_spinor=real_spinor,
+            field_spinor=field_spinor,
+            positive_cone=positive_cone,
+            field_map=field_map,
+            form_multiplier=form_multiplier,
+            level_modulus=level_modulus,
+            ambient_generators=ambient_generators,
         )
 
     def congruence_preimage(self, modulus, target=None):
@@ -5304,20 +6006,30 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         def hnf(rows, modulus):
             lifts = [list(row) for row in rows]
-            lifts.extend([modulus if i == j else 0 for j in range(dimension)]
-                         for i in range(dimension))
+            lifts.extend(
+                [modulus if i == j else 0 for j in range(dimension)]
+                for i in range(dimension)
+            )
             hermite = matrix(SageZZ, lifts).hermite_form()
-            return tuple(tuple(int(entry) for entry in row) for row in hermite.rows() if any(row))
+            return tuple(
+                tuple(int(entry) for entry in row) for row in hermite.rows() if any(row)
+            )
 
         state = tuple(
             (
                 modulus,
-                tuple(tuple(entry % modulus for entry in row)
-                      for row in integer_rows(vectors)),
                 tuple(
-                    hnf(integer_rows(
-                        sublattice(point) for point in sublattice.domain().module_generators()
-                    ), modulus)
+                    tuple(entry % modulus for entry in row)
+                    for row in integer_rows(vectors)
+                ),
+                tuple(
+                    hnf(
+                        integer_rows(
+                            sublattice(point)
+                            for point in sublattice.domain().module_generators()
+                        ),
+                        modulus,
+                    )
                     for sublattice in sublattices
                 ),
             )
@@ -5325,10 +6037,13 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         )
 
         def lift_row(row):
-            return residue_module.linear_combination({
-                label: residue_ring(value)
-                for label, value in zip(residue_labels, row, strict=True) if value
-            })
+            return residue_module.linear_combination(
+                {
+                    label: residue_ring(value)
+                    for label, value in zip(residue_labels, row, strict=True)
+                    if value
+                }
+            )
 
         def reduced_row(isometry, row, modulus):
             coordinates = isometry(lift_row(row)).to_vector()
@@ -5343,7 +6058,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                     modulus,
                     tuple(reduced_row(isometry, row, modulus) for row in vector_rows),
                     tuple(
-                        hnf((reduced_row(isometry, row, modulus) for row in submodule), modulus)
+                        hnf(
+                            (reduced_row(isometry, row, modulus) for row in submodule),
+                            modulus,
+                        )
                         for submodule in submodule_keys
                     ),
                 )
@@ -5354,7 +6072,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         stabilizer = finite_action.stabilizer(state)
         return representation.preimage_subgroup(
             stabilizer,
-            stated_clause=lambda: "g fixes the specified vectors and submodules at their selected levels",
+            stated_clause=lambda: (
+                "g fixes the specified vectors and submodules at their selected levels"
+            ),
         )
 
     def congruence_marking_stabilizer(self, modulus, *, vectors=(), sublattices=()):
@@ -5387,9 +6107,15 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def nonprimitive_sublattice_classes(self, saturated, divisors):
         r"""Return one inclusion per ``Stab(S)``-class of ``J <= S`` with the given elementary divisors."""
-        from sage_indefinite_port.indefinite.marked_lattices import nonprimitive_sublattice_classes
+        from sage_indefinite_port.indefinite.marked_lattices import (
+            nonprimitive_sublattice_classes,
+        )
 
-        return finite_ordered_set(nonprimitive_sublattice_classes(saturated, tuple(int(divisor) for divisor in divisors)))
+        return finite_ordered_set(
+            nonprimitive_sublattice_classes(
+                saturated, tuple(int(divisor) for divisor in divisors)
+            )
+        )
 
     def isotropic_are_equivalent(self, left, right, *, flag=False):
         r"""Return whether one element of ``O(L)`` carries ``left`` to ``right``."""
@@ -5397,7 +6123,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def isotropic_orbit_iterator(self, rank, *, height_bound=None):
         r"""Yield the first primitive isotropic subobject of each ``O(L)``-orbit in Hermite-form order."""
-        from sage_extensions.categories.isotropic_orbits import _isotropic_orbit_iterator
+        from sage_extensions.categories.isotropic_orbits import (
+            _isotropic_orbit_iterator,
+        )
 
         return _isotropic_orbit_iterator(self, self.domain(), rank, height_bound)
 
@@ -5422,7 +6150,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         for left in involutions:
             for right in involutions:
                 if any(left(right(point)) != right(left(point)) for point in points):
-                    raise ValueError(f"the involutions {left} and {right} do not commute")
+                    raise ValueError(
+                        f"the involutions {left} and {right} do not commute"
+                    )
 
         def row(point):
             return [int(point.to_vector()(label)) for label in labels]
@@ -5432,14 +6162,27 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         for chi in product((1, -1), repeat=len(involutions)):
             system = matrix(SageZZ, 0, size)
             for sign, involution in zip(chi, involutions, strict=True):
-                system = system.stack((matrix(SageZZ, [row(involution(point)) for point in points]) - sign * matrix.identity(SageZZ, size)).transpose())
+                system = system.stack(
+                    (
+                        matrix(SageZZ, [row(involution(point)) for point in points])
+                        - sign * matrix.identity(SageZZ, size)
+                    ).transpose()
+                )
             kernel = system.right_kernel().basis_matrix()
             if kernel.nrows() == 0:
                 continue
-            result[chi] = lattice.subobject_on(tuple(
-                lattice.linear_combination({label: lattice.base_ring()(int(entry)) for label, entry in zip(labels, vector_, strict=True) if entry})
-                for vector_ in kernel.rows()
-            ))
+            result[chi] = lattice.subobject_on(
+                tuple(
+                    lattice.linear_combination(
+                        {
+                            label: lattice.base_ring()(int(entry))
+                            for label, entry in zip(labels, vector_, strict=True)
+                            if entry
+                        }
+                    )
+                    for vector_ in kernel.rows()
+                )
+            )
         return result
 
     def commuting_involutions_centralizer_generators(self, involutions):
@@ -5453,27 +6196,44 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         pieces = self.joint_eigensublattices(involutions)
         inclusions = tuple(piece.inclusion() for piece in pieces.values())
         adapted_points = tuple(
-            inclusion(generator) for inclusion in inclusions for generator in inclusion.domain().module_generators()
+            inclusion(generator)
+            for inclusion in inclusions
+            for generator in inclusion.domain().module_generators()
         )
         sum_inclusion = lattice.subobject_on(adapted_points).inclusion()
         total = sum_inclusion.domain()
         ring = lattice.base_ring()
         adapted = ring.free_module(len(adapted_points))
         adapted_labels = tuple(adapted.module_generating_set())
-        coordinates = adapted.Mor(total)(dict(zip(adapted_labels, (sum_inclusion.lift(point) for point in adapted_points), strict=True)))
+        coordinates = adapted.Mor(total)(
+            dict(
+                zip(
+                    adapted_labels,
+                    (sum_inclusion.lift(point) for point in adapted_points),
+                    strict=True,
+                )
+            )
+        )
 
         def block(position, factor_generator):
             images = [
-                inclusion(factor_generator(generator) if index == position else generator)
+                inclusion(
+                    factor_generator(generator) if index == position else generator
+                )
                 for index, inclusion in enumerate(inclusions)
                 for generator in inclusion.domain().module_generators()
             ]
+
             def image(label):
                 vector_ = coordinates.lift(total.module_generator(label)).to_vector()
                 return sum(
-                    (total.scalar_multiple(vector_(name), sum_inclusion.lift(point)) for name, point in zip(adapted_labels, images, strict=True)),
+                    (
+                        total.scalar_multiple(vector_(name), sum_inclusion.lift(point))
+                        for name, point in zip(adapted_labels, images, strict=True)
+                    ),
                     total.zero(),
                 )
+
             return total.O()(image)
 
         generators = tuple(
@@ -5481,8 +6241,14 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             for position, inclusion in enumerate(inclusions)
             for generator in inclusion.domain().O().group_generators()
         )
-        extension = total.Emb(lattice)(lambda label: sum_inclusion(total.module_generator(label)))
-        return tuple(extension.extended_subgroup(total.O().subgroup(generators)).group_generators())
+        extension = total.Emb(lattice)(
+            lambda label: sum_inclusion(total.module_generator(label))
+        )
+        return tuple(
+            extension.extended_subgroup(
+                total.O().subgroup(generators)
+            ).group_generators()
+        )
 
     def exact_primitive_isotropic_line_orbit_iterator(self):
         r"""Fair moving-line orbit stream, identifying primitive null vectors up to sign.
@@ -5490,7 +6256,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         This is an exact, potentially nonterminating iterator; it does not
         claim that a finite complete set of line orbits has been produced.
         """
-        from sage_indefinite_port.indefinite.marked_lattices import iter_primitive_isotropic_line_classes
+        from sage_indefinite_port.indefinite.marked_lattices import (
+            iter_primitive_isotropic_line_classes,
+        )
+
         return iter_primitive_isotropic_line_classes(self.lattice())
 
     def exact_vector_orbit_iterator(self, square, *, primitive_only=False):
@@ -5501,6 +6270,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         port's exact pointed-isometry operation.
         """
         from sage_indefinite_port.indefinite.marked_lattices import RECURSION
+
         return RECURSION.exact_vector_orbit_iterator(
             self.lattice(), int(square), primitive_only=primitive_only
         )
@@ -5516,6 +6286,7 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         from sage_indefinite_port.indefinite.recursive import (
             iter_exact_integral_orthogonal_isometries,
         )
+
         return iter_exact_integral_orthogonal_isometries(self.lattice())
 
     def vector_orbit_representatives(self, square, *, content=None):
@@ -5531,19 +6302,29 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         """
         lattice = self.domain()
         square = lattice.base_ring()(int(square))
-        if square == lattice.base_ring().zero() and not lattice.is_definite() and not lattice.is_nondegenerate():
+        if (
+            square == lattice.base_ring().zero()
+            and not lattice.is_definite()
+            and not lattice.is_nondegenerate()
+        ):
             return _degenerate_null_orbits(lattice, content)
         if content is not None:
             selected = lattice.base_ring()(int(content))
             if selected <= lattice.base_ring().zero():
-                raise ValueError(f"the content of a nonzero vector is positive, but it is {content}")
+                raise ValueError(
+                    f"the content of a nonzero vector is positive, but it is {content}"
+                )
             if square % (selected * selected) != lattice.base_ring().zero():
                 return finite_ordered_set(())
             primitive_square = square // (selected * selected)
-            return finite_ordered_set(tuple(
-                lattice.scalar_multiple(selected, representative)
-                for representative in _primitive_pointed_classes(lattice, primitive_square)
-            ))
+            return finite_ordered_set(
+                tuple(
+                    lattice.scalar_multiple(selected, representative)
+                    for representative in _primitive_pointed_classes(
+                        lattice, primitive_square
+                    )
+                )
+            )
         if not lattice.is_definite():
             if square == lattice.base_ring().zero():
                 primitive = tuple(_primitive_pointed_classes(lattice, square))
@@ -5587,7 +6368,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                     NN,
                     element_at,
                     index_of=index_of,
-                    description=lambda: f"Square-zero orbit representatives of {lattice}",
+                    description=lambda: (
+                        f"Square-zero orbit representatives of {lattice}"
+                    ),
                 )
             representatives = []
             for content in abs(square).divisors():
@@ -5596,11 +6379,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 primitive_square = square // (content * content)
                 representatives.extend(
                     lattice.scalar_multiple(content, representative)
-                    for representative in _primitive_pointed_classes(lattice, primitive_square)
+                    for representative in _primitive_pointed_classes(
+                        lattice, primitive_square
+                    )
                 )
             return finite_ordered_set(tuple(representatives))
         self._assert_definite_over_integers("split a square shell into the orbits of")
-        remaining = {_framing_tuple(vector): vector for vector in lattice.vectors_of_square(square)}
+        remaining = {
+            _framing_tuple(vector): vector
+            for vector in lattice.vectors_of_square(square)
+        }
         representatives = []
         while remaining:
             _coordinates, representative = next(iter(remaining.items()))
@@ -5672,7 +6460,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                     self.isotropic_stabilizer_generators(flag, flag=True),
                 )
             )
-        assert all(incidence.lattice() is lattice for incidence in incidences), f"an incidence of cusps of O({lattice}) belongs to a different lattice than {lattice}"
+        assert all(incidence.lattice() is lattice for incidence in incidences), (
+            f"an incidence of cusps of O({lattice}) belongs to a different lattice than {lattice}"
+        )
         return finite_ordered_set(tuple(incidences))
 
     def orbit_decomposition(self, locus):
@@ -5694,19 +6484,25 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
     def oriented_isotropic_orbit_representatives(self, flag_type):
         r"""Return the classes of primitive isotropic flags of ``flag_type`` with oriented graded pieces."""
-        from sage_extensions.categories.isotropic_orbits import _oriented_isotropic_orbit_representatives
+        from sage_extensions.categories.isotropic_orbits import (
+            _oriented_isotropic_orbit_representatives,
+        )
 
         return _oriented_isotropic_orbit_representatives(self, flag_type)
 
     def oriented_isotropic_equivalence_witness(self, left, right):
         r"""Return an isometry carrying one oriented isotropic flag to another, or ``None``."""
-        from sage_extensions.categories.isotropic_orbits import _oriented_isotropic_equivalence_witness
+        from sage_extensions.categories.isotropic_orbits import (
+            _oriented_isotropic_equivalence_witness,
+        )
 
         return _oriented_isotropic_equivalence_witness(self, left, right)
 
     def oriented_isotropic_stabilizer_generators(self, oriented):
         r"""Return generators of the stabilizer of an oriented isotropic flag."""
-        from sage_extensions.categories.isotropic_orbits import _oriented_isotropic_stabilizer_generators
+        from sage_extensions.categories.isotropic_orbits import (
+            _oriented_isotropic_stabilizer_generators,
+        )
 
         return _oriented_isotropic_stabilizer_generators(self, oriented)
 
@@ -5714,29 +6510,46 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         r"""Integral isotropic stabilizer generators, setwise or pointwise on the top term."""
         if pointwise:
             if not flag:
-                raise ValueError("pointwise=True requires an isotropic flag; use pointwise_stabilizer for a sublattice")
+                raise ValueError(
+                    "pointwise=True requires an isotropic flag; use pointwise_stabilizer for a sublattice"
+                )
             from sage_extensions.categories.isotropic_orbits import IsotropicFlag
+
             if not isinstance(obj, IsotropicFlag):
-                raise ValueError("pointwise flag stabilizers require an IsotropicFlag object")
+                raise ValueError(
+                    "pointwise flag stabilizers require an IsotropicFlag object"
+                )
             from sage_indefinite_port.indefinite.marked_lattices import INDUCTION
+
             return INDUCTION.flag_pointwise_automorphism_generators(obj)
         return _isotropic_stabilizer_generators(self, obj, flag=flag)
 
     def compose(self, second, first):
         r"""Return ``second ∘ first`` as an isometry."""
         if first.codomain() is not second.domain():
-            raise ValueError(f"cannot compose {second} after {first}: the codomain {first.codomain()} of {first} is not the domain {second.domain()} of {second}")
+            raise ValueError(
+                f"cannot compose {second} after {first}: the codomain {first.codomain()} of {first} is not the domain {second.domain()} of {second}"
+            )
         domain, middle, codomain = first.domain(), first.codomain(), second.codomain()
         ring = domain.base_ring()
         if ring.is_commutative() is True and _linear_algebra_ring(ring) is not ring:
             modules = domain.module_category()
             matrices = MatrixSpaces(ring)
-            if modules.Mor(domain, middle) in matrices and modules.Mor(middle, codomain) in matrices:
-                product = _engine_matrix(second.module_morphism()) * _engine_matrix(first.module_morphism())
-                linear = _morphism_from_engine_matrix(modules.Mor(domain, codomain), product)
+            if (
+                modules.Mor(domain, middle) in matrices
+                and modules.Mor(middle, codomain) in matrices
+            ):
+                product = _engine_matrix(second.module_morphism()) * _engine_matrix(
+                    first.module_morphism()
+                )
+                linear = _morphism_from_engine_matrix(
+                    modules.Mor(domain, codomain), product
+                )
                 parent = domain.Isom(codomain)
                 return parent.element_class(parent, linear)
-        return first.domain().Isom(second.codomain())(lambda label: second(first(first.domain().module_generator(label))))
+        return first.domain().Isom(second.codomain())(
+            lambda label: second(first(first.domain().module_generator(label)))
+        )
 
     def _emptiness_decision(self) -> bool | None:
         r"""``Isom(L, M) = ∅``, supplied to the ``Sets`` emptiness hook, decided without constructing an isometry where a theorem allows.
@@ -5759,7 +6572,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         codomain = self.codomain()
         domain_rank = int(domain.module_rank())
         codomain_rank = int(codomain.module_rank())
-        if transformation.nrows() != codomain_rank or transformation.ncols() != domain_rank:
+        if (
+            transformation.nrows() != codomain_rank
+            or transformation.ncols() != domain_rank
+        ):
             raise ValueError(
                 f"the matrix of an isometry {domain} -> {codomain} must have shape "
                 f"({codomain_rank}, {domain_rank}), but {transformation} has shape "
@@ -5771,8 +6587,12 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 f"{domain_rank} and {codomain_rank} differ"
             )
 
-        from sage_extensions.categories.modules.pure.modules import _linear_arrow_from_engine_matrix
-        from sage_extensions.categories.rings.ring_foundation import _linear_algebra_ring
+        from sage_extensions.categories.modules.pure.modules import (
+            _linear_arrow_from_engine_matrix,
+        )
+        from sage_extensions.categories.rings.ring_foundation import (
+            _linear_algebra_ring,
+        )
 
         def framed(mor, matrix):
             snapshot = matrix.change_ring(_linear_algebra_ring(mor.base_ring()))
@@ -5780,10 +6600,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             return _linear_arrow_from_engine_matrix(mor, snapshot)
 
         forward = framed(domain.module_category().Mor(domain, codomain), transformation)
-        inverse = framed(codomain.module_category().Mor(codomain, domain), transformation.inverse())
-        module_isomorphism = domain.module_category().Core().Mor(domain, codomain)(
-            forward,
-            inverse,
+        inverse = framed(
+            codomain.module_category().Mor(codomain, domain), transformation.inverse()
+        )
+        module_isomorphism = (
+            domain.module_category()
+            .Core()
+            .Mor(domain, codomain)(
+                forward,
+                inverse,
+            )
         )
         return self.element_class(self, module_isomorphism)
 
@@ -5836,17 +6662,23 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if domain is codomain:
             return (False, "the identity of the lattice")
         undecided = AtomicProposition("is_empty", self)
-        if not domain.module_rank().is_finite() or not codomain.module_rank().is_finite():
+        if (
+            not domain.module_rank().is_finite()
+            or not codomain.module_rank().is_finite()
+        ):
             return (undecided, None)
         if domain.module_rank() != codomain.module_rank():
             return (True, None)
         if domain.signature_pair() != codomain.signature_pair():
             return (True, None)
-        from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+        from sage_extensions.categories.rings.ring_foundation import (
+            _owned_real_algebraic_numbers,
+        )
         from sage_extensions.rings.real import RR
 
         if (
-            domain.base_ring() in (_owned_rationals(), _owned_real_algebraic_numbers(), RR)
+            domain.base_ring()
+            in (_owned_rationals(), _owned_real_algebraic_numbers(), RR)
             and domain.is_nondegenerate()
             and codomain.is_nondegenerate()
         ):
@@ -5854,8 +6686,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             assert empty is True or empty is False, (
                 "Witt cancellation must decide isometry for these finite-dimensional nondegenerate field endpoints"
             )
-            return (empty, None if empty else "Witt cancellation for nondegenerate spaces of equal dimension")
-        if _engine_ring(domain.base_ring()) is not SageZZ or _engine_ring(codomain.base_ring()) is not SageZZ:
+            return (
+                empty,
+                None
+                if empty
+                else "Witt cancellation for nondegenerate spaces of equal dimension",
+            )
+        if (
+            _engine_ring(domain.base_ring()) is not SageZZ
+            or _engine_ring(codomain.base_ring()) is not SageZZ
+        ):
             return (undecided, None)
 
         domain_gram, codomain_gram = self._engine_grams()
@@ -5867,13 +6707,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if domain.is_nondegenerate() != codomain.is_nondegenerate():
             return (True, None)
         if not domain.is_nondegenerate():
-            quotient_empty = domain.radical_quotient().Isom(
-                codomain.radical_quotient()
-            ).is_empty()
+            quotient_empty = (
+                domain.radical_quotient().Isom(codomain.radical_quotient()).is_empty()
+            )
             if quotient_empty is True:
                 return (True, None)
             if quotient_empty is False:
-                return (False, "isometric nondegenerate quotients and equal-rank split radicals")
+                return (
+                    False,
+                    "isometric nondegenerate quotients and equal-rank split radicals",
+                )
             return (undecided, None)
         if domain.is_even() != codomain.is_even():
             return (True, None)
@@ -5888,21 +6731,36 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         match definite, int(rank.finite_value()) >= 3:
             case False, True:
                 if domain.genus().spinor_genus_count() == domain.base_ring().one():
-                    return (False, "one genus with one spinor genus is one class [CS99, Ch. 15, Thm 14]")
+                    return (
+                        False,
+                        "one genus with one spinor genus is one class [CS99, Ch. 15, Thm 14]",
+                    )
                 if lattice_engines.isometric_within_genus(domain, codomain):
                     return (False, "one spinor genus [CS99, Ch. 15, Thms 14-15]")
                 return (True, None)
             case False, False:
                 if self._witness_matrix() is False:
                     return (True, None)
-                return (False, "equivalent in the cycle classification of binary forms [CS99, Ch. 15, §3.3]")
+                return (
+                    False,
+                    "equivalent in the cycle classification of binary forms [CS99, Ch. 15, §3.3]",
+                )
             case True, _:
                 order = int(domain.orthogonal_group().cardinality())
-                if domain.genus().mass() * domain.base_ring().fraction_field()(order) == 1:
-                    return (False, "a genus of mass 1/|O(L)| is one class [Conway--Sloane, Low-dimensional lattices IV, eq. (1)]")
+                if (
+                    domain.genus().mass() * domain.base_ring().fraction_field()(order)
+                    == 1
+                ):
+                    return (
+                        False,
+                        "a genus of mass 1/|O(L)| is one class [Conway--Sloane, Low-dimensional lattices IV, eq. (1)]",
+                    )
                 if self._witness_matrix() is False:
                     return (True, None)
-                return (False, "the exact equivalence search found an isometry [CS99, Ch. 15, §10-§11]")
+                return (
+                    False,
+                    "the exact equivalence search found an isometry [CS99, Ch. 15, §10-§11]",
+                )
 
     @cached_method
     def _engine_grams(self):
@@ -5925,10 +6783,15 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         signature = self.domain().signature_pair()
         positive, negative = signature.first(), signature.second()
         if positive == 0 or negative == 0:
-            if self.domain().base_ring() is _owned_integers() and self.codomain().base_ring() is _owned_integers():
+            if (
+                self.domain().base_ring() is _owned_integers()
+                and self.codomain().base_ring() is _owned_integers()
+            ):
                 domain_gram.set_immutable()
                 codomain_gram.set_immutable()
-                return _definite_isometry_matrix(domain_gram, codomain_gram, -1 if positive == 0 else 1)
+                return _definite_isometry_matrix(
+                    domain_gram, codomain_gram, -1 if positive == 0 else 1
+                )
             from sage_extensions.categories.lattice_engines import _oscar_lattices
 
             return _oscar_lattices.definite_isometry(
@@ -5994,7 +6857,10 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         domain = self.domain()
         codomain = self.codomain()
-        if _engine_ring(domain.base_ring()) is not SageZZ or _engine_ring(codomain.base_ring()) is not SageZZ:
+        if (
+            _engine_ring(domain.base_ring()) is not SageZZ
+            or _engine_ring(codomain.base_ring()) is not SageZZ
+        ):
             return None
         if not domain.is_even() or not codomain.is_even():
             return None
@@ -6008,11 +6874,16 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
 
         from sage_extensions.categories.modules.pure.modules import BiproductModules
 
-        if domain not in BiproductModules(domain.base_ring()) or codomain not in BiproductModules(codomain.base_ring()):
+        if domain not in BiproductModules(
+            domain.base_ring()
+        ) or codomain not in BiproductModules(codomain.base_ring()):
             return None
         try:
             domain_planes = (domain.biproduct_factor(0), domain.biproduct_factor(1))
-            codomain_planes = (codomain.biproduct_factor(0), codomain.biproduct_factor(1))
+            codomain_planes = (
+                codomain.biproduct_factor(0),
+                codomain.biproduct_factor(1),
+            )
             domain_complement = domain.biproduct_factor(2)
             codomain_complement = codomain.biproduct_factor(2)
         except (IndexError, KeyError):
@@ -6028,16 +6899,25 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 return None
             if not complement.is_even() or not complement.is_unimodular():
                 return None
-        if int(domain_complement.module_rank()) != int(codomain_complement.module_rank()):
+        if int(domain_complement.module_rank()) != int(
+            codomain_complement.module_rank()
+        ):
             return None
 
         def _splits_as_two_e8_sums(complement):
             try:
-                factors = (complement.biproduct_factor(0), complement.biproduct_factor(1))
+                factors = (
+                    complement.biproduct_factor(0),
+                    complement.biproduct_factor(1),
+                )
             except (IndexError, KeyError):
                 return False
             for factor in factors:
-                if int(factor.module_rank()) != 8 or not factor.is_unimodular() or not factor.is_even():
+                if (
+                    int(factor.module_rank()) != 8
+                    or not factor.is_unimodular()
+                    or not factor.is_even()
+                ):
                     return False
                 signature = factor.signature_pair()
                 if signature.first() != 0 and signature.second() != 0:
@@ -6057,9 +6937,15 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         target_gram = _engine_component_matrix(target.gram_tensor()).change_ring(SageZZ)
         rank = int(source.module_rank())
         gram8 = source_gram.matrix_from_rows_and_columns(range(4, 12), range(4, 12))
-        complement_gram = source_gram.matrix_from_rows_and_columns(range(4, rank), range(4, rank))
-        target_complement_gram = target_gram.matrix_from_rows_and_columns(range(4, rank), range(4, rank))
-        target_order = QuadraticForm(SageZZ, -target_complement_gram).number_of_automorphisms()
+        complement_gram = source_gram.matrix_from_rows_and_columns(
+            range(4, rank), range(4, rank)
+        )
+        target_complement_gram = target_gram.matrix_from_rows_and_columns(
+            range(4, rank), range(4, rank)
+        )
+        target_order = QuadraticForm(
+            SageZZ, -target_complement_gram
+        ).number_of_automorphisms()
 
         shell = QuadraticForm(SageZZ, -gram8).short_vector_list_up_to_length(4)[2]
         chosen = None
@@ -6078,7 +6964,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             entries = neighbour.list()
             if not all(entry in SageZZ for entry in entries):
                 continue
-            order = QuadraticForm(SageZZ, -neighbour.change_ring(SageZZ)).number_of_automorphisms()
+            order = QuadraticForm(
+                SageZZ, -neighbour.change_ring(SageZZ)
+            ).number_of_automorphisms()
             if order == target_order:
                 chosen = (w, -square // 4)
                 break
@@ -6114,7 +7002,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
                 [0, 0, 0, 1] + [0] * (rank - 4),
             ],
         )
-        member = engine_matrix(SageZZ, [list(row) for row in conditions.right_kernel().basis()])
+        member = engine_matrix(
+            SageZZ, [list(row) for row in conditions.right_kernel().basis()]
+        )
         if member.nrows() != rank - 4 or member.rank() != rank - 4:
             return None
         member_gram = member * source_gram * member.transpose()
@@ -6125,7 +7015,12 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         rows = []
         for generator in member_lattice.module_generators():
             image = witness(generator)
-            rows.append([int(image.to_vector()(label)) for label in target_lattice.module_generating_set()])
+            rows.append(
+                [
+                    int(image.to_vector()(label))
+                    for label in target_lattice.module_generating_set()
+                ]
+            )
         definite = engine_matrix(SageZZ, rows)
         if definite * target_complement_gram * definite.transpose() != member_gram:
             return None
@@ -6136,9 +7031,14 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
         if abs(int(change.det())) != 1:
             return None
         images = [[1, 0, 0, 0] + [0] * (rank - 4), [0, 1, 0, 0] + [0] * (rank - 4)]
-        images += [[0, 0, 0, 0] + list(definite.row(index)) for index in range(rank - 4)]
+        images += [
+            [0, 0, 0, 0] + list(definite.row(index)) for index in range(rank - 4)
+        ]
         images += [[0, 0, 1, 0] + [0] * (rank - 4), [0, 0, 0, 1] + [0] * (rank - 4)]
-        placed = engine_matrix(SageZZ, [list(column) for column in zip(*images)]) * change.inverse()
+        placed = (
+            engine_matrix(SageZZ, [list(column) for column in zip(*images)])
+            * change.inverse()
+        )
         if placed.transpose() * target_gram * placed != source_gram:
             return None
         return self._isometry_from_column_matrix(placed.inverse() if invert else placed)
@@ -6183,14 +7083,20 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             sage: assert all(rho(rho.inverse()(v)) == v for v in B.module_generators())
         """
         empty, reason = self._isometry_decision()
-        assert empty is True or empty is False, f"cannot decide whether {self.domain()} and {self.codomain()} are isometric, so no isometry between them can be returned"
+        assert empty is True or empty is False, (
+            f"cannot decide whether {self.domain()} and {self.codomain()} are isometric, so no isometry between them can be returned"
+        )
         if empty:
-            raise ValueError(f"there is no isometry from {self.domain()} to {self.codomain()}: the lattices are not isometric")
+            raise ValueError(
+                f"there is no isometry from {self.domain()} to {self.codomain()}: the lattices are not isometric"
+            )
         domain = self.domain()
         codomain = self.codomain()
         if domain is codomain:
             return self.identity()
-        from sage_extensions.categories.rings.ring_foundation import _owned_real_algebraic_numbers
+        from sage_extensions.categories.rings.ring_foundation import (
+            _owned_real_algebraic_numbers,
+        )
         from sage_extensions.rings.real import RR
 
         if domain.base_ring() in (_owned_real_algebraic_numbers(), RR):
@@ -6200,8 +7106,13 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             embedding = next(iter(embeddings))
             forward = embedding.module_morphism()
             inverse = forward.inverse()
-            module_isomorphism = domain.module_category().Core().Mor(domain, codomain)(
-                forward, inverse,
+            module_isomorphism = (
+                domain.module_category()
+                .Core()
+                .Mor(domain, codomain)(
+                    forward,
+                    inverse,
+                )
             )
             return self.element_class(self, module_isomorphism)
         domain_gram, codomain_gram = self._engine_grams()
@@ -6209,7 +7120,9 @@ class LatticeIsometryMor(LatticeEmbeddingMor, CoreMor):
             return self._isometry_from_column_matrix(domain_gram.parent().one())
         signature = domain.signature_pair()
         if domain.is_nondegenerate() and (
-            signature.first() == 0 or signature.second() == 0 or int(domain.module_rank()) == 2
+            signature.first() == 0
+            or signature.second() == 0
+            or int(domain.module_rank()) == 2
         ):
             transformation = self._witness_matrix()
             assert transformation is not False, (
@@ -6268,7 +7181,9 @@ class _LatticeCore(_CoreCategory):
 def _lattice_mor(domain, codomain) -> LatticeMor:
     ring = domain.base_ring()
     if codomain.base_ring() != ring:
-        raise ValueError(f"no lattice morphisms from {domain} to {codomain}: {domain} is over {ring} and {codomain} is over {codomain.base_ring()}, not the same base ring")
+        raise ValueError(
+            f"no lattice morphisms from {domain} to {codomain}: {domain} is over {ring} and {codomain} is over {codomain.base_ring()}, not the same base ring"
+        )
     return domain.lattice_category().Mor(domain, codomain)
 
 
@@ -6276,7 +7191,9 @@ def _lattice_mor(domain, codomain) -> LatticeMor:
 def _lattice_embedding_mor(domain, codomain) -> LatticeEmbeddingMor:
     ring = domain.base_ring()
     if codomain.base_ring() != ring:
-        raise ValueError(f"no lattice embeddings of {domain} into {codomain}: {domain} is over {ring} and {codomain} is over {codomain.base_ring()}, not the same base ring")
+        raise ValueError(
+            f"no lattice embeddings of {domain} into {codomain}: {domain} is over {ring} and {codomain} is over {codomain.base_ring()}, not the same base ring"
+        )
     return domain.lattice_category().Mono(domain, codomain)
 
 
@@ -6284,9 +7201,13 @@ def _lattice_embedding_mor(domain, codomain) -> LatticeEmbeddingMor:
 def _lattice_isometry_mor(domain, codomain) -> LatticeIsometryMor:
     ring = domain.base_ring()
     if codomain.base_ring() != ring:
-        raise ValueError(f"no lattice isometries from {domain} to {codomain}: {domain} is over {ring} and {codomain} is over {codomain.base_ring()}, not the same base ring")
+        raise ValueError(
+            f"no lattice isometries from {domain} to {codomain}: {domain} is over {ring} and {codomain} is over {codomain.base_ring()}, not the same base ring"
+        )
     category = domain.lattice_category()
-    return category.Aut(domain) if domain is codomain else category.Iso(domain, codomain)
+    return (
+        category.Aut(domain) if domain is codomain else category.Iso(domain, codomain)
+    )
 
 
 __all__ = [

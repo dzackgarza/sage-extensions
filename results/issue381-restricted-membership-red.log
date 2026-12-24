@@ -1,0 +1,91 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+Running 1 items in this shard
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_the_restricted_group_excludes_negative_stabilizers_and_admits_their_positive_products _
+
+    @pytest.mark.timeout(600)
+    def test_the_restricted_group_excludes_negative_stabilizers_and_admits_their_positive_products() -> None:
+        lattice = NamedLattices.Tco
+>       point, full, restricted = _restricted_group(lattice)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage:34: in _restricted_group
+    full = lattice.Aut().discriminant_point_stabilizer(point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/lattice_morphisms.py:4087: in discriminant_point_stabilizer
+    return self.discriminant_preimage(stabilizer, orbit_point=point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/lattice_morphisms.py:4016: in discriminant_preimage
+    model = _DiscriminantF2Model(self.domain().discriminant_group())
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/lattice_morphisms.py:590: in __init__
+    self._quadratic = tuple(0 if form.q(point) == q_zero else 1 for point in self._classes)
+                      ^^^^^
+src/sage_extensions/categories/lattice_morphisms.py:590: in <genexpr>
+    self._quadratic = tuple(0 if form.q(point) == q_zero else 1 for point in self._classes)
+                                 ^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/framed/formed/form_modules.py:2180: in q
+    return self.norm(element)
+           ^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/framed/formed/form_modules.py:2175: in norm
+    return _value_from_module_element(self, form(element))
+                                            ^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/powers.py:338: in __call__
+    return self.lift_pairing(element, element)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/powers.py:408: in lift_pairing
+    return _bilinear_extension(self._lift_coordinate_values, module, self.codomain(), left, right)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/modules/powers.py:287: in _bilinear_extension
+    _coordinate_pair(values, left_label, right_label),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/coordinate_families.py:154: in _coordinate_pair
+    indices(lambda index: left_label if int(index) == 0 else right_label)
+src/sage_extensions/categories/sets/set_categories.py:5359: in __call__
+    return self._element_constructor_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:5382: in _element_constructor_
+    resolved = tuple(
+               ^^^^^
+src/sage_extensions/categories/sets/set_categories.py:5383: in <genexpr>
+    self.factor(index)(components(index)) for index in indices
+    ^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:5347: in factor
+    factor = self.family()(normalized)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/indexed_families.py:94: in value
+    return self._value_at_normalized_index(self.index_set()(index))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/indexed_families.py:137: in _value_at_normalized_index
+    rank = int(ranking(normalized))
+               ^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/abstract_categories/mor_categories.py:1756: in __call__
+    return self.forward()(element)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/sage_extensions/categories/sets/set_categories.py:813: in __call__
+    if isinstance(source, OwnedParent) and source.category().is_subcategory(Sets()):
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/sage/.venv/lib/python3.14/site-packages/sage/categories/category.py:3140: in is_subcategory
+    hook = C._subcategory_hook_(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Category of sets
+category = Join of Category of augmented simplex category and Category of finite sets and Category of facade sets
+
+>   def _subcategory_hook_(self, category):
+E   Failed: Timeout (>600.0s) from pytest-timeout.
+
+src/sage_extensions/owned_category.py:878: Failed
+-------------- generated report log file: tests/.report/run.jsonl --------------
+========================== test-call performance gate ==========================
+tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_excludes_negative_stabilizers_and_admits_their_positive_products: 600.00 s > 20 s
+============================= slowest 1 durations ==============================
+600.00s call     tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_excludes_negative_stabilizers_and_admits_their_positive_products
+=========================== short test summary info ============================
+FAILED tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_excludes_negative_stabilizers_and_admits_their_positive_products
+1 failed in 606.19s (0:10:06)
+error: Recipe `test` failed on line 135 with exit code 1

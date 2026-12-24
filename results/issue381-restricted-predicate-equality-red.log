@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/repos/sage-extensions/results/issue381-restricted-predicate-probe.py", line 24, in <module>
+    _direct_coble_restricted_subgroup(
+    ...<2 lines>...
+    is True
+AssertionError

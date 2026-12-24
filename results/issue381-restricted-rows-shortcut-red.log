@@ -1,0 +1,9 @@
+PYTHONPATH="$HOME/ai-review-ci/tool-artifacts/pytest_plugins${PYTHONPATH:+:$PYTHONPATH}" "$(just -f ~/ai-review-ci/justfiles/sage.just -d . _sage-python)" -m pytest -p qc_sage_session "$@"
+Running 1 items in this shard
+
+-------------- generated report log file: tests/.report/run.jsonl --------------
+============================= slowest 1 durations ==============================
+0.00s setup    tests/lattices/test_coble_plane_orbits_and_flags_of_actual_degree_two_subgroup.sage::test_the_restricted_group_has_seven_primitive_planes_and_thirteen_exact_flag_incidences
+!!!!!!!!!!!!!!!!!!!!!!! cysignals.signals.AlarmInterrupt !!!!!!!!!!!!!!!!!!!!!!!
+no tests ran in 604.39s (0:10:04)
+error: Recipe `test` failed on line 135 with exit code 2
