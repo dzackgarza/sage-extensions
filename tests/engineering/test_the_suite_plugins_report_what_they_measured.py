@@ -4,7 +4,8 @@ r"""The suite's plugins report what they measured, and the run still runs its te
 ``sage_extensions.testing.test_lint`` into every run of ``tests/``.  Each ended
 the run from its own hook, before the first selected test ran: a collection
 over its ceiling, or one lint finding anywhere in the tree, produced a run that
-reported that and none of the tests those commands had selected.  These ask for
+reported that and none of the tests those commands had selected.  A test that
+reached its time limit ended the run the same way, with the tests after it unrun.  These ask for
 the counts a reader wants instead.
 
 The ceilings are ini settings, so the gate here is breached by stating a
@@ -31,6 +32,24 @@ def test_a_collection_over_its_ceiling_still_runs_the_selected_tests(probe_runne
     assert run.exit_status == 1
     assert "collection took" in run.transcript
     assert "the measured ceiling is 0 s" in run.transcript
+
+
+def test_a_test_stopped_by_its_time_limit_still_leaves_the_others_to_run(probe_runner):
+    tree = {
+        "test_the_probes.py": (
+            "import time\n\n\n"
+            "def test_a_probe_that_blocks():\n    time.sleep(30)\n    assert 1 + 1 == 2\n\n\n"
+            "def test_the_probe_after_it():\n    assert 1 + 1 == 2\n"
+        ),
+    }
+
+    run = probe_runner(tree, "-p", "sage_extensions.testing.suite_budget", "--timeout=1", "--timeout-method=signal")
+
+    assert run.outcomes == {
+        "test_the_probes.py::test_a_probe_that_blocks": "failed",
+        "test_the_probes.py::test_the_probe_after_it": "passed",
+    }
+    assert run.exit_status == 1
 
 
 @pytest.mark.parametrize(

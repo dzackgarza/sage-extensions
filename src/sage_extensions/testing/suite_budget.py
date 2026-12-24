@@ -29,7 +29,8 @@ A measurement over its ceiling is recorded with the workload it measured,
 printed in the end-of-run summary, and makes the run red at session finish.
 The run then executes every test it selected: the report of the selected tests
 is what the ceilings are for, and a measurement taken is not a reason to skip
-it.  ``--no-time-gates`` lifts what makes the run red, not what it measured.
+it.  A test that pytest-timeout stops is a failed test like any other, and the
+tests after it still run.  ``--no-time-gates`` lifts what makes the run red, not what it measured.
 
 The workloads differ in what a ceiling can mean.  A test's call phase is one
 test's own duration, so its ceiling holds for any selection.  Collection and
@@ -155,17 +156,11 @@ def pytest_collection_finish(session: pytest.Session) -> None:
 
 
 @pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
+def pytest_runtest_makereport(item: pytest.Item):
     outcome = yield
     report = outcome.get_result()
     if report.when == "call" and report.duration > _ceiling(item.config, "time_gate_call_ceiling"):
         item.config.stash[_SLOW_CALLS].append((item.nodeid, report.duration))
-    if not _gated(item.config):
-        return
-    if call.excinfo is not None and call.excinfo.errisinstance(pytest.fail.Exception):
-        message = str(call.excinfo.value)
-        if message.startswith("Timeout (>") and message.endswith("from pytest-timeout."):
-            pytest.exit(f"{item.nodeid}: {message}", returncode=pytest.ExitCode.TESTS_FAILED)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
