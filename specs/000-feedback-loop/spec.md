@@ -38,7 +38,9 @@ runs the scheduled audit daily at 07:00 UTC; the row computations
 (`coble-*`, `enriques-*`, `isotropic-reduction-image-tests`,
 `research-388-acceptance`, `research-564-sage-image`, `smooth-kernel-606`,
 `zero-lattice-625`) run on manual dispatch or their own schedules, outside the
-development loop.
+development loop. `hard-computations.yml` runs the tests marked
+`hard_computation` every night: they need longer than the 60 s bound, and the
+`addopts` marker expression leaves them out of every other run.
 
 ## User Scenarios & Testing
 

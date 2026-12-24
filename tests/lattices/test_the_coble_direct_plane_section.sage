@@ -8,9 +8,12 @@ another subgroup of ``O(L)`` must not replace this right-hand group by its own
 character target.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
+@pytest.mark.hard_computation
 def test_the_coble_plane_class_index_is_the_full_stabilizer_index() -> None:
     r"""The character route returns the index computed by the plane's full parabolic."""
     lattice = NamedLattices.Tco

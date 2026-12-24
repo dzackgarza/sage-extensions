@@ -22,6 +22,8 @@ and every group:
   an indefinite lattice and the bounded fibre is infinite.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 _LATTICES = (1, 2, 4, 9, 36)
@@ -32,6 +34,7 @@ def _lattice(d):
     return Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-2 * ZZ(d)]])
 
 
+@pytest.mark.hard_computation
 def test_the_constant_term_agrees_with_the_line_orbit_call() -> None:
     r"""Two routes to one count, on every ``L_d`` and every subgroup of ``O(L)``."""
     for d in _LATTICES:

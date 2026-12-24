@@ -34,6 +34,8 @@ Sterk's printed walls onto the returned ones, which is #285's clause itself:
 equal Gram matrices do not show that the two chambers are one orbit.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -161,6 +163,7 @@ def test_two_lifts_of_a_wall_reflection_differ_by_the_kernel_and_get_one_answer(
     assert any(element != kernel_identity for element in fractional)
 
 
+@pytest.mark.hard_computation
 def test_sterks_published_cusp_roots_are_reflections_of_the_stabilizer_image() -> None:
     r"""Every printed root of the cusps ``1``--``3`` is a reflection in the image.
 
@@ -655,6 +658,7 @@ def _card_chamber(statement):
     return _CARD_CHAMBERS[statement]
 
 
+@pytest.mark.hard_computation
 def test_the_chamber_at_each_cusp_has_sterks_printed_gram_and_diagram() -> None:
     r"""The chamber the call returns carries Sterk's recorded Gram and his recorded diagram.
 

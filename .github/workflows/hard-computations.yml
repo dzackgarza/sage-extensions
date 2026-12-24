@@ -1,0 +1,61 @@
+name: Hard computations
+## The tests marked hard_computation: each needs longer than the 60-second limit
+## of the push checks.  They run here every night, one process per part, with a
+## limit of 45 minutes per test.
+on:
+  schedule:
+    - cron: "37 16 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hard-computations
+  cancel-in-progress: false
+jobs:
+  hard-computations:
+    name: Hard computations, part ${{ matrix.part }} of 4
+    runs-on: ubuntu-latest
+    container: ghcr.io/dzackgarza/sage:develop-ci
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Check out the commit under test
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Check out the Sage pytest collector plugin
+        uses: actions/checkout@v4
+        with:
+          repository: dzackgarza/ai-review-ci
+          ref: main
+          path: .qc-infra
+      - name: Mark the checkout as a safe git directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Run this part of the marked tests
+        env:
+          PYTHONPATH: src
+          PART: ${{ matrix.part }}
+        run: |
+          set -o pipefail
+          "$SAGE_BIN" --version
+          git rev-parse HEAD
+          # The recipe reads the QC plugins and sage.just from ~/ai-review-ci.
+          mkdir -p "$HOME"
+          ln -sfn "$GITHUB_WORKSPACE/.qc-infra" "$HOME/ai-review-ci"
+          uv pip install --python "$("$SAGE_BIN" -c 'import sys; print(sys.executable)')" pytest-split
+          just test -m hard_computation --splits 4 --group "$PART" \
+            --no-time-gates --timeout 2700 -v
+        shell: bash
+      # The run's own timing record (CONTRIBUTING.md ENV-03).
+      - name: Keep the run's timing record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timings-${{ github.job }}-${{ matrix.part }}-${{ github.sha }}
+          path: .timings/
+          retention-days: 90
+          if-no-files-found: error
+          include-hidden-files: true

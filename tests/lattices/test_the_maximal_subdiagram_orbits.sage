@@ -35,6 +35,8 @@ so no orbit count is asserted: the counts this run meets are recorded in
 ``results/issue254-maximal-subdiagram-orbits.md``.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -114,6 +116,7 @@ def reached_ranks(orbits):
     return sorted(int(rank) for orbit in orbits for rank in orbit.points())
 
 
+@pytest.mark.hard_computation
 def test_the_orbits_partition_the_maximal_elliptic_subdiagrams() -> None:
     r"""The maximal elliptic family is nonempty on every specimen, and its orbits cover it.
 
@@ -251,6 +254,7 @@ def test_the_rank_of_a_subdiagram_is_its_rank_in_the_induced_enumeration() -> No
             assert int(diagram.subdiagram_rank(subdiagram.index_set())) == int(ranking(subdiagram))
 
 
+@pytest.mark.hard_computation
 def test_a_vertex_relabelling_leaves_the_orbit_counts_unchanged() -> None:
     r"""Reversing and cyclically shifting the vertex order permute the subdiagrams and their orbits.
 

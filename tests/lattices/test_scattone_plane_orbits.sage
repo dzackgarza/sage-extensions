@@ -28,6 +28,8 @@ totally isotropic through the lattice's own pairing, so a wrong object cannot pa
 count alone.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 #: The two cards and the $k$ of their $\langle-2k\rangle$ summand; the counts are theirs.
@@ -71,6 +73,7 @@ def test_the_card_inputs_are_the_published_rank_21_lattices() -> None:
         assert lattice.determinant() == ZZ(-2 * k)
 
 
+@pytest.mark.hard_computation
 def test_6jrx_has_the_cards_plane_orbits_under_o() -> None:
     r"""``6JRX``'s ``O`` row: four primitive isotropic plane orbits."""
     lattice = _card_lattice(1)
@@ -87,6 +90,7 @@ def test_6jry_has_the_cards_plane_orbits_under_o() -> None:
     _planes_are_primitive_isotropic_rank_two(planes, lattice)
 
 
+@pytest.mark.hard_computation
 def test_6jrx_has_the_cards_plane_orbits_under_o_plus() -> None:
     r"""``6JRX``'s ``O+`` row: four plane orbits (§6, p. 94)."""
     lattice = _card_lattice(1)
@@ -95,6 +99,7 @@ def test_6jrx_has_the_cards_plane_orbits_under_o_plus() -> None:
     _planes_are_primitive_isotropic_rank_two(planes, lattice)
 
 
+@pytest.mark.hard_computation
 def test_6jry_has_the_cards_plane_orbits_under_o_plus() -> None:
     r"""``6JRY``'s ``O+`` row: nine plane orbits (§6, p. 94)."""
     lattice = _card_lattice(2)

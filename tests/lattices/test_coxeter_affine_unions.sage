@@ -9,6 +9,8 @@ components.  ``is_parabolic_union()`` states that union explicitly and leaves
 maximal-subdiagram queries built on them.
 """
 
+import pytest
+
 from sage_extensions.all import CoxeterDiagrams, Sterk
 
 _TYPE_TWO_INVENTORY = {"Sterk_1": 3, "Sterk_2": 0, "Sterk_3": 3, "Sterk_4": 1, "Sterk_5": 9}
@@ -76,6 +78,7 @@ def test_the_maximal_affine_union_of_a_pure_union_is_the_diagram_itself() -> Non
     assert maximal[0].is_parabolic_union()
 
 
+@pytest.mark.hard_computation
 def test_maximality_is_decided_before_the_rank_cap() -> None:
     r"""A cap removes maximal members; it never promotes a contained subdiagram."""
     diagram = union(["E", 7, 1], ["A", 1, 1])
@@ -105,6 +108,7 @@ def test_the_generic_maximal_subdiagram_query_takes_a_vertex_decision() -> None:
     assert tuple(diagram.maximal_subdiagrams(lambda vertices: len(vertices) <= 2, max_rank=1)) == ()
 
 
+@pytest.mark.hard_computation
 def test_the_five_sterk_diagrams_have_their_type_two_inventory() -> None:
     r"""The maximal affine unions of each Sterk diagram, with their retained data."""
     diagrams = Sterk.diagrams()

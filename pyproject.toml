@@ -38,6 +38,10 @@ testpaths = ["tests"]
 # collected test breaks the session standard; --no-test-lint lifts it for a
 # one-off triage run.
 #
+# A test marked hard_computation needs longer than the --timeout below.  It runs
+# every night in .github/workflows/hard-computations.yml, which selects the mark;
+# every other run leaves it out.
+#
 # --timeout bounds one test: a test that blocks -- on a subprocess, a lock, a
 # network call -- burns wall clock at low CPU and reports nothing at all when
 # it is killed.  On timeout pytest-timeout dumps the stack of every thread,
@@ -55,11 +59,15 @@ addopts = """
   -p sage_extensions.testing.suite_budget
   -p sage_extensions.testing.test_lint
   -p sage_extensions.testing.timing_record
+  -m "not hard_computation"
   --timeout=60 --timeout-method=signal
   --durations=0 --durations-min=0
   --junit-xml=tests/.report/junit.xml
   --report-log=tests/.report/run.jsonl
 """
+markers = [
+    "hard_computation: needs longer than the per-test time limit; runs every night in hard-computations.yml",
+]
 log_cli = false
 log_file = "tests/.report/pytest.log"
 log_file_level = "DEBUG"

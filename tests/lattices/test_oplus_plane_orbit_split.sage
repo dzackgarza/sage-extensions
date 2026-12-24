@@ -31,6 +31,8 @@ family generates `H`, so the plane-orbit operation needs no second parabolic
 certificate when that fallback supplies the image.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 #: The card whose `O` plane row is the degree-two Enriques lattice's own row.
@@ -158,6 +160,7 @@ def test_the_blind_lattice_has_another_ambient_plane_orbit() -> None:
     assert automorphisms.isotropic_equivalence_witness(other_plane, named_plane) is None
 
 
+@pytest.mark.hard_computation
 def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
     r"""The blind plane's ambient `O(L)`-orbit is two `O^+`-orbits, from the public call.
 

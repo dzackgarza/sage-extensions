@@ -6,6 +6,8 @@ centre is Zi. In the frame diag(1/2,1,2), the same conjugation by the frame
 gives Z in 2(1+i)Z[i] and centre 4Zi, and n(1+i,i) is rejected.
 """
 
+import pytest
+
 from sage_extensions.all import *
 from sage.matrix.constructor import matrix as sage_matrix
 from sage.matrix.special import identity_matrix as _sage_identity
@@ -128,6 +130,7 @@ def _skew(field, value):
     return sage_matrix(field, 2, 2, [value, field.zero(), field.zero(), field.zero()])
 
 
+@pytest.mark.hard_computation
 def test_glued_eisenstein_line_has_a_proper_liftable_levi_image():
     r"""L = <e, theta f, w, (e+w)/theta> with h(w,w) = 9: a unit pair lifts iff a = u mod theta.
 
@@ -157,6 +160,7 @@ def test_glued_eisenstein_line_has_a_proper_liftable_levi_image():
     assert list(image) == expected
 
 
+@pytest.mark.hard_computation
 def test_glued_eisenstein_line_schreier_index_matches_the_hand_count():
     r"""The glued line above: pairs with a = u mod theta have index 2 in mu_6 x mu_6."""
     field = SageCyclotomicField(int(3))

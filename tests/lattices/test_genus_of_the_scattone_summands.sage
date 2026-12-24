@@ -22,6 +22,8 @@ the summand is ``E8(-1)^2 + <-2k>`` of rank 17 and determinant ``-2k``, the
 lattice whose classes Scattone's bijection counts.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 def _summand_lattice(k):
@@ -43,6 +45,7 @@ def test_the_degree_two_summand_genus_is_the_rank_seventeen_lattice() -> None:
     assert signature.second() == cardinal(17)
 
 
+@pytest.mark.hard_computation
 def test_the_degree_two_summand_genus_has_the_cards_class_count() -> None:
     r"""``h(1)`` is card 6JRX's ``O`` plane row, and the enumeration reaches it."""
     row = card("plane_orbits", "6JRX")
@@ -57,6 +60,7 @@ def test_the_degree_two_summand_genus_has_the_cards_class_count() -> None:
     assert all(member.is_even() is True for member in representatives)
 
 
+@pytest.mark.hard_computation
 def test_the_degree_two_summand_genus_through_the_unimodular_complement() -> None:
     r"""The same four classes, from the chamber of II_{1,17} rather than the neighbour walk.
 
@@ -93,6 +97,7 @@ def test_the_degree_two_summand_genus_mass_is_the_siegel_mass() -> None:
     assert genus.mass() == QQ(2499347) / QQ(9440684171518279680000)
 
 
+@pytest.mark.hard_computation
 def test_the_degree_four_summand_genus_has_the_cards_class_count() -> None:
     r"""``h(2) = 9`` is card 6JRY's ``O`` plane row, and the enumeration reaches it.
 
@@ -126,6 +131,7 @@ def test_the_degree_four_summand_genus_mass_is_the_siegel_mass() -> None:
     assert genus.mass() == QQ(642332179) / QQ(18881368343036559360000)
 
 
+@pytest.mark.hard_computation
 def test_the_degree_four_summand_genus_through_the_unimodular_complement() -> None:
     r"""The same nine classes, from the chamber of ``II_{1,17}`` rather than a neighbour walk.
 

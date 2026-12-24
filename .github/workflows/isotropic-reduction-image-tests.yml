@@ -46,7 +46,7 @@ jobs:
           mkdir -p "$HOME"
           ln -sfn "$GITHUB_WORKSPACE/.qc-infra" "$HOME/ai-review-ci"
           just test tests/lattices/test_the_isotropic_reduction_image.sage \
-            --no-time-gates --timeout "$TEST_TIMEOUT" -v
+            -m "" --no-time-gates --timeout "$TEST_TIMEOUT" -v
         shell: bash
       # The run's own timing record (CONTRIBUTING.md ENV-03): the report log and
       # JUnit file this run's plugin copied into .timings/, named by commit and
