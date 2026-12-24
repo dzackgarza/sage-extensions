@@ -107,9 +107,6 @@ class ArrowTypeRun:
         self.algebra_morphism_arrows = algebra_morphism_arrows
 
 
-_RUNS = {}
-
-
 def _session_run(environment: dict) -> ArrowTypeRun:
     r"""Run the session script once under ``environment`` and read its report.
 
@@ -141,45 +138,19 @@ def _session_run(environment: dict) -> ArrowTypeRun:
     )
 
 
-def arrow_type_order_run(*, de_rham_first: bool) -> ArrowTypeRun:
-    r"""Run the arrow-type session script in a fresh Sage process, in the stated order.
+def arrow_type_run(*, de_rham_first: bool, role_attached: bool) -> ArrowTypeRun:
+    r"""Run the arrow-type session script in a fresh Sage process.
 
-    Each order is run once and remembered, so the rows that read one order
-    share a session rather than rebuilding it per assertion.
+    ``de_rham_first`` states which of the two differential graded Mors the
+    session asks for first.  ``role_attached`` states whether each of them has
+    its diagonal role when it first asks for its arrow type: ``End_C(X)`` is
+    the interned ``Mor_C(X, X)`` with that role attached.  The process is fresh
+    because the family's arrow types live for the whole session.
     """
-    remembered = _RUNS.get(de_rham_first)
-    if remembered is not None:
-        return remembered
     environment = dict(os.environ)
     environment["ARROW_TYPE_DE_RHAM_FIRST"] = "1" if de_rham_first else "0"
-    environment["ARROW_TYPE_END_ROLE"] = "0"
-    run = _session_run(environment)
-    _RUNS[de_rham_first] = run
-    return run
-
-
-_ROLE_RUNS = {}
-
-
-def arrow_type_role_run(*, role_attached: bool) -> ArrowTypeRun:
-    r"""Run the same two Mors with their diagonal role attached first, or not at all.
-
-    ``End_C(X)`` is the interned ``Mor_C(X, X)`` with the diagonal role
-    attached, so the two arms differ only in whether that role was there when
-    each Mor first asked for its arrow type.  Each arm is run once and
-    remembered, as for the order runs, and in a fresh process: the family's
-    arrow types live for the whole session.
-    """
-    remembered = _ROLE_RUNS.get(role_attached)
-    if remembered is not None:
-        return remembered
-    environment = dict(os.environ)
-    environment["ARROW_TYPE_DE_RHAM_FIRST"] = "1"
     environment["ARROW_TYPE_END_ROLE"] = "1" if role_attached else "0"
-    run = _session_run(environment)
-    _ROLE_RUNS[role_attached] = run
-    return run
+    return _session_run(environment)
 
 
-builtins.arrow_type_order_run = arrow_type_order_run
-builtins.arrow_type_role_run = arrow_type_role_run
+builtins.arrow_type_run = arrow_type_run

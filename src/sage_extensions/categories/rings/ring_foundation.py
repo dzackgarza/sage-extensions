@@ -6339,7 +6339,14 @@ class _OwnedRingElement(RingElement):
         return _cross_engine_ring_value(self._backend().sqrt())
 
     def numerator(self):
-        value = self._backend().numerator()
+        r"""The numerator of this fraction: this element times its denominator.
+
+        Sage gives a number field element a denominator, the least positive
+        integer whose product with it is integral, and no numerator.
+        """
+        fraction = self._backend()
+        numerator = getattr(fraction, "numerator", None)
+        value = fraction * fraction.denominator() if numerator is None else numerator()
         parent = value.parent()
         return _owned_engine_element(parent, value)
 

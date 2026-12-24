@@ -129,7 +129,7 @@ def test_the_two_labellings_of_the_rank_three_double_bond_present_one_group() ->
 
     assert first.coxeter_matrix() != second.coxeter_matrix()
     assert first.coxeter_group().cardinality() == 48
-    assert first.coxeter_group().is_isomorphic(second.coxeter_group())
+    assert first.coxeter_group().is_isomorphic_to(second.coxeter_group())
     assert first.schlaflian() == second.schlaflian() == 2
 
 
@@ -152,7 +152,7 @@ def test_the_coxeter_group_of_type_a_is_the_symmetric_group(rank) -> None:
     ).coxeter_group()
 
     assert group.cardinality() == factorial(rank + 1)
-    assert group.is_isomorphic(Groups.S(rank + 1))
+    assert group.is_isomorphic_to(Groups.S(rank + 1))
 
 
 @pytest.mark.parametrize("rank", [2, 3, 4])
@@ -166,7 +166,7 @@ def test_the_weyl_groups_of_types_b_and_c_coincide(rank) -> None:
     c_group = CoxeterDiagrams()(Lattices(ZZ)(type_c_root_gram(rank)).module_generators()).coxeter_group()
 
     assert b_group.cardinality() == 2**rank * factorial(rank)
-    assert b_group.is_isomorphic(c_group)
+    assert b_group.is_isomorphic_to(c_group)
 
 
 def classical(family: str, rank: int):
@@ -295,7 +295,9 @@ def test_the_group_order_is_the_product_of_the_invariant_degrees(name, order, co
 )
 def test_the_longest_element_has_one_step_per_positive_root(name, length) -> None:
     r"""\(\ell(w_0) = |\Phi^+|\): \(A_3\) \(6\), \(B_3\) \(9\), \(D_4\) \(12\), \(G_2\) \(6\), \(H_3\) \(15\), \(I_2(5)\) \(5\) (Humphreys 1.8)."""
-    assert FINITE[name]().coxeter_group().long_element().length() == length
+    group = FINITE[name]().coxeter_group()
+
+    assert group.word_length(group.longest_element()) == length
 
 
 @pytest.mark.parametrize(

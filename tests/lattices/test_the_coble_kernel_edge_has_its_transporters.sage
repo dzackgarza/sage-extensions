@@ -64,7 +64,7 @@ def _assert_public_kernel_edge(subgroup, lattice, labels, line, plane):
 
 
 @pytest.mark.timeout(240)
-@pytest.mark.hard_computation(push_case="test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps")
+@pytest.mark.hard_computation(push_case="test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_names_its_plane_and_the_lift_its_row_registered_for_it")
 def test_the_coble_stable_kernel_edge_has_its_transporters() -> None:
     lattice = NamedLattices.Tco
     labels, line, plane = _coble_line_and_plane(lattice)
@@ -72,7 +72,7 @@ def test_the_coble_stable_kernel_edge_has_its_transporters() -> None:
 
 
 @pytest.mark.timeout(240)
-@pytest.mark.hard_computation(push_case="test_a_cusp_names_its_plane_by_span.sage::test_each_incidence_certificate_carries_its_terms_to_its_cusps")
+@pytest.mark.hard_computation(push_case="test_a_cusp_names_its_plane_by_span.sage::test_a_cusp_names_its_plane_and_the_lift_its_row_registered_for_it")
 def test_the_coble_positive_stable_kernel_edge_has_its_transporters() -> None:
     lattice = NamedLattices.Tco
     labels, line, plane = _coble_line_and_plane(lattice)

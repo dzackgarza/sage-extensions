@@ -197,15 +197,15 @@ def _u_plus_u_two():
 def test_a_lattice_whose_published_indices_do_not_apply_refuses() -> None:
     r"""A lattice that is not $N$ refuses the count, naming the representative and the missing fact.
 
-    On $U \oplus U \oplus \langle -6\rangle \oplus \langle 2\rangle$ the plane
-    $\langle e_1, e_3\rangle$ has a non-definite quotient, so the plane's
+    On $U \oplus U \oplus U(2)$ the plane $\langle e_1, e_3\rangle$ has the
+    non-definite quotient $U(2)$, so the plane's
     parabolic generators are not established to be the whole stabilizer $G_x$,
     and no isometry onto $N = U \oplus U(2) \oplus E_8(-2)$ is exhibited and no
     stabilizer generators are supplied.  The equality
     $\rho(G_x) = \mathrm{Stab}_Q(J_x)$ is therefore not established, and the
     call refuses instead of returning a count.
     """
-    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-6]]) + Lattices(ZZ)([[2]])
+    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]])
     plane = _cross_span_plane(lattice)
     _assert_primitive_isotropic_plane(plane, lattice)
     group = lattice.stable_orthogonal_group().intersection(lattice.O_plus())

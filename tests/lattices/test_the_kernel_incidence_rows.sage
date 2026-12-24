@@ -25,6 +25,17 @@ output of ``tits_building_incidence()``:
 * the relation is the subgroup's own flag row read as endpoint pairs, through
   ``isotropic_orbit_representatives(2, flag=True)`` -- a different public call
   than ``tits_building_incidence()``, so the two routes check each other;
+* the line cusp an edge names is the one cusp of the row that contains the
+  edge's line, and the same holds for the plane; a vertex read off any
+  invariant of the line has to give that;
+* the relation is decided by the divided classes alone: for a primitive
+  isotropic line ``x = <v>`` with divided class ``c = [v / div(v)]`` in ``A_L``
+  the ``rho(Gamma)``-orbit of the class pair ``{c, -c}`` is an invariant of the
+  ``Gamma``-orbits of lines (D. Dutour Sikiri\'c and K. Hulek,
+  arXiv:2302.01679v2, Lemma 3.6, printed p. 22, is the reduction the row is
+  split by), so ``tits_building_incidence_by_divided_classes()`` returns the
+  flag row's endpoint pairs without building a subobject (#585), and two of its
+  records with one line vertex carry one class datum;
 * the records are points of a finite ordered set: each hashes, its hash agrees
   with its equality, and two edges are equal exactly when they have the same
   endpoints, so the returned set identifies repeated edges and nothing else
@@ -40,6 +51,17 @@ and two plane cusps of its own, and the flag row's four endpoint pairs are a
 strict subset of the six pairs of the two rows -- and the comparison that still
 holds is ``Otilde+ <= Otilde``: a subgroup has at least as many cusps of each
 kind as its supergroup.
+
+**What a row retains (#381).**  Where the subgroup is invariant under conjugation
+by an ambient isometry, one covering of a plane's lines is the covering of every
+plane, carried there by the composite of the two planes' registered lifts, and
+the row computes it once: one covering per ambient flag orbit, retained at the
+one plane it was computed at.  The isometry that placed a carried line is read while its plane's edge
+certificates are made, and the certificate retains its own transporter, so the quotient
+releases it: a line of an edge over a plane that computed no covering keeps no
+transport datum, and at most as many edges keep one as the retained coverings
+have flags.  On ``T_Co`` that datum would be three objects for each of 189720
+planes.
 
 **The lattices.**  On every push: ``U + U``, unimodular, and ``U + U(2)``, whose
 discriminant group has order four and whose image has order two.  Both have rank
@@ -102,6 +124,17 @@ def _position(cusps, cusp):
     return None
 
 
+def _only_cusp_containing(cusps, term):
+    r"""The one cusp of the row that contains ``term``, by the cusp's own witness.
+
+    Every primitive isotropic subobject of the row's rank lies in exactly one
+    cusp of the row: the cusps are its orbits.
+    """
+    containing = tuple(cusp for cusp in cusps if cusp.transporter_witness(term) is not None)
+    assert cardinal(sum(1 for _ in containing)) == cardinal(1)
+    return containing[0]
+
+
 def _flag_pairs(subgroup):
     r"""The subgroup's flag row read as (line cusp, plane cusp) positions.
 
@@ -117,10 +150,85 @@ def _flag_pairs(subgroup):
     pairs = set()
     for flag in subgroup.isotropic_orbit_representatives(2, flag=True):
         line, plane = flag.terms()
-        line_cusp = next(cusp for cusp in lines if cusp.transporter_witness(line) is not None)
-        plane_cusp = next(cusp for cusp in planes if cusp.transporter_witness(plane) is not None)
-        pairs.add((_position(lines, line_cusp), _position(planes, plane_cusp)))
+        pairs.add(
+            (
+                _position(lines, _only_cusp_containing(lines, line)),
+                _position(planes, _only_cusp_containing(planes, plane)),
+            )
+        )
     return pairs
+
+
+def _position_by_span(cusps, cusp):
+    r"""The position of ``cusp`` among ``cusps`` by its span, or ``None``.
+
+    The divided-class route walks the plane row itself and drops each plane as
+    it goes, so its plane vertices are cusps of the same row and not the same
+    objects; the span is the canonical name both walks give a cusp, and
+    distinct cusps of one row have distinct spans.
+    """
+    for position, candidate in enumerate(cusps):
+        if candidate.span() == cusp.span():
+            return position
+    return None
+
+
+def _assert_the_divided_classes_decide_the_relation(subgroup, relation) -> None:
+    r"""The divided-class route returns ``relation``, one class datum to a line vertex."""
+    decided = subgroup.tits_building_incidence_by_divided_classes()
+    lines = tuple(subgroup.cusps(1))
+    planes = tuple(subgroup.cusps(2))
+    records = tuple(decided)
+    assert set([
+        (_position_by_span(lines, record.line_cusp()), _position_by_span(planes, record.plane_cusp()))
+        for record in records
+    ]) == relation
+    for record in records:
+        assert record.subgroup() is subgroup
+        assert record.lattice() is subgroup.supergroup().domain()
+        assert record.line_cusp() in lines
+        assert record.plane_cusp() in planes
+    for position, first in enumerate(records):
+        for second in records[position + 1:]:
+            if first.line_cusp() is second.line_cusp():
+                assert first.divided_classes() == second.divided_classes()
+    _assert_records_are_points(decided)
+
+
+def _assert_one_covering_per_row_and_no_carried_line(subgroup) -> None:
+    r"""The row computes one covering per ambient flag orbit, carries it, and keeps no carried line."""
+    incidences = tuple(subgroup.tits_building_incidence())
+    quotient = subgroup.finite_character_quotient()
+    planes = tuple(subgroup.cusps(2))
+    source_row = tuple(subgroup.supergroup().isotropic_orbit_representatives(2, flag=True))
+    # The premise: two source families over two planes, so a covering computed per
+    # plane is four, one computed per row is two, and "the covering's lines" and
+    # "the carried lines" are different sets.
+    assert cardinal(sum(1 for _ in source_row)) == cardinal(2)
+    assert subgroup.cusps(2).cardinality() == cardinal(2)
+    covering_planes = []
+    covering_flags = 0
+    for source, _flag in enumerate(source_row):
+        # One plane of the row computed this family; the row's other plane is the
+        # same family carried there, so it answers for it nowhere.
+        computed = [
+            (cusp.span(), covering[1])
+            for cusp in planes
+            for covering in (quotient.isotropic_covering_of(cusp.representative(), source),)
+            if covering is not None
+        ]
+        assert cardinal(sum(1 for _ in computed)) == cardinal(1)
+        span, flags = computed[0]
+        covering_planes.append(span)
+        covering_flags += sum(1 for _ in flags)
+    assert any(cusp.span() not in covering_planes for cusp in planes)
+    kept = [
+        incidence
+        for incidence in incidences
+        if quotient.isotropic_transport_of(incidence.line()) is not None
+    ]
+    assert all(incidence.plane_cusp().span() in covering_planes for incidence in kept)
+    assert sum(1 for _ in kept) <= covering_flags
 
 
 def _assert_records_are_points(incidences) -> None:
@@ -152,7 +260,16 @@ def _assert_records_are_points(incidences) -> None:
 
 
 def _assert_kernel_incidence_contract(subgroup):
-    r"""Assert every guarantee of a kernel incidence row and return its edge set."""
+    r"""Assert every guarantee of a kernel incidence row and return its edge set.
+
+    The flag row is read first: its cusps are found by a transporter witness,
+    which reads the state the incidence routes register in the character
+    quotient, so a flag row read after them is a row read through them.
+    The divided-class route is read second: it consumes the planes' lifts as it
+    walks, and the certificate route releases them.
+    """
+    relation = _flag_pairs(subgroup)
+    _assert_the_divided_classes_decide_the_relation(subgroup, relation)
     incidences = subgroup.tits_building_incidence()
     lines = tuple(subgroup.cusps(1))
     planes = tuple(subgroup.cusps(2))
@@ -170,6 +287,16 @@ def _assert_kernel_incidence_contract(subgroup):
         )
         assert incidence.line_cusp() in lines
         assert incidence.plane_cusp() in planes
+        assert (
+            incidence.line_transporter().transport_isotropic_object(incidence.line())
+            in incidence.line_cusp()
+        )
+        assert (
+            incidence.plane_transporter().transport_isotropic_object(incidence.plane())
+            in incidence.plane_cusp()
+        )
+        assert _only_cusp_containing(lines, incidence.line()) == incidence.line_cusp()
+        assert _only_cusp_containing(planes, incidence.plane()) == incidence.plane_cusp()
         retained.append((incidence.line_cusp(), incidence.plane_cusp()))
         line_vertices.add(incidence.line_cusp())
         plane_vertices.add(incidence.plane_cusp())
@@ -184,7 +311,7 @@ def _assert_kernel_incidence_contract(subgroup):
     assert set([
         (_position(lines, incidence.line_cusp()), _position(planes, incidence.plane_cusp()))
         for incidence in tuple(incidences)
-    ]) == _flag_pairs(subgroup)
+    ]) == relation
     return incidences
 
 
@@ -208,22 +335,31 @@ def test_the_kernel_rows_are_the_ambient_rows_where_the_discriminant_group_has_o
 
 
 @pytest.mark.parametrize(
-    "lattice, edges",
+    "row",
     [
-        pytest.param(NamedLattices.U + NamedLattices.U_2, 4, id="U+U(2)"),
-        pytest.param(_u_u_m4(), 1, id="U+U+<-4>", marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)")),
+        pytest.param(0, id="Otilde"),
+        pytest.param(1, id="Otilde+", marks=pytest.mark.hard_computation(push_case="the same test for Otilde, and both rows of U+U")),
     ],
 )
-def test_the_kernel_rows_join_lines_to_their_planes(lattice, edges) -> None:
-    r"""``|O(A_L)| = 2``: both kernel rows' edges join a line to the plane it lies in."""
+def test_the_kernel_rows_join_lines_to_their_planes(row) -> None:
+    r"""``U + U(2)``: three line and two plane cusps, four edges, one covering per ambient flag orbit.
+
+    ``|O(A_L)| = 2``, so neither kernel row is the ambient one.
+    """
+    lattice = NamedLattices.U + NamedLattices.U_2
     assert lattice.discriminant_group().orthogonal_group().cardinality() == cardinal(2)
-    stable = lattice.stable_orthogonal_group()
-    plus = stable.intersection(lattice.O_plus())
 
-    coarse = _assert_kernel_incidence_contract(stable)
-    fine = _assert_kernel_incidence_contract(plus)
+    _label, subgroup = _kernel_rows(lattice)[row]
+    assert _assert_kernel_incidence_contract(subgroup).cardinality() == cardinal(4)
+    assert subgroup.cusps(1).cardinality() == cardinal(3)
+    assert subgroup.cusps(2).cardinality() == cardinal(2)
+    _assert_one_covering_per_row_and_no_carried_line(subgroup)
 
-    assert coarse.cardinality() == cardinal(edges)
-    assert fine.cardinality() == cardinal(edges)
-    assert plus.cusps(1).cardinality() >= stable.cusps(1).cardinality()
-    assert plus.cusps(2).cardinality() >= stable.cusps(2).cardinality()
+
+@pytest.mark.hard_computation(push_case="test_the_kernel_rows_join_lines_to_their_planes[Otilde]")
+def test_the_kernel_rows_of_u_u_m4_join_one_line_to_one_plane() -> None:
+    r"""``U + U + <-4>``: a divided class of order four, one cusp of each kind and one edge."""
+    for _label, subgroup in _kernel_rows(_u_u_m4()):
+        assert _assert_kernel_incidence_contract(subgroup).cardinality() == cardinal(1)
+        assert subgroup.cusps(1).cardinality() == cardinal(1)
+        assert subgroup.cusps(2).cardinality() == cardinal(1)

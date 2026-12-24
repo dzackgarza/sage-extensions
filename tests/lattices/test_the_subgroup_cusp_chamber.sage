@@ -14,11 +14,13 @@ generators of an indefinite lattice is not.  That is the path #285 takes: the
 image of the stabilizer supplies the decidable criterion, and the group does not
 have to be searched.
 
-The specimen is Sterk's cusp lattice ``U + E8(-2)`` (H. Sterk,
+The filter is read on ``U + <-4>``, rank three and signature ``(1, 2)``: its full
+chamber has three walls, two of square ``-4`` and one of square ``-2``.  The row
+run every night is Sterk's cusp lattice ``U + E8(-2)`` (H. Sterk,
 *Compactifications of the period space of Enriques surfaces, Part I*,
 Math. Z. 207 (1991), 1--36, §4.3.1, p. 17, where the cusp chamber is that of the
 image of the integral stabilizer in ``O(v^perp/Zv)``).  The full group's chamber
-of this lattice has ten walls; four of Sterk's five cusp diagrams (§4.3.5--4.3.9)
+of that lattice has ten walls; four of Sterk's five cusp diagrams (§4.3.5--4.3.9)
 have 12, 12, 11 and 14, so their chambers are those of proper reflection
 subgroups and only the restricted algorithm produces them.
 """
@@ -29,21 +31,33 @@ from sage_extensions.all import *  # noqa: F401,F403
 
 
 def _cusp_lattice():
-    r"""``U + E8(-2)`` as a hyperbolic lattice: rank 10, signature ``(1, 9)``."""
-    return HyperbolicLattices(ZZ)(NamedLattices.U_E8_2)
+    r"""``U + <-4>`` as a hyperbolic lattice: rank 3, signature ``(1, 2)``."""
+    return HyperbolicLattices(ZZ)(Lattices(ZZ)("U") + Lattices(ZZ)([[-4]]))
 
 
-def test_the_full_chamber_of_the_cusp_lattice_completes() -> None:
+@pytest.mark.parametrize(
+    "lattice, wall_count",
+    [
+        pytest.param(_cusp_lattice(), 3, id="U+<-4>"),
+        pytest.param(
+            HyperbolicLattices(ZZ)(NamedLattices.U_E8_2),
+            10,
+            id="U+E8(-2)",
+            marks=pytest.mark.hard_computation(push_case="the same test at U+<-4>"),
+        ),
+    ],
+)
+def test_the_full_chamber_of_the_cusp_lattice_completes(lattice, wall_count) -> None:
     r"""Every wall a root of square ``-2`` or ``-4``, and the search completes.
 
     This is the fixed point of the restricted operation: with no filter it must
     return the full group's chamber, which is what ``fundamental_chamber`` did
     before the filter existed.
     """
-    lattice = _cusp_lattice()
     chamber = lattice.fundamental_chamber()
     roots = tuple(chamber.wall_roots())
 
+    assert cardinal(sum(1 for _ in roots)) == cardinal(wall_count)
     assert chamber.is_complete_wall_set() is True
     assert all(lattice.b(root, root) in (ZZ(-2), ZZ(-4)) for root in roots)
 
@@ -123,6 +137,8 @@ def test_the_root_filter_removes_a_wall_whose_reflection_it_refuses() -> None:
         max_decompositions=400,
     )
     restricted = tuple(chamber.wall_roots())
+
+    assert restricted
 
     assert all(tuple(int(entry) for entry in root.to_vector()) != refused for root in restricted)
     assert all(admits_root(root) for root in restricted)

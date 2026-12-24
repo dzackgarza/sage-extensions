@@ -52,7 +52,7 @@ class route wherever it applies and the certificate route only where the class
 route states it cannot decide the row -- a subgroup cutting no discriminant
 condition, and a subgroup that is not invariant under conjugation -- and logs
 which route it took and why at every row.  The two are one relation and not two
-answers: ``tests/lattices/test_the_incidence_decided_by_divided_classes.sage``
+answers: ``tests/lattices/test_the_kernel_incidence_rows.sage``
 compares both routes' relations, as endpoint pairs, with the subgroup's own
 flag row, which is a third computation of it.
 
@@ -879,6 +879,8 @@ def _lattice_by_name(name):
             return Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-2]])
         case "U+U+<-4>":
             return Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-4]])
+        case "U+U(2)":
+            return Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]])
         case "U+U(2)+<-4>":
             return (
                 Lattices(ZZ)("U")
@@ -913,6 +915,7 @@ LATTICE_NAMES = (
     "Tco",
     "6JRS",
     "U+U+<-4>",
+    "U+U(2)",
     "U+U(2)+<-2>",
     "U+U(2)+<-4>",
     "6JRX",

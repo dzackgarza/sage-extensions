@@ -102,15 +102,22 @@ def test_vectors_are_not_identified_when_a_discriminant_class_differs_from_its_n
 
     # The subgroup route constructs ambient line classes from im(rho) acting on class
     # pairs too, so it must return two lines and not one per candidate normalized class.
-    plus = lattice.O_plus()
-    stable_plus = lattice.stable_orthogonal_group().intersection(plus)
-    assert plus.isotropic_orbit_representatives(1).cardinality() == cardinal(2)
-    assert stable_plus.isotropic_orbit_representatives(1).cardinality() == cardinal(2)
-    for group in (plus, stable_plus):
-        for representative in group.isotropic_orbit_representatives(1):
-            vector = representative.inclusion()(representative.module_generator(0))
-            assert vector.q() == ZZ(0)
-            assert vector.is_primitive() is True
+    stable_plus = lattice.stable_orthogonal_group().intersection(lattice.O_plus())
+    split = stable_plus.isotropic_orbit_representatives(1)
+    assert split.cardinality() == cardinal(2)
+    for representative in split:
+        vector = representative.inclusion()(representative.module_generator(0))
+        assert vector.q() == ZZ(0)
+        assert vector.is_primitive() is True
+
+    # The orbit series counts lines as well.  The two vectors are two orbits of the stable
+    # group, because -id acts on A_L as -1, so a vector count there would be three.
+    rho = lattice.discriminant_representation()
+    assert rho(lattice.Aut()(-1)) != rho.codomain().one()
+    assert int(lattice.divided_discriminant_class(first).additive_order()) == 3
+    series = lattice.primitive_orbit_series()
+    for group in ("O", "O+", "Otilde", "Otilde+"):
+        assert series[group]["constant"] == 2
 
 
 def _card_lattice(k):

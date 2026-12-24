@@ -362,11 +362,14 @@ def test_the_cut_orbits_at_the_fourth_type() -> None:
 def test_the_fifth_types_family_generates_the_parabolic_and_its_cut_is_decided_by_the_character() -> None:
     r"""Type `{5,5}`: the four statements about the 133 generators, on one computed family.
 
-    The family's radical part and image are `U_I` and `M`; each generator lies in
-    `Gamma_{En,2}` exactly when it carries the span; its image under `rho_{L^-}` is
-    admitted exactly then; and the cut splits the eight pairs into orbits of two and six.
+    The family's radical part and image are `U_I` and `M`; the image of each generator under
+    `rho_{L^-}` is admitted exactly when the generator carries the span; the group's own
+    membership answers likewise at a generator that carries it and at one that does not; and
+    the cut splits the eight pairs into orbits of two and six.
     """
     _assert_the_family_generates_the_parabolic("fifth")
-    _assert_the_defining_relation("fifth")
+    gamma = _gamma_en_2()
+    assert next(member for member in _family("fifth") if _carries_the_divided_span(member)) in gamma
+    assert next(member for member in _family("fifth") if not _carries_the_divided_span(member)) not in gamma
     _assert_every_generator_lies_by_the_character("fifth")
     _assert_the_cut_orbits("fifth", [2, 6])

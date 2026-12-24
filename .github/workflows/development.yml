@@ -17,7 +17,7 @@ jobs:
       # hard-computations.yml on a schedule, each naming the push case for its claim.
       # The checks that need no Sage run without its image. `develop-ci` is the Sage image
       # without the Lean layers, which these checks and tests do not use.
-      parts: '["checks-static", "checks-sage", "tests-1-of-8", "tests-2-of-8", "tests-3-of-8", "tests-4-of-8", "tests-5-of-8", "tests-6-of-8", "tests-7-of-8", "tests-8-of-8"]'
+      parts: '["checks-static", "checks-sage", "tests-1-of-7", "tests-2-of-7", "tests-3-of-7", "tests-4-of-7", "tests-5-of-7", "tests-6-of-7", "tests-7-of-7"]'
       sage_image: ghcr.io/dzackgarza/sage:develop-ci
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -452,7 +452,12 @@ class CommutativeIdeals(OwnedCategoryOverBaseRing):
             r"""Ideal in the ring where primality and maximality are decided."""
             if _realized_as_quotient(self.ring()):
                 return _cover_lifted_ideal(self)
-            return self._engine_ideal()
+            selected = self._engine_ideal()
+            if isinstance(selected.ring(), QuotientRing_generic):
+                # ``P/K -> (P/K)/I`` and ``P -> P/I~`` have the same target, and
+                # Singular decomposes ideals of ``P``, not of the quotient.
+                return _engine_quotient_cover_ideal(self.ring(), selected)
+            return selected
 
         def radical(self):
             r"""Return ``sqrt(I)``.
@@ -585,18 +590,9 @@ class CommutativeIdeals(OwnedCategoryOverBaseRing):
             # the ideals are ordinary polynomial ideals, and mapped back.
             engine = self._selected_engine_ideal.ring()
             if isinstance(engine, QuotientRing_generic):
-                cover = engine.cover_ring()
-                defining_generators = tuple(engine.defining_ideal().gens())
-
-                def preimage(engine_ideal):
-                    return cover.ideal(
-                        tuple(generator.lift() for generator in engine_ideal.gens())
-                        + defining_generators
-                    )
-
-                lifted_left = preimage(self._selected_engine_ideal)
-                lifted_right = preimage(other._selected_engine_ideal)
-                quotient = _cover_colon(cover, lifted_left, lifted_right)
+                lifted_left = _engine_quotient_cover_ideal(ring, self._selected_engine_ideal)
+                lifted_right = _engine_quotient_cover_ideal(ring, other._selected_engine_ideal)
+                quotient = _cover_colon(engine.cover_ring(), lifted_left, lifted_right)
                 return _from_engine_ideal(
                     ring, engine.ideal(tuple(engine(generator) for generator in quotient.gens()))
                 )
@@ -715,19 +711,12 @@ class CommutativeIdeals(OwnedCategoryOverBaseRing):
             # presented algebra's ideals reach it.
             engine = self._selected_engine_ideal.ring()
             if isinstance(engine, QuotientRing_generic):
-                cover = engine.cover_ring()
-                defining_generators = tuple(engine.defining_ideal().gens())
-
-                def preimage(engine_ideal):
-                    return cover.ideal(
-                        tuple(generator.lift() for generator in engine_ideal.gens())
-                        + defining_generators
-                    )
-
                 # Sage answers the saturation together with the exponent that
                 # reached it; the exponent is a fact about the computation.
-                saturated, _exponent = preimage(self._selected_engine_ideal).saturation(
-                    preimage(other._selected_engine_ideal)
+                saturated, _exponent = _engine_quotient_cover_ideal(
+                    ring, self._selected_engine_ideal
+                ).saturation(
+                    _engine_quotient_cover_ideal(ring, other._selected_engine_ideal)
                 )
                 return _from_engine_ideal(
                     ring, engine.ideal(tuple(engine(generator) for generator in saturated.gens()))

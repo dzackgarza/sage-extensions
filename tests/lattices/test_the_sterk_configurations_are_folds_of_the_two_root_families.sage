@@ -171,24 +171,6 @@ def test_the_folded_families_carry_the_card_squares_and_pairings() -> None:
         assert _pairings(NamedLattices.TdP, folded) == _pairings(NamedLattices.TEn, walls)
 
 
-def test_the_folded_lattices_have_the_card_chamber_signature() -> None:
-    for name in ("Sterk_1", "Sterk_2", "Sterk_4"):
-        folding = _fold(name)
-        wall_span = NamedLattices.TEn.primitive_sublattice_from(_wall_vectors(_STATEMENTS[name]))
-
-        assert wall_span.module_rank() == 10
-        assert _signature(wall_span) == (1, 9)
-        assert folding.invariant_lattice().module_rank() == wall_span.module_rank()
-        assert _signature(folding.invariant_lattice()) == _signature(wall_span)
-        assert (
-            folding.invariant_lattice().module_rank()
-            + folding.anti_invariant_lattice().module_rank()
-            == folding.span().module_rank()
-        )
-        assert _signature(folding.span()) == (1, 17)
-        assert _signature(folding.anti_invariant_lattice()) == (0, 8)
-
-
 def test_the_folded_configurations_are_the_constructions_sterk_returns() -> None:
     for name in ("Sterk_1", "Sterk_2", "Sterk_4"):
         folded = _carried(name)
@@ -225,30 +207,55 @@ def _fold_key(folding):
     )
 
 
-def test_the_two_root_families_fold_only_to_the_three_chambers() -> None:
+def test_the_two_root_families_fold_by_their_involutions_and_only_to_the_three_chambers() -> None:
     r"""The two families have eight and two diagram automorphisms, and three folds are chambers.
 
     The other two involutions of the 22-root family fold it to fourteen roots, and both fourteen-root
     folds have an invariant lattice of signature \((1,10)\) and an anti-invariant lattice of
     \((0,7)\) --- not the \((1,9)\) and \((0,8)\) of every printed chamber.  The two order-four
     automorphisms are no involutions and are refused.
+
+    Every one of the ten automorphisms keeps the Gram matrix of the family's roots.  The span is
+    nondegenerate, so the rational relations are exactly the kernel of that matrix and a
+    Gram-preserving permutation carries each of them to a relation: no permutation of these roots
+    can be refused for the relations, and the order-four ones, which keep the Gram and every
+    relation, name every vertex and have integral matrices, are refused for the one condition left,
+    being an involution.
+
+    Each printed chamber's walls span a lattice of signature \((1,9)\), rank ten; at each of the
+    three folds that is a chamber the roots span \((1,17)\) and the anti-invariant lattice is
+    \((0,8)\).
     """
+    lattice = NamedLattices.TdP
     chambers = {
         statement: _card_key(statement) for statement in _STATEMENTS.values()
     }
 
+    assert all(key[3] == 10 and key[4] == (1, 9) for key in chambers.values())
+
     hits = set()
+    folded_cardinalities = {}
+    refused = {}
     fourteen_root_signatures = set()
     for name in ("Sterk_1", "Sterk_2"):
-        diagram = CoxeterDiagrams().from_roots(_root_family(name))
+        roots = _root_family(name)
+        diagram = CoxeterDiagrams().from_roots(roots)
         cardinality = int(diagram.cardinality())
+        gram = tuple(tuple(lattice.b(left, right) for right in roots) for left in roots)
+        folded_cardinalities[name] = []
+        refused[name] = 0
         for automorphism in diagram.Aut():
             permutation = tuple(int(automorphism(index)) - 1 for index in range(1, cardinality + 1))
+            assert tuple(
+                tuple(gram[left][right] for right in permutation) for left in permutation
+            ) == gram
             if any(permutation[permutation[index]] != index for index in range(cardinality)):
                 with pytest.raises(ValueError):
                     diagram.fold(permutation)
+                refused[name] += 1
                 continue
             folding = diagram.fold(permutation)
+            folded_cardinalities[name].append(int(folding.roots().cardinality()))
             if int(folding.roots().cardinality()) == 14:
                 fourteen_root_signatures.add(
                     (
@@ -259,47 +266,18 @@ def test_the_two_root_families_fold_only_to_the_three_chambers() -> None:
             key = _fold_key(folding)
             if any(key == chamber for chamber in chambers.values()):
                 hits.add(key)
+                assert _signature(folding.span()) == (1, 17)
+                assert _signature(folding.anti_invariant_lattice()) == (0, 8)
 
+    assert sorted(folded_cardinalities["Sterk_1"]) == [11, 11, 12, 14, 14, 22]
+    assert sorted(folded_cardinalities["Sterk_2"]) == [10, 19]
+    assert refused["Sterk_1"] == 2
+    assert refused["Sterk_2"] == 0
     assert sorted(hits) == sorted((chambers["4.3.5"], chambers["4.3.6"], chambers["4.3.8"]))
     assert all(chambers["4.3.7"] != hit for hit in hits)
     assert all(chambers["4.3.9"] != hit for hit in hits)
     assert sorted(fourteen_root_signatures) == [((1, 10), (0, 7))]
     assert sorted(hits) == sorted(_fold_key(_fold(name)) for name in ("Sterk_1", "Sterk_2", "Sterk_4"))
-
-def test_the_gram_preserving_permutations_of_the_twenty_two_roots_fold_or_are_refused() -> None:
-    r"""On the 22 roots: six Gram-preserving involutions fold, two Gram-preserving maps are refused.
-
-    The span is nondegenerate, so the rational relations are exactly the kernel of the Gram matrix
-    and a Gram-preserving permutation carries each of them to a relation; a permutation of these
-    roots therefore cannot be refused for the relations.  The Coxeter matrix is a function of the
-    Gram, so the Gram-preserving permutations are among the diagram's automorphisms, and all eight
-    of those keep the Gram: they are exactly the Gram-preserving permutations.  Six are involutions
-    and fold --- which is the relation test passed, since a fold decides it before it builds the
-    isometry --- and the two order-four automorphisms keep the Gram and every relation, name every
-    vertex and have integral matrices, so the one condition left to refuse them for is the one a
-    fold needs and they do not have: being an involution.
-    """
-    roots = _root_family("Sterk_1")
-    lattice = NamedLattices.TdP
-    diagram = CoxeterDiagrams().from_roots(roots)
-    gram = tuple(tuple(lattice.b(left, right) for right in roots) for left in roots)
-    folded = ()
-    refused = 0
-
-    for automorphism in diagram.Aut():
-        permutation = tuple(int(automorphism(index)) - 1 for index in range(1, 23))
-        images = tuple(roots[position] for position in permutation)
-        assert tuple(tuple(lattice.b(left, right) for right in images) for left in images) == gram
-        if all(permutation[permutation[position]] == position for position in range(22)):
-            folded = folded + (int(diagram.fold(permutation).roots().cardinality()),)
-            continue
-        with pytest.raises(ValueError):
-            diagram.fold(permutation)
-        refused = refused + 1
-
-    assert diagram.Aut().order() == 8
-    assert sorted(folded) == [11, 11, 12, 14, 14, 22]
-    assert refused == 2
 
 
 def test_the_twenty_two_roots_refuse_a_permutation_that_moves_a_pairing() -> None:

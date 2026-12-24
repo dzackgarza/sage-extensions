@@ -1,4 +1,4 @@
-r"""The public plane stabilizer of `T_{\mathrm{En}}`, its determinant-`-1` half, and Sterk's counts.
+r"""The public plane stabilizer of `T_{\mathrm{En}}`, and its determinant-`-1` half.
 
 At a primitive isotropic plane `\Pi` of `T_{\mathrm{En}}` the setwise stabilizer
 `N_{O(T_{\mathrm{En}})}(\Pi)` acts on `\Pi` by `GL_2(\ZZ)`, and the family
@@ -28,10 +28,9 @@ period space of Enriques surfaces, Part I*, Math. Z. 207 (1991), (4.2.3) with th
 stabilizer statement (4.3.16)-(4.3.17), in the basis
 `(e, f, e', f', \alpha_1, \ldots, \alpha_8)` of Alexeev--Engel--Garza--Schaffler,
 *Compact moduli of Enriques surfaces of degree 2*, Nagoya Math. J. 259 (2025),
-Definition 2.3.  The orbits of `Stab_{\Gamma_{\mathrm{En},2}}(\Pi)` on the eight
-antipodal pairs of `(-2)`-classes of `\Pi^\perp/\Pi` are asserted to have sizes
-`[8], [8], [2, 6], [8], [2, 6]` -- one, one, two, one, two orbits -- the counts of
-sage-extensions#616.
+Definition 2.3.  The orbit sizes of `Stab_{\Gamma_{\mathrm{En},2}}(\Pi)` on the eight
+antipodal pairs, sage-extensions#616, are asserted in
+`tests/lattices/test_the_preimage_relation_that_cuts_the_enriques_family.sage`.
 
 **What this row is not.**  At these five planes the determinant-`-1` half is present
 before and after the #623 repair: the same families, the same determinants and the
@@ -45,32 +44,9 @@ import pytest
 
 from sage_extensions.all import *  # noqa: F401,F403
 
-_GROUPS = {}
 _PLANES = {}
 _FAMILIES = {}
 _ACTIONS = {}
-
-
-def _gamma_en_2():
-    r"""`\Gamma_{\mathrm{En},2}` on `T_{\mathrm{En}}`, built once per session."""
-    if "enriques" not in _GROUPS:
-        invariant = Involutions.I_En.invariant_lattice()
-        labels = tuple(invariant.module_generating_set())
-        marks = [
-            (left, right)
-            for left in labels
-            for right in labels
-            if left <= right
-            and invariant.q(invariant.module_generator(left)) == ZZ.zero()
-            and invariant.q(invariant.module_generator(right)) == ZZ.zero()
-            and invariant.b(invariant.module_generator(left), invariant.module_generator(right)) == ZZ(2)
-        ]
-        left, right = marks[0]
-        polarization = invariant.module_generator(left) + invariant.module_generator(right)
-        _GROUPS["enriques"] = Involutions.I_En.polarized(
-            invariant.inclusion()(polarization)
-        ).coinvariant_extension_subgroup()
-    return _GROUPS["enriques"]
 
 
 def _plane(lattice, first, second):
@@ -161,48 +137,35 @@ def _assert_the_reversing_action_is_unimodular_and_integral(name) -> None:
     assert -1 in _plane_action_determinants(name)
 
 
-def _assert_the_cut_orbits(name, sizes) -> None:
-    r"""The `\Gamma_{\mathrm{En},2}`-cut orbits of the eight antipodal pairs have the given sizes."""
-    orbits = _type(name).antipodal_root_class_orbits(
-        _family(name), character_subgroup=_gamma_en_2()
-    )
-    assert sorted(sum(1 for _ in orbit) for orbit in orbits) == sizes
-
-
 def test_the_stabilizer_has_its_reversing_half_at_the_first_type() -> None:
-    r"""Type `{2,4,5}`: both levels realize determinant `-1`, with integral actions and one orbit of eight."""
+    r"""Type `{2,4,5}`: both levels realize determinant `-1`, with integral actions."""
     _assert_the_reversing_half_is_present("first")
     _assert_the_reversing_action_is_unimodular_and_integral("first")
-    _assert_the_cut_orbits("first", [8])
 
 
 @pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_second_type() -> None:
-    r"""Type `{4,5}`: both levels realize determinant `-1`, with integral actions and one orbit of eight."""
+    r"""Type `{4,5}`: both levels realize determinant `-1`, with integral actions."""
     _assert_the_reversing_half_is_present("second")
     _assert_the_reversing_action_is_unimodular_and_integral("second")
-    _assert_the_cut_orbits("second", [8])
 
 
 @pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_third_type() -> None:
-    r"""Type `{3,5}`: both levels realize determinant `-1`, with integral actions and orbits of two and six."""
+    r"""Type `{3,5}`: both levels realize determinant `-1`, with integral actions."""
     _assert_the_reversing_half_is_present("third")
     _assert_the_reversing_action_is_unimodular_and_integral("third")
-    _assert_the_cut_orbits("third", [2, 6])
 
 
 @pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_fourth_type() -> None:
-    r"""Type `{3,4}`: both levels realize determinant `-1`, with integral actions and one orbit of eight."""
+    r"""Type `{3,4}`: both levels realize determinant `-1`, with integral actions."""
     _assert_the_reversing_half_is_present("fourth")
     _assert_the_reversing_action_is_unimodular_and_integral("fourth")
-    _assert_the_cut_orbits("fourth", [8])
 
 
 @pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_fifth_type() -> None:
-    r"""Type `{5,5}`: both levels realize determinant `-1`, with integral actions and orbits of two and six."""
+    r"""Type `{5,5}`: both levels realize determinant `-1`, with integral actions."""
     _assert_the_reversing_half_is_present("fifth")
     _assert_the_reversing_action_is_unimodular_and_integral("fifth")
-    _assert_the_cut_orbits("fifth", [2, 6])

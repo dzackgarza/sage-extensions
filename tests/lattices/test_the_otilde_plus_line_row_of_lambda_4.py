@@ -52,7 +52,7 @@ print("count", group.isotropic_orbit_representatives(1).cardinality())
 """
 
 
-@pytest.mark.hard_computation(push_case="test_6jrx_has_one_line_orbit_under_otilde_plus")
+@pytest.mark.hard_computation(push_case="test_discriminant_line_orbits.sage::test_6jrx_has_one_line_orbit_under_otilde_plus")
 def test_the_line_row_of_lambda_4_returns_the_cards_one_orbit() -> None:
     r"""The row's count is the card's one, inside a 700 MiB child and three minutes."""
     status, counts, stderr = counts_in_bounded_child(

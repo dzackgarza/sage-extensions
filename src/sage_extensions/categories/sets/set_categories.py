@@ -1580,7 +1580,8 @@ class Sets(CategoryPacketMethods, OwnedCategory):
         r"""Return the subset \(\{x\in X : P(x)\}\) of ``universe`` cut out by ``predicate``, with its inclusion.
 
         A decided predicate on a finite enumerated set selects its points
-        in the order of \(X\), realized by the ordered filter engine.
+        in the order of \(X\), realized by the ordered filter engine.  A
+        subset \(i:A\to Y\) taken as \(X\) is enumerated by its domain \(A\).
         Otherwise the condition-set engine retains \((X, P)\) and its
         inclusion.  The subset is still finite when \(X\) is finite;
         undecided membership supplies neither an enumeration nor an exact
@@ -1588,12 +1589,11 @@ class Sets(CategoryPacketMethods, OwnedCategory):
         """
         from sage_extensions.categories.sets.finite_ordered_sets import (
             _filtered_ordered_set,
+            _has_finite_enumeration,
         )
 
         match universe:
-            case _ if (
-                Sets().is_provably_finite(universe) and universe in EnumeratedSets()
-            ):
+            case _ if _has_finite_enumeration(universe):
                 ordered_subset = _filtered_ordered_set(universe, predicate)
                 if ordered_subset is not None:
                     return ordered_subset

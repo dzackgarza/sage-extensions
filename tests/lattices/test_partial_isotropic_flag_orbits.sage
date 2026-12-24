@@ -29,7 +29,13 @@ def test_partial_null_flag_type_is_preserved_by_transport(dimensions):
         assert all(source.inclusion().is_in_image((~swap)(target.inclusion()(point))) for point in target.module_generators())
 
 
-@pytest.mark.parametrize("dimensions", ((1, 3), (2, 3)))
+@pytest.mark.parametrize(
+    "dimensions",
+    [
+        pytest.param((1, 3), id="line-in-space"),
+        pytest.param((2, 3), id="plane-in-space", marks=pytest.mark.hard_computation(push_case="the same test at a line in a space")),
+    ],
+)
 def test_special_orthogonal_partial_null_flag_orbits(dimensions):
     hyperbolic = Lattices(ZZ)("U")
     ambient = hyperbolic + hyperbolic + hyperbolic

@@ -1912,7 +1912,8 @@ class PreimageSubgroups(_PredicateSubgroupConstruction):
 
             if not isinstance(element, LatticeIsometryMethods):
                 return element
-            if owner.domain().gram_tensor() != domain.domain().gram_tensor():
+            lattice = domain.one().domain()
+            if element.domain().gram_tensor() != lattice.gram_tensor():
                 return element
             return domain(element)
 

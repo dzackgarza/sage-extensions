@@ -120,7 +120,7 @@ def test_the_otilde_plus_line_row_of_u_u2_is_separated_by_the_finite_image() -> 
     _assert_a_plane_s_lines_are_named(subgroup)
 
 
-@pytest.mark.hard_computation(push_case="test_the_incidence_decided_by_divided_classes.sage::test_the_class_route_decides_the_rows_of_u_u_m4")
+@pytest.mark.hard_computation(push_case="test_the_kernel_incidence_rows.sage::test_the_kernel_rows_join_lines_to_their_planes[Otilde]")
 def test_the_incidence_line_vertex_of_u_u_m4_lies_in_its_finite_image_orbit() -> None:
     r"""``U + U + <-4>``: each edge's line term shares its vertex's finite image."""
     lattice = _u_u_m4()

@@ -1326,8 +1326,10 @@ def _hermite_invariant(lattice):
 def _packing_radius(lattice):
 
     sign = _definite_sign(lattice)
-    metric_minimum = sign * lattice.minimum()
-    return RR(_engine_element(lattice.base_ring(), metric_minimum)).sqrt() / 2
+    from sage.symbolic.ring import SR
+
+    metric_minimum = _engine_element(lattice.base_ring(), sign * lattice.minimum())
+    return _owned_real_from_engine_expression(SR(metric_minimum).sqrt() / 2)
 
 
 def _kissing_number(lattice):

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, TypeVar
 from sage.categories.category import Category
 from sage.misc.cachefunc import cached_function, cached_method
 from sage.misc.prandom import randrange
+from sage.structure.element import parent as element_parent
 from sage.structure.parent import Parent
 
 from sage_extensions.categories.abstract_categories.mor_categories import (
@@ -123,6 +124,21 @@ def _point_sequence_equality(
     return True
 
 
+def _selected_alike(left: PointT, right: PointT) -> bool:
+    r"""Whether two equal points are also elements of one parent.
+
+    Equality crosses parents: the unit of a free algebra over \(\mathbf{Q}\)
+    equals the integer \(1\) and hashes like it.  A set hands its points to its
+    readers, and a reader that applies a map to one needs an element of the
+    parent the set was built from.  A tuple is compared entry by entry.
+    """
+    if left is right:
+        return True
+    if isinstance(left, tuple) and isinstance(right, tuple):
+        return len(left) == len(right) and all(map(_selected_alike, left, right))
+    return element_parent(left) is element_parent(right)
+
+
 def _interned_point_sequence(points: tuple[PointT, ...]) -> _PointSequence:
     r"""The one point sequence this tuple of points is.
 
@@ -131,8 +147,10 @@ def _interned_point_sequence(points: tuple[PointT, ...]) -> _PointSequence:
     one object is what their equality is decided by, and no reader walks the
     points of either again.  A bucket is keyed by the tuple's hash, which equal
     sequences share; a bucket holding a second sequence is a collision, and it is
-    resolved by comparing the points, so two sequences are one object exactly
-    when they are equal.
+    resolved by comparing the points.  Two sequences are one object exactly when
+    they are equal and their points lie in the same parents
+    (``_selected_alike``): sets that are equal across parents stay equal, decided
+    point by point, and each keeps the points it was built from.
 
     A sequence containing a point that refuses a hash has no digest to be looked
     up by and is not interned: nothing is decided for it, and its set is
@@ -150,7 +168,9 @@ def _interned_point_sequence(points: tuple[PointT, ...]) -> _PointSequence:
             if sequence is None:
                 continue
             live.append(reference)
-            if _point_sequence_equality(sequence.points, points) is True:
+            if _selected_alike(sequence.points, points) and (
+                _point_sequence_equality(sequence.points, points) is True
+            ):
                 _POINT_SEQUENCES[digest] = live
                 return sequence
         bucket[:] = live
@@ -820,6 +840,24 @@ class FiniteOrderedSets(OwnedCategory):
             return "{" + ", ".join(repr(element) for element in self) + "}"
 
 
+def _has_finite_enumeration(universe: Parent) -> bool:
+    r"""Whether ``universe`` is finite and states an enumeration, its own or that of its domain.
+
+    A subset \(i:A\to Y\) is an object of the slice over \(Y\): its points are
+    those of \(A\), in the order of \(A\).
+    """
+    from sage_extensions.categories.abstract_categories.arrow_categories import SetSubobjectCategory
+
+    if not Sets().is_provably_finite(universe):
+        return False
+    if universe in EnumeratedSets():
+        return True
+    return (
+        isinstance(universe, SetSubobjectCategory.ParentMethods)
+        and universe._underlying_slice_object() in EnumeratedSets()
+    )
+
+
 def _filtered_ordered_set(
     universe: Parent,
     predicate: Callable[[PointT], bool | Predicate],
@@ -851,7 +889,7 @@ def _filtered_ordered_set(
     """
     from sage_extensions.logic import Predicate
 
-    assert Sets().is_provably_finite(universe) and universe in EnumeratedSets(), (
+    assert _has_finite_enumeration(universe), (
         f"the subset of {universe} cut out by a condition is an ordered set only when {universe} is "
         "finite and enumerated"
     )

@@ -129,7 +129,7 @@ def test_the_two_lattices_of_each_fold_decompose_the_span_of_the_roots() -> None
         assert folding.folded_diagram().root_realization() is invariant
 
 
-@pytest.mark.hard_computation(push_case="test_the_folded_families_carry_the_card_squares_and_pairings")
+@pytest.mark.hard_computation(push_case="test_the_sterk_configurations_are_folds_of_the_two_root_families.sage::test_the_folded_families_carry_the_card_squares_and_pairings")
 def test_the_five_folded_families_carry_the_card_counts_and_squares() -> None:
     r"""The folded families are the five printed chambers by their counts and their squares.
 
