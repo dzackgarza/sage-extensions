@@ -18,7 +18,7 @@ never reads again.  So the quotient retains the transport data of the coverings
 it computed (they are the chain every carried line is read from) and releases
 the carried lines' own.
 
-This file asserts that on the two kernel rows of ``U + U(2) + <-2>``, whose two
+This file asserts that on the two kernel rows of ``U + U(2)``, whose two
 plane cusps and two ambient flag orbits make "the covering's lines" and "the
 carried lines" different sets -- two and four.  What is asserted, for both of
 the lattice's kernel rows:
@@ -29,7 +29,7 @@ the lattice's kernel rows:
   coverings, which is a number the row's coverings supply and the plane count
   does not enter.
 
-Neither kernel row of ``U + U(2) + <-2>`` has a lattice-database card
+Neither kernel row of ``U + U(2)`` has a lattice-database card
 (lattice-database#13), and nothing here reads a count off one: the two plane
 cusps, the two ambient flag orbits and the four edges are the row's own, and the
 premises are asserted rather than typed.
@@ -38,9 +38,9 @@ premises are asserted rather than typed.
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u_m2():
-    r"""``U + U(2) + <-2>``: rank five, ``|A_L| = 2``, so neither kernel row is the ambient one."""
-    return Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]) + Lattices(ZZ)([[-2]])
+def _u_u2():
+    r"""``U + U(2)``: rank four, ``|A_L| = 4``, so neither kernel row is the ambient one."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]])
 
 
 def _count(things) -> cardinal:
@@ -91,7 +91,7 @@ def _assert_no_carried_line_is_retained(subgroup) -> None:
     carried = [
         incidence
         for incidence in kept
-        if not any(cusp is incidence.plane_cusp() for cusp in covering_cusps)
+        if not any(cusp.span() == incidence.plane_cusp().span() for cusp in covering_cusps)
     ]
     assert carried == [], (
         f"{_count(carried)} of the {_count(incidences)} edges of {subgroup} stand over a plane "
@@ -102,12 +102,12 @@ def _assert_no_carried_line_is_retained(subgroup) -> None:
 
 
 def test_the_otilde_row_retains_only_its_coverings() -> None:
-    r"""``Otilde`` on ``U + U(2) + <-2>``: the carried plane's lines keep no datum."""
-    _assert_no_carried_line_is_retained(_u_u_m2().stable_orthogonal_group())
+    r"""``Otilde`` on ``U + U(2)``: the carried plane's lines keep no datum."""
+    _assert_no_carried_line_is_retained(_u_u2().stable_orthogonal_group())
 
 
 def test_the_otilde_plus_row_retains_only_its_coverings() -> None:
-    r"""``Otilde+`` on ``U + U(2) + <-2>``: the carried plane's lines keep no datum."""
-    lattice = _u_u_m2()
+    r"""``Otilde+`` on ``U + U(2)``: the carried plane's lines keep no datum."""
+    lattice = _u_u2()
     stable = lattice.stable_orthogonal_group()
     _assert_no_carried_line_is_retained(stable.intersection(lattice.O_plus()))

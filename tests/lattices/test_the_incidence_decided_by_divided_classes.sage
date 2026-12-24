@@ -34,7 +34,7 @@ route can agree with it by sharing code with the other.
   agrees with its equality, so the returned set identifies repeated edges and
   nothing else (``FiniteOrderedSets``).
 
-The counts are computed, not typed.  ``U + U(2) + <-2>`` and ``U + U + <-4>``
+The counts are computed, not typed.  ``U + U(2)`` and ``U + U + <-4>``
 hold no row of the lattice database (lattice-database#13) and ``T_Co`` holds
 none either (lattice-database#7), so nothing here is compared with a card value.
 The ``T_Co`` rows are minutes of computation per row and are the dispatched
@@ -42,16 +42,14 @@ driver's, not this gate's; what is gated here is that the class route decides
 the relation on the lattices whose rows the gate can afford.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u2_m2():
-    r"""``U + U(2) + <-2>``: the kernel rows have three line cusps of their own."""
-    return (
-        Lattices(ZZ)("U")
-        + Lattices(ZZ)(((0, 2), (2, 0)))
-        + Lattices(ZZ)(((-2,),))
-    )
+def _u_u2():
+    r"""``U + U(2)``: the kernel rows have three line cusps of their own."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0)))
 
 
 def _u_u_m4():
@@ -68,15 +66,18 @@ def _kernel_rows(lattice):
 def _position(cusps, cusp):
     r"""The position of ``cusp`` among ``cusps``, or ``None`` when it is not one of them.
 
-    By identity, and only by identity.  Two distinct cusps of one row are equal
-    when a transporter carries one representative to the other, and that search
-    reads the quotient's retained transports -- which the incidence routes fill
-    as they walk.  A position read through that comparison therefore depends on
-    which route ran last in the same process, and both incidence routes hand back
-    the very cusp objects of the row, so identity is the statement wanted.
+    By span, and only by span.  Two distinct cusps of one row are equal when a
+    transporter carries one representative to the other, and that search reads
+    the quotient's retained transports -- which the incidence routes fill as
+    they walk.  A position read through that comparison therefore depends on
+    which route ran last in the same process.  The certificate route walks the
+    plane row itself and drops each plane as it goes, so its plane vertices are
+    cusps of the same row and not the same objects; the span is the canonical
+    name both walks give a cusp, and distinct cusps of one row have distinct
+    spans, so the span is the statement wanted.
     """
     for position, candidate in enumerate(cusps):
-        if candidate is cusp:
+        if candidate.span() == cusp.span():
             return position
     return None
 
@@ -173,21 +174,22 @@ def _assert_the_two_routes_are_one_relation(subgroup) -> None:
     assert None not in vertices
 
 
-def test_the_class_route_and_the_flag_row_agree_for_the_otilde_row_of_u_u2_m2() -> None:
-    r"""``ker rho`` on ``U + U(2) + <-2>``: three line cusps, and the class route decides them."""
-    lattice = _u_u2_m2()
+def test_the_class_route_and_the_flag_row_agree_for_the_otilde_row_of_u_u2() -> None:
+    r"""``ker rho`` on ``U + U(2)``: three line cusps, and the class route decides them."""
+    lattice = _u_u2()
     stable = _kernel_rows(lattice)[0]
     assert stable.cusps(1).cardinality() == cardinal(3)
     _assert_the_two_routes_are_one_relation(stable)
 
 
-def test_the_class_route_and_the_flag_row_agree_for_the_otilde_plus_row_of_u_u2_m2() -> None:
-    r"""``ker(rho, sn_RR)`` on ``U + U(2) + <-2>``: the finer group's relation too."""
-    lattice = _u_u2_m2()
+def test_the_class_route_and_the_flag_row_agree_for_the_otilde_plus_row_of_u_u2() -> None:
+    r"""``ker(rho, sn_RR)`` on ``U + U(2)``: the finer group's relation too."""
+    lattice = _u_u2()
     plus = _kernel_rows(lattice)[1]
     _assert_the_two_routes_are_one_relation(plus)
 
 
+@pytest.mark.hard_computation(push_case="test_the_class_route_and_the_flag_row_agree_for_the_otilde_row_of_u_u2")
 def test_the_class_route_decides_the_rows_of_u_u_m4() -> None:
     r"""``U + U + <-4>``: a class of order four, and both kernel rows agree with their flags."""
     lattice = _u_u_m4()

@@ -84,6 +84,7 @@ def _cusp_images():
     return dict(_CUSP_IMAGES)
 
 
+@pytest.mark.hard_computation(push_case="test_the_first_cusps_reduction_is_the_lattice_sterks_lemma_records")
 def test_each_cusp_reduces_to_a_hyperbolic_rank_ten_lattice() -> None:
     r"""``v^\perp/\mathbf Z v`` has rank ``10`` and signature ``(1, 9)``, and is even.
 
@@ -113,6 +114,7 @@ def test_each_cusp_reduces_to_a_hyperbolic_rank_ten_lattice() -> None:
         assert image.vector().is_primitive() is True
 
 
+@pytest.mark.hard_computation(push_case="test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp")
 def test_two_lifts_of_a_wall_reflection_differ_by_the_kernel_and_get_one_answer() -> None:
     r"""``s_{a+v} s_a`` lies in ``K_v`` and both lifts of a wall reflection are admitted.
 
@@ -163,7 +165,7 @@ def test_two_lifts_of_a_wall_reflection_differ_by_the_kernel_and_get_one_answer(
     assert any(element != kernel_identity for element in fractional)
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp")
 def test_sterks_published_cusp_roots_are_reflections_of_the_stabilizer_image() -> None:
     r"""Every printed root of the cusps ``1``--``3`` is a reflection in the image.
 
@@ -192,6 +194,7 @@ def test_sterks_published_cusp_roots_are_reflections_of_the_stabilizer_image() -
         assert image.generators_are_certified_complete() is False
 
 
+@pytest.mark.hard_computation(push_case="test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp")
 def test_the_membership_questions_at_the_first_cusp_are_one_sift_per_root() -> None:
     r"""The twelve printed roots at ``Sterk_1``, each decided by one sift of ``\rho(\Gamma)``.
 
@@ -288,6 +291,7 @@ def test_the_five_cusps_are_the_chamber_rows_of_card_029j() -> None:
     assert cardinal(sum(1 for agreement in agreements if agreement)) == cardinal(4)
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_every_cusp_chamber_has_the_wall_count_of_its_card_row() -> None:
     r"""The chamber of ``G_v`` at each of Sterk's five cusps, against card ``029J``.
 
@@ -329,6 +333,7 @@ def test_every_cusp_chamber_has_the_wall_count_of_its_card_row() -> None:
     assert all(measured == expected for measured, expected in counted)
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_every_candidate_a_layer_writes_down_lies_in_the_cell")
 def test_the_first_cusp_writes_down_no_candidate_outside_its_layer() -> None:
     r"""A bounded prefix of the first cusp's walk returns roots and nothing else.
 
@@ -363,6 +368,7 @@ def test_the_first_cusp_writes_down_no_candidate_outside_its_layer() -> None:
     assert all(reduction.b(root, root) == root.q() for root in walls)
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_the_fourth_cusps_walk_stops_within_twenty_decompositions_at_the_card_chamber() -> None:
     r"""Bounded to twenty decompositions, the cusp-4 walk reaches its stop with the card's walls.
 
@@ -393,6 +399,7 @@ def test_the_fourth_cusps_walk_stops_within_twenty_decompositions_at_the_card_ch
     assert cardinal(sum(1 for _ in walls)) == cardinal(row["walls"])
 
 
+@pytest.mark.hard_computation(push_case="test_the_cusp_layers_are_enumerated_in_the_cells_coordinates.sage::test_each_layers_cell_enumeration_is_its_whole_lattice_solutions_in_the_cell")
 def test_each_of_the_fourth_cusps_first_layers_agrees_with_the_whole_lattice_in_the_cell() -> None:
     r"""The cell enumeration of a layer is exactly that layer's whole-lattice solutions in the cell.
 
@@ -478,6 +485,7 @@ def _fourth_chamber():
     return _FOURTH_CHAMBER["image"], _FOURTH_CHAMBER["walls"], _FOURTH_CHAMBER["row"]
 
 
+@pytest.mark.hard_computation(push_case="test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp")
 def test_every_wall_of_the_fourth_cusp_chamber_is_a_reflection_of_the_stabilizer_image() -> None:
     r"""Each of Fig. 10's eleven walls is admitted, whichever lift of its class is reflected.
 
@@ -658,7 +666,7 @@ def _card_chamber(statement):
     return _CARD_CHAMBERS[statement]
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_the_chamber_at_each_cusp_has_sterks_printed_gram_and_diagram() -> None:
     r"""The chamber the call returns carries Sterk's recorded Gram and his recorded diagram.
 
@@ -728,6 +736,7 @@ def test_the_chamber_at_each_cusp_has_sterks_printed_gram_and_diagram() -> None:
                     assert bond == recorded_order, statement
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_every_cusp_chambers_walls_are_roots_that_pair_nonnegatively() -> None:
     r"""The returned walls are roots of ``N``, and they pair nonnegatively.
 
@@ -780,6 +789,7 @@ def test_the_first_cusps_reduction_is_the_lattice_sterks_lemma_records() -> None
     assert second.reduction().is_isometric_to(NamedLattices.U_E8_2) is True
 
 
+@pytest.mark.hard_computation(push_case="test_the_lift_criterion_agrees_with_the_levi_route_at_the_first_cusp")
 def test_the_stabilizer_image_returns_the_chambers_reflections_and_decides_membership() -> None:
     r"""The generators the call returns at a cusp, and the membership decision certifying them.
 
@@ -819,6 +829,7 @@ def test_the_stabilizer_image_returns_the_chambers_reflections_and_decides_membe
     )
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_the_first_cusps_chamber_is_sterks_under_one_admitted_reflection() -> None:
     r"""Sterk's first chamber is the returned one moved by one reflection of ``N``, and it lies in ``G_v``.
 
@@ -913,6 +924,7 @@ def _transporter_of_the_chambers(reduction, printed, returned):
     return reduction.O().transporter(family, target)
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_each_cusps_chamber_is_sterks_under_an_element_of_the_cusp_group() -> None:
     r"""At every cusp an element of \(G_v\) carries Sterk's printed chamber onto the returned one.
 

@@ -16,9 +16,12 @@ in ``Otilde`` and ``Otilde``'s generating family holds witnesses on both
 sides -- which is what makes the decision non-vacuous here.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
+@pytest.mark.hard_computation(push_case="test_the_character_image_decides_an_unadjusted_witness_at_a_small_kernel")
 def test_the_character_image_decides_an_unadjusted_witness_at_the_coble_kernel():
     lattice = NamedLattices.Tco
     subgroup = lattice.stable_positive_orthogonal_group()
@@ -31,6 +34,24 @@ def test_the_character_image_decides_an_unadjusted_witness_at_the_coble_kernel()
             quotient.witness_meets_subgroup(generator, ()),
         )
         for generator in kernel.group_generators()
+    )
+    assert any(inside for inside, _adjusted in decisions)
+    assert not all(inside for inside, _adjusted in decisions)
+    assert all(inside == adjusted for inside, adjusted in decisions)
+
+
+def test_the_character_image_decides_an_unadjusted_witness_at_a_small_kernel():
+    r"""``<2> + U(2)``: ``Otilde`` holds elements of both real spinor norms, and the image separates them."""
+    lattice = Lattices(ZZ)([[2]]) + NamedLattices.U_2
+    subgroup = lattice.stable_positive_orthogonal_group()
+    quotient = subgroup.finite_character_quotient()
+    inside_image = quotient.image(subgroup.one())
+    decisions = tuple(
+        (
+            quotient.image(generator) == inside_image,
+            quotient.witness_meets_subgroup(generator, ()),
+        )
+        for generator in lattice.stable_orthogonal_group().group_generators()
     )
     assert any(inside for inside, _adjusted in decisions)
     assert not all(inside for inside, _adjusted in decisions)

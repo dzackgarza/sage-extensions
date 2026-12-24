@@ -27,6 +27,8 @@ discriminant group, not taken from the page; the test compares them with the
 card's rows by tag.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -49,6 +51,7 @@ def _representatives(lattice):
     )
 
 
+@pytest.mark.hard_computation(push_case="test_the_plane_class_index_counts_the_fibre.sage::test_the_kernel_plane_row_counts_the_classes_times_the_index")
 def test_the_plane_classes_and_their_cusp_count_are_card_029J_s_rows() -> None:
     r"""Two $O$-orbits of planes, and $527 + 23715$ one-dimensional cusps.
 
@@ -71,6 +74,7 @@ def test_the_plane_classes_and_their_cusp_count_are_card_029J_s_rows() -> None:
 
 
 
+@pytest.mark.hard_computation(push_case="test_the_plane_class_index_counts_the_fibre.sage::test_the_kernel_plane_row_counts_the_classes_times_the_index")
 def test_the_plane_that_does_not_split_has_an_exact_discriminant_image() -> None:
     r"""At $P_2$ the image of the returned generators is the whole bound.
 

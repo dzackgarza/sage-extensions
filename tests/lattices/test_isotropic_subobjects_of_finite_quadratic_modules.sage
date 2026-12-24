@@ -29,6 +29,8 @@ trivial stabilizer.  This specimen exists to keep the trivial-group trap out —
 other line rather than fixing it.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -124,6 +126,7 @@ def test_the_small_specimen_checks_the_orbit_stabilizer_identity() -> None:
     assert subobject in orbit
 
 
+@pytest.mark.hard_computation(push_case="test_the_small_specimen_checks_the_orbit_stabilizer_identity")
 def test_the_tco_plane_gives_an_isotropic_subobject_with_orbit_and_stabilizer() -> None:
     r"""``J`` on ``A_{B(2)}``: the orbit of the plane's image and its setwise stabilizer.
 

@@ -160,7 +160,7 @@ def test_the_blind_lattice_has_another_ambient_plane_orbit() -> None:
     assert automorphisms.isotropic_equivalence_witness(other_plane, named_plane) is None
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_the_two_plane_classes_of_the_blind_lattice_are_three_o_plus_orbits")
 def test_the_public_plane_orbit_call_returns_the_two_o_plus_orbits() -> None:
     r"""The blind plane's ambient `O(L)`-orbit is two `O^+`-orbits, from the public call.
 

@@ -23,6 +23,8 @@ have 12, 12, 11 and 14, so their chambers are those of proper reflection
 subgroups and only the restricted algorithm produces them.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -46,6 +48,7 @@ def test_the_full_chamber_of_the_cusp_lattice_completes() -> None:
     assert all(lattice.b(root, root) in (ZZ(-2), ZZ(-4)) for root in roots)
 
 
+@pytest.mark.hard_computation(push_case="test_the_walk_inside_the_walls_already_written.sage::test_the_walk_at_the_first_cusp_writes_down_only_what_the_walls_allow")
 def test_the_subgroup_cusp_chamber_at_the_first_cusp_has_the_card_wall_count() -> None:
     r"""Twelve walls on ``U(2) + E8(-2)`` with Sterk's twelve reflections, against card ``029J``.
 

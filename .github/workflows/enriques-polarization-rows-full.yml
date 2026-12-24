@@ -45,8 +45,12 @@ jobs:
       options: --user root
     env:
       SAGE_BIN: /sage/.venv/bin/sage
+    # At most three cards run at once: these jobs take up to five hours each, and the account's
+    # runners are shared with the push checks of every repository. Every card still runs.
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymax-parallel
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include:
           - label: "029J: O, Otilde+ and gamma-en-2, lines and planes"

@@ -20,6 +20,8 @@ plane actions, the quotient images -- that say that group is the whole parabolic
 than a subgroup that happens to be transitive.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -101,6 +103,7 @@ def _assert_the_three_factors(plane) -> None:
     assert plane.is_parabolic_complete() is True
 
 
+@pytest.mark.hard_computation(push_case="test_the_fifth_type_acts_transitively_and_is_the_whole_parabolic")
 def test_the_first_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     r"""Type $\{2,4,5\}$: eight pairs, one orbit, three factors $1$."""
     plane = _first_type(NamedLattices.TEn)
@@ -108,6 +111,7 @@ def test_the_first_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     _assert_the_three_factors(plane)
 
 
+@pytest.mark.hard_computation(push_case="test_the_fifth_type_acts_transitively_and_is_the_whole_parabolic")
 def test_the_second_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     r"""Type $\{4,5\}$: eight pairs, one orbit, three factors $1$."""
     plane = _second_type(NamedLattices.TEn)
@@ -115,6 +119,7 @@ def test_the_second_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     _assert_the_three_factors(plane)
 
 
+@pytest.mark.hard_computation(push_case="test_the_fifth_type_acts_transitively_and_is_the_whole_parabolic")
 def test_the_third_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     r"""Type $\{3,5\}$: eight pairs, one orbit, three factors $1$."""
     plane = _third_type(NamedLattices.TEn)
@@ -122,6 +127,7 @@ def test_the_third_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     _assert_the_three_factors(plane)
 
 
+@pytest.mark.hard_computation(push_case="test_the_fifth_type_acts_transitively_and_is_the_whole_parabolic")
 def test_the_fourth_type_acts_transitively_and_is_the_whole_parabolic() -> None:
     r"""Type $\{3,4\}$: eight pairs, one orbit, three factors $1$."""
     plane = _fourth_type(NamedLattices.TEn)

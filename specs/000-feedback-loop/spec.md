@@ -39,8 +39,10 @@ runs the scheduled audit daily at 07:00 UTC; the row computations
 `research-388-acceptance`, `research-564-sage-image`, `smooth-kernel-606`,
 `zero-lattice-625`) run on manual dispatch or their own schedules, outside the
 development loop. `hard-computations.yml` runs the tests marked
-`hard_computation` every night: they need longer than the 60 s bound, and the
-`addopts` marker expression leaves them out of every other run.
+`hard_computation` every night: they are long computations, and the `addopts`
+marker expression leaves them out of every other run. A push decides a claim
+on its smallest nontrivial case, because a long push test delays every later
+fix; the mark's `push_case` names that case.
 
 ## User Scenarios & Testing
 

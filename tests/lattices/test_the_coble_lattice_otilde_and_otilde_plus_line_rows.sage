@@ -28,12 +28,9 @@ single ``O(T_Co)``-orbit are the double cosets of the finite class stabilizer
 the indices over the classes, and every index is a positive integer.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
-
-
-def _coble_lattice():
-    r"""``T_Co = <2> + (U + E8(-1))(2)``: Dolgachev--Kondo (3.6), p. 513."""
-    return NamedLattices.Tco
 
 
 def _nonzero_isotropic_classes(lattice):
@@ -63,9 +60,21 @@ def _is_primitive_isotropic_line(lattice, subobject) -> bool:
     return True
 
 
-def test_the_coble_lattice_otilde_and_otilde_plus_line_rows() -> None:
+@pytest.mark.parametrize(
+    "lattice, isotropic_classes",
+    [
+        pytest.param(NamedLattices.U_2 + NamedLattices.U_2, 9, id="U(2)+U(2)"),
+        # ``T_Co = <2> + (U + E8(-1))(2)``: Dolgachev--Kondo (3.6), p. 513.
+        pytest.param(
+            NamedLattices.Tco,
+            527,
+            id="Tco",
+            marks=pytest.mark.hard_computation(push_case="the same test at U(2)+U(2)"),
+        ),
+    ],
+)
+def test_the_otilde_and_otilde_plus_line_rows_are_the_isotropic_classes(lattice, isotropic_classes) -> None:
     r"""Both kernel rows return primitive isotropic lines, and the Otilde+ row is at least as large."""
-    lattice = _coble_lattice()
     ot = tuple(lattice.stable_orthogonal_group().isotropic_orbit_representatives(1))
     otplus = tuple(
         lattice.stable_orthogonal_group()
@@ -73,6 +82,7 @@ def test_the_coble_lattice_otilde_and_otilde_plus_line_rows() -> None:
         .isotropic_orbit_representatives(1)
     )
     classes = _nonzero_isotropic_classes(lattice)
+    assert classes == isotropic_classes
     assert all(_is_primitive_isotropic_line(lattice, subobject) for subobject in ot)
     assert all(_is_primitive_isotropic_line(lattice, subobject) for subobject in otplus)
     assert sum(1 for _ in otplus) >= sum(1 for _ in ot)

@@ -29,22 +29,20 @@ What is asserted, on the specimens the per-test gate can afford:
 
 ``Otilde(T_Co) = ker rho`` and ``Otilde+ = ker(rho, sn_RR)`` are the groups
 #381 owes the incidence of, whose Coble rows are the dispatched job; on
-``U + U(2) + <-2>`` their line rows have three cusps each, and on
+``U + U(2)`` their line rows have three cusps each, and on
 ``U + U + <-4>`` one, which is the case the key adds nothing to and which is
 asserted to agree all the same.  Neither lattice's row is a card value
 (lattice-database#13), so nothing here is compared with a printed count.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u2_m2():
-    r"""``U + U(2) + <-2>``: the kernel rows have three line cusps of their own."""
-    return (
-        Lattices(ZZ)("U")
-        + Lattices(ZZ)(((0, 2), (2, 0)))
-        + Lattices(ZZ)(((-2,),))
-    )
+def _u_u2():
+    r"""``U + U(2)``: the kernel rows have three line cusps of their own."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0)))
 
 
 def _u_u_m4():
@@ -108,20 +106,21 @@ def _assert_a_plane_s_lines_are_named(subgroup) -> None:
         assert named == carried
 
 
-def test_the_otilde_line_row_of_u_u2_m2_is_separated_by_the_finite_image() -> None:
-    r"""``ker rho`` on ``U + U(2) + <-2>``: three line cusps, three finite images."""
-    subgroup = _kernel_rows(_u_u2_m2())[0]
+def test_the_otilde_line_row_of_u_u2_is_separated_by_the_finite_image() -> None:
+    r"""``ker rho`` on ``U + U(2)``: three line cusps, three finite images."""
+    subgroup = _kernel_rows(_u_u2())[0]
     _assert_the_row_is_separated_by_its_image(subgroup)
     _assert_a_plane_s_lines_are_named(subgroup)
 
 
-def test_the_otilde_plus_line_row_of_u_u2_m2_is_separated_by_the_finite_image() -> None:
-    r"""``ker(rho, sn_RR)`` on ``U + U(2) + <-2>``: the finer group's row too."""
-    subgroup = _kernel_rows(_u_u2_m2())[1]
+def test_the_otilde_plus_line_row_of_u_u2_is_separated_by_the_finite_image() -> None:
+    r"""``ker(rho, sn_RR)`` on ``U + U(2)``: the finer group's row too."""
+    subgroup = _kernel_rows(_u_u2())[1]
     _assert_the_row_is_separated_by_its_image(subgroup)
     _assert_a_plane_s_lines_are_named(subgroup)
 
 
+@pytest.mark.hard_computation(push_case="test_the_incidence_decided_by_divided_classes.sage::test_the_class_route_decides_the_rows_of_u_u_m4")
 def test_the_incidence_line_vertex_of_u_u_m4_lies_in_its_finite_image_orbit() -> None:
     r"""``U + U + <-4>``: each edge's line term shares its vertex's finite image."""
     lattice = _u_u_m4()

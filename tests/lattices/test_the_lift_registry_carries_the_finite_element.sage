@@ -17,7 +17,7 @@ The assertions are the two statements that make the pair one datum:
   product of the two registered elements, ``rho(s_P) rho(s_{P_0})^{-1}``, which
   is what a walk carrying one plane's classes to another composes.
 
-Both are read on ``U + U(2) + <-2>``, whose two kernel rows the gate can
+Both are read on ``U + U(2)``, whose two kernel rows the gate can
 afford.  Neither row holds a lattice-database card (lattice-database#13), so
 nothing here is a card value: the two plane cusps of each row are the row's own
 and the pairs counted are the row's own.
@@ -26,14 +26,14 @@ and the pairs counted are the row's own.
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u_m2():
-    r"""``U + U(2) + <-2>``: rank five, ``|A_L| = 2``, so neither kernel row is the ambient one."""
-    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0))) + Lattices(ZZ)(((-2,),))
+def _u_u2():
+    r"""``U + U(2)``: rank four, ``|A_L| = 4``, so neither kernel row is the ambient one."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0)))
 
 
 def _kernel_rows():
-    r"""The two kernel rows of ``U + U(2) + <-2>``, with their quotient's plane row built."""
-    lattice = _u_u_m2()
+    r"""The two kernel rows of ``U + U(2)``, with their quotient's plane row built."""
+    lattice = _u_u2()
     stable = lattice.stable_orthogonal_group()
     return (
         (lattice, stable),
@@ -68,12 +68,12 @@ def _assert_register_is_the_finite_element(subgroup) -> None:
             assert element * ~other_element == composite.discriminant_morphism()
 
 def test_the_otilde_row_registers_the_finite_element_beside_the_lift() -> None:
-    r"""``Otilde`` on ``U + U(2) + <-2>``: ``rho(s_P)`` is the registered element."""
+    r"""``Otilde`` on ``U + U(2)``: ``rho(s_P)`` is the registered element."""
     _lattice, subgroup = _kernel_rows()[0]
     _assert_register_is_the_finite_element(subgroup)
 
 
 def test_the_otilde_plus_row_registers_the_finite_element_beside_the_lift() -> None:
-    r"""``Otilde+`` on ``U + U(2) + <-2>``: ``rho(s_P)`` is the registered element."""
+    r"""``Otilde+`` on ``U + U(2)``: ``rho(s_P)`` is the registered element."""
     _lattice, subgroup = _kernel_rows()[1]
     _assert_register_is_the_finite_element(subgroup)

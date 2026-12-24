@@ -73,7 +73,7 @@ def test_the_card_inputs_are_the_published_rank_21_lattices() -> None:
         assert lattice.determinant() == ZZ(-2 * k)
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_the_plane_orbits_of_two_planes_and_a_binary_form_are_the_classes_of_its_genus")
 def test_6jrx_has_the_cards_plane_orbits_under_o() -> None:
     r"""``6JRX``'s ``O`` row: four primitive isotropic plane orbits."""
     lattice = _card_lattice(1)
@@ -82,6 +82,7 @@ def test_6jrx_has_the_cards_plane_orbits_under_o() -> None:
     _planes_are_primitive_isotropic_rank_two(planes, lattice)
 
 
+@pytest.mark.hard_computation(push_case="test_the_plane_orbits_of_two_planes_and_a_binary_form_are_the_classes_of_its_genus")
 def test_6jry_has_the_cards_plane_orbits_under_o() -> None:
     r"""``6JRY``'s ``O`` row: nine primitive isotropic plane orbits."""
     lattice = _card_lattice(2)
@@ -90,7 +91,7 @@ def test_6jry_has_the_cards_plane_orbits_under_o() -> None:
     _planes_are_primitive_isotropic_rank_two(planes, lattice)
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_the_plane_orbits_of_two_planes_and_a_binary_form_are_the_classes_of_its_genus")
 def test_6jrx_has_the_cards_plane_orbits_under_o_plus() -> None:
     r"""``6JRX``'s ``O+`` row: four plane orbits (§6, p. 94)."""
     lattice = _card_lattice(1)
@@ -99,10 +100,26 @@ def test_6jrx_has_the_cards_plane_orbits_under_o_plus() -> None:
     _planes_are_primitive_isotropic_rank_two(planes, lattice)
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_the_plane_orbits_of_two_planes_and_a_binary_form_are_the_classes_of_its_genus")
 def test_6jry_has_the_cards_plane_orbits_under_o_plus() -> None:
     r"""``6JRY``'s ``O+`` row: nine plane orbits (§6, p. 94)."""
     lattice = _card_lattice(2)
     planes = lattice.O_plus().isotropic_orbit_representatives(2)
     assert planes.cardinality() == cardinal(card_plane_orbit_row("6JRY", "O+"))
     _planes_are_primitive_isotropic_rank_two(planes, lattice)
+
+
+def test_the_plane_orbits_of_two_planes_and_a_binary_form_are_the_classes_of_its_genus() -> None:
+    r"""``U + U + K`` with ``K = -[[2, 1], [1, 12]]``: two plane orbits, the two classes of the genus of ``K``.
+
+    This is Scattone's argument on a rank-six lattice.  ``|det K| = 23`` is prime, so ``A_L`` has no
+    nonzero isotropic class, every primitive isotropic plane ``P`` splits off ``U + U``, and ``P^perp/P`` runs over
+    the genus of ``K``.  The forms of discriminant ``-23`` are one genus with the reduced forms
+    ``x^2 + xy + 6y^2`` and ``2x^2 +- xy + 3y^2``, so two classes under ``GL_2(ZZ)``.  ``-1`` on the
+    first ``U`` lies outside ``O+`` and preserves ``<e_1, e_2>``, so the ``O+`` row has the same count.
+    """
+    complement = Lattices(ZZ)([[-2, -1], [-1, -12]])
+    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U") + complement
+    assert sum(1 for _ in complement.genus()) == 2
+    for group in (lattice.Aut(), lattice.O_plus()):
+        assert group.isotropic_orbit_representatives(2).cardinality() == cardinal(2)

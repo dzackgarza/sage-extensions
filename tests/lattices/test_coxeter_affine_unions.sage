@@ -11,7 +11,7 @@ maximal-subdiagram queries built on them.
 
 import pytest
 
-from sage_extensions.all import CoxeterDiagrams, Sterk
+from sage_extensions.all import CoxeterDiagrams, Sterk, aleph0
 
 _TYPE_TWO_INVENTORY = {"Sterk_1": 3, "Sterk_2": 0, "Sterk_3": 3, "Sterk_4": 1, "Sterk_5": 9}
 
@@ -78,18 +78,36 @@ def test_the_maximal_affine_union_of_a_pure_union_is_the_diagram_itself() -> Non
     assert maximal[0].is_parabolic_union()
 
 
-@pytest.mark.hard_computation
 def test_maximality_is_decided_before_the_rank_cap() -> None:
-    r"""A cap removes maximal members; it never promotes a contained subdiagram."""
-    diagram = union(["E", 7, 1], ["A", 1, 1])
-    assert int(diagram.cardinality()) == 10
+    r"""A cap removes maximal members; it never promotes a contained subdiagram.
 
-    capped_below = tuple(diagram.maximal_parabolic_union_subdiagrams(max_rank=9))
-    assert capped_below == ()
-    assert len(tuple(diagram.maximal_parabolic_union_subdiagrams(max_rank=10))) == 1
+    The diagram is two copies of ``A_1^{(1)}`` and a triangle ``A_2^{(1)}`` with one bond between the
+    second copy and the triangle.  Its maximal affine unions are the two copies, on four vertices,
+    and the first copy with the triangle, on five.
+    """
+    bonds = {(0, 1): aleph0, (2, 3): aleph0, (4, 5): 3, (5, 6): 3, (4, 6): 3, (3, 4): 3}
+    diagram = CoxeterDiagrams()(
+        [
+            [1 if left == right else bonds.get((min(left, right), max(left, right)), 2) for right in range(7)]
+            for left in range(7)
+        ]
+    )
 
-    # Over the whole Sterk inventory the capped query is exactly the uncapped
-    # one filtered by rank, which is what deciding maximality first means.
+    def members(**cap):
+        return sorted(
+            tuple(sorted(int(vertex) for vertex in entry.index_set()))
+            for entry in diagram.maximal_parabolic_union_subdiagrams(**cap)
+        )
+
+    assert members() == [(0, 1, 2, 3), (0, 1, 4, 5, 6)]
+    assert members(max_rank=5) == members()
+    assert members(max_rank=4) == [(0, 1, 2, 3)]
+    assert members(max_rank=3) == []
+
+
+@pytest.mark.hard_computation(push_case="test_maximality_is_decided_before_the_rank_cap")
+def test_maximality_is_decided_before_the_rank_cap_on_the_fifth_sterk_diagram() -> None:
+    r"""The capped query is the uncapped one filtered by rank, on a published diagram."""
     diagram = Sterk.diagrams()["Sterk_5"]
     uncapped = tuple(diagram.maximal_parabolic_union_subdiagrams())
     capped = tuple(diagram.maximal_parabolic_union_subdiagrams(max_rank=10))
@@ -108,7 +126,7 @@ def test_the_generic_maximal_subdiagram_query_takes_a_vertex_decision() -> None:
     assert tuple(diagram.maximal_subdiagrams(lambda vertices: len(vertices) <= 2, max_rank=1)) == ()
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_maximality_is_global_across_the_componentwise_affine_family")
 def test_the_five_sterk_diagrams_have_their_type_two_inventory() -> None:
     r"""The maximal affine unions of each Sterk diagram, with their retained data."""
     diagrams = Sterk.diagrams()

@@ -13,6 +13,8 @@ can also raise in the walk's own order assertion.  This test is the witness, and
 it is the reason no count that reads a line-cusp key can be trusted yet.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -34,6 +36,7 @@ def _line_cusp_partition(lattice, subgroup):
     return quotient, tuple(sorted(counts.values(), reverse=True))
 
 
+@pytest.mark.hard_computation(push_case="test_two_walks_of_the_line_cusps_of_two_scaled_planes_carry_one_partition")
 def test_the_line_cusps_of_the_coble_lattice_carry_one_partition():
     lattice = NamedLattices.Tco
     subgroup = lattice.stable_orthogonal_group()
@@ -44,3 +47,13 @@ def test_the_line_cusps_of_the_coble_lattice_carry_one_partition():
         f"the line cusps' divided-class partition is not one partition: {first} "
         f"then {second}"
     )
+
+
+def test_two_walks_of_the_line_cusps_of_two_scaled_planes_carry_one_partition():
+    r"""`U(2) + U(2)`: each of the nine nonzero isotropic classes carries one line cusp, twice over."""
+    lattice = NamedLattices.U_2 + NamedLattices.U_2
+    subgroup = lattice.stable_orthogonal_group()
+    _quotient, first = _line_cusp_partition(lattice, subgroup)
+    subgroup.cusps.clear_cache()
+    _quotient, second = _line_cusp_partition(lattice, subgroup)
+    assert first == second == (1,) * 9

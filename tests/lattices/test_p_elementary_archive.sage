@@ -1,5 +1,7 @@
 r"""Elementary discriminant groups and the parity invariant \(\delta\)."""
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -17,20 +19,24 @@ def test_p_elementary_means_prime_exponent_not_prime_power_order() -> None:
     assert not NamedLattices.Z.twist(4).is_p_elementary(2)
 
 
-def test_delta_of_a_two_elementary_lattice_vanishes_exactly_when_it_is_coeven() -> None:
+@pytest.mark.parametrize(
+    "vanishing",
+    [
+        pytest.param((NamedLattices.U, NamedLattices.U_2), id="planes"),
+        pytest.param(
+            (NamedLattices.E8, NamedLattices.E8_2, NamedLattices.E10_2, NamedLattices.TEn),
+            id="named",
+            marks=pytest.mark.hard_computation(push_case="the same test at planes"),
+        ),
+    ],
+)
+def test_delta_of_a_two_elementary_lattice_vanishes_exactly_when_it_is_coeven(vanishing) -> None:
     r"""\(\delta=0\) iff \(q_L\) takes values in \(\mathbb Z/2\mathbb Z\) (Nikulin, *Integral
     symmetric bilinear forms*, Izv. 1979, §3.6).  For \(U(2)\), \(E_8(2)\) and their sums the
     discriminant values \(x^2/4\) with \(x^2\in4\mathbb Z\) are integers, so \(\delta=0\);
     for \(A_1=\langle-2\rangle\), \(q(e/2)=-1/2\), so \(\delta=1\).
     """
-    for lattice in (
-        NamedLattices.U,
-        NamedLattices.U_2,
-        NamedLattices.E8,
-        NamedLattices.E8_2,
-        NamedLattices.E10_2,
-        NamedLattices.TEn,
-    ):
+    for lattice in vanishing:
         assert EvenTwoElementaryLattices(ZZ)(lattice).delta() == 0
         assert lattice.is_coeven()
 

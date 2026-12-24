@@ -38,9 +38,11 @@ testpaths = ["tests"]
 # collected test breaks the session standard; --no-test-lint lifts it for a
 # one-off triage run.
 #
-# A test marked hard_computation needs longer than the --timeout below.  It runs
+# A test marked hard_computation is a long computation, not a push check.  It runs
 # every night in .github/workflows/hard-computations.yml, which selects the mark;
-# every other run leaves it out.
+# every other run leaves it out.  push_case names the test that decides the same
+# claim on every push, on the smallest nontrivial case; a mark without it holds a
+# comparison with a published value that no smaller case has.
 #
 # --timeout bounds one test: a test that blocks -- on a subprocess, a lock, a
 # network call -- burns wall clock at low CPU and reports nothing at all when
@@ -66,7 +68,7 @@ addopts = """
   --report-log=tests/.report/run.jsonl
 """
 markers = [
-    "hard_computation: needs longer than the per-test time limit; runs every night in hard-computations.yml",
+    "hard_computation(push_case=None): a long computation, run every night in hard-computations.yml; push_case names the push test that decides the same claim on a small case",
 ]
 log_cli = false
 log_file = "tests/.report/pytest.log"

@@ -39,9 +39,12 @@ a generator of `O(T_En)`, so the subgroup returned is the image of that generati
 and not some subgroup of it.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
+@pytest.mark.hard_computation(push_case="test_the_orthogonal_group_of_two_scaled_planes_has_a_discriminant_image")
 def test_the_orthogonal_group_of_ten_has_a_discriminant_image() -> None:
     r"""`O().discriminant_image()` returns the image `Aut().discriminant_image()` returns.
 
@@ -76,6 +79,26 @@ def test_the_orthogonal_group_of_ten_has_a_discriminant_image() -> None:
     assert lattice.discriminant_representation_is_surjective() is True
 
     # The image is the image of the selected generating family, not a subgroup of it.
+    letters = frozenset(
+        generator.discriminant_morphism() for generator in orthogonal.group_generators()
+    )
+    assert frozenset(image.group_generators()) <= letters
+
+
+def test_the_orthogonal_group_of_two_scaled_planes_has_a_discriminant_image() -> None:
+    r"""``U(2) + U(2)``: one group under both names, onto ``O(q) = O^+(4, 2)`` of order 72."""
+    lattice = NamedLattices.U_2 + NamedLattices.U_2
+    orthogonal = lattice.O()
+    automorphisms = lattice.Aut()
+    assert orthogonal is automorphisms
+    target = lattice.discriminant_group().orthogonal_group()
+    image = orthogonal.discriminant_image()
+    same = automorphisms.discriminant_image()
+    assert image.supergroup() is target
+    assert int(target.cardinality()) == 72
+    assert int(image.cardinality()) == 72
+    assert frozenset(image.group_generators()) == frozenset(same.group_generators())
+    assert lattice.discriminant_representation_is_surjective() is True
     letters = frozenset(
         generator.discriminant_morphism() for generator in orthogonal.group_generators()
     )

@@ -13,6 +13,8 @@ unimodular so the discriminant factor is trivial, and $U+U+\langle-2\rangle$ has
 the hyperbolic plane $U\oplus U$ sum is $L_1$ of Scattone's rank-five shadow.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -154,6 +156,7 @@ def test_the_scattone_card_input_is_the_published_lattice() -> None:
         assert lattice.conway_sloane_genus_symbol() == genus
 
 
+@pytest.mark.hard_computation(push_case="test_isotropic_line_orbits_of_small_indefinite_lattices.sage::test_the_line_count_of_a_card_row_is_the_cards_constant_term")
 def test_6jrx_has_one_line_orbit_under_o_plus() -> None:
     r"""``6JRX`` (rank $21$, signature $(2,19)$): one primitive isotropic line orbit under $O^+(L)$.
 
@@ -170,6 +173,7 @@ def test_6jrx_has_one_line_orbit_under_o_plus() -> None:
         assert vector.is_primitive() is True
 
 
+@pytest.mark.hard_computation(push_case="test_isotropic_line_orbits_of_small_indefinite_lattices.sage::test_the_line_count_of_a_card_row_is_the_cards_constant_term")
 def test_6jry_has_one_line_orbit_under_o_plus() -> None:
     r"""``6JRY`` (rank $21$, signature $(2,19)$, $\det -4$): the same row under $O^+(L)$."""
     lattice = _CARD_BY_TAG[2]

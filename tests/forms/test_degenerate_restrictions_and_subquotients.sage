@@ -16,6 +16,8 @@ exercised on a downstream object rather than on a specimen built for it.
 
 from itertools import combinations
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 from sage_extensions.categories.modules.framed.formed.torsion_form_modules import (
     TorsionFormIsometry,
@@ -46,6 +48,7 @@ def _isotropic_class_of_order_two(form):
     raise AssertionError("the Coble discriminant form has no isotropic class of order two")
 
 
+@pytest.mark.hard_computation(push_case="test_a_small_restriction_can_have_a_radical_and_is_then_reduced_and_decided")
 def test_the_maximal_subquotient_is_nondegenerate() -> None:
     r"""``H^perp/H`` for an isotropic order-two subgroup: order 512, no radical."""
     form = _coble_discriminant_form()

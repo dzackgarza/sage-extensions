@@ -1,7 +1,7 @@
 name: Hard computations
-## The tests marked hard_computation: each needs longer than the 60-second limit
-## of the push checks.  They run here every night, one process per part, with a
-## limit of 45 minutes per test.
+## The tests marked hard_computation: long computations whose claim a small case
+## decides on every push (the mark's push_case names it).  They run here every
+## night, one process per part, with a limit of 45 minutes per test.
 on:
   schedule:
     - cron: "37 16 * * *"
@@ -17,8 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     container: ghcr.io/dzackgarza/sage:develop-ci
     timeout-minutes: 350
+    # Two parts at once, so that the push checks of the other repositories get runners.
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         part: [1, 2, 3, 4]
     steps:

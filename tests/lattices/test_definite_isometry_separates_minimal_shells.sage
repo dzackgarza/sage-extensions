@@ -12,6 +12,8 @@ no summand-by-summand decision applies, and PARI's `qfisom` on the whole pair en
 vector of `E_8 + <10>` up to square 10.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 E8_PLUS_10 = [
@@ -60,6 +62,7 @@ def test_large_integral_forms_with_different_minima_are_not_isometric() -> None:
     assert first.is_isometric_to(second) is False
 
 
+@pytest.mark.hard_computation(push_case="test_complements_of_two_square_ten_vector_orbits_in_e10_are_not_isometric")
 def test_complements_of_two_square_twenty_six_vector_orbits_in_e10_are_not_isometric() -> None:
     r"""The degree-26 complements have root systems E8 and E7 + A1.
 

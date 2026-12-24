@@ -24,6 +24,8 @@ plane rows hold two and three orbits and whose line rows three and four, and
 admission has no points to admit.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -46,8 +48,8 @@ def _the_row_is_its_orbits(row, rank) -> None:
 
 
 def test_the_plane_cusps_of_a_kernel_row_are_distinct_orbits() -> None:
-    r"""Two plane cusps on ``U + U(2) + <-2>``, the kernel's plane row."""
-    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U").twist(2) + Lattices(ZZ)([[-2]])
+    r"""Two plane cusps on ``U + U(2)``, the kernel's plane row."""
+    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U").twist(2)
     subgroup = lattice.stable_orthogonal_group()
 
     row = subgroup.cusps(2)
@@ -57,8 +59,8 @@ def test_the_plane_cusps_of_a_kernel_row_are_distinct_orbits() -> None:
 
 
 def test_the_line_cusps_of_a_kernel_row_are_distinct_orbits() -> None:
-    r"""Three line cusps on ``U + U(2) + <-2>``, the kernel's line row."""
-    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U").twist(2) + Lattices(ZZ)([[-2]])
+    r"""Three line cusps on ``U + U(2)``, the kernel's line row."""
+    lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U").twist(2)
     subgroup = lattice.stable_orthogonal_group()
 
     row = subgroup.cusps(1)
@@ -67,6 +69,7 @@ def test_the_line_cusps_of_a_kernel_row_are_distinct_orbits() -> None:
     _the_row_is_its_orbits(row, cardinal(1))
 
 
+@pytest.mark.hard_computation(push_case="test_the_line_cusps_of_a_kernel_row_are_distinct_orbits")
 def test_the_cusps_of_the_next_lattice_of_the_family_are_distinct_orbits() -> None:
     r"""Three plane cusps and four line cusps on ``U + U(2) + <-4>``."""
     lattice = Lattices(ZZ)("U") + Lattices(ZZ)("U").twist(2) + Lattices(ZZ)([[-4]])

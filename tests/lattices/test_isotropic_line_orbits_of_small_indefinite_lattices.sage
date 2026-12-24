@@ -24,7 +24,20 @@ import pytest
 # The five cards of U ⊕ U ⊕ ⟨−2d⟩, and the subgroups whose line rows they state.
 LINE_CARDS = ("6JRS", "6JRT", "6JRU", "6JRV", "6JRW")
 LINE_GROUPS = ("O", "Otilde", "Otilde+")
-LINE_ROWS = tuple((tag, group) for tag in LINE_CARDS for group in LINE_GROUPS)
+# The O row of every card runs on each push, and all three rows of 6JRS and 6JRT; the kernel rows of
+# the larger determinants repeat the same call on a larger double coset.
+LINE_ROWS = [
+    pytest.param(
+        tag,
+        group,
+        id=f"{tag}-{group}",
+        marks=()
+        if group == "O" or tag in ("6JRS", "6JRT")
+        else pytest.mark.hard_computation(push_case="the same test at 6JRT"),
+    )
+    for tag in LINE_CARDS
+    for group in LINE_GROUPS
+]
 
 
 def stated_orbits(tag):
@@ -48,7 +61,7 @@ def acting_group(lattice, group):
     return stable.intersection(lattice.O_plus())
 
 
-@pytest.mark.parametrize("tag,group", LINE_ROWS, ids=("6JRS-O", "6JRS-Otilde", "6JRS-Otilde+", "6JRT-O", "6JRT-Otilde", "6JRT-Otilde+", "6JRU-O", "6JRU-Otilde", "6JRU-Otilde+", "6JRV-O", "6JRV-Otilde", "6JRV-Otilde+", "6JRW-O", "6JRW-Otilde", "6JRW-Otilde+"))
+@pytest.mark.parametrize("tag,group", LINE_ROWS)
 def test_the_line_count_of_a_card_row_is_the_cards_constant_term(tag, group):
     r"""One count, one card row: card ``tag``'s lattice, its ``group``, and the card's ``constant``."""
     stated = stated_orbits(tag)

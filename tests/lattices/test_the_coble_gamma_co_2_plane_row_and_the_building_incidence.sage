@@ -38,12 +38,9 @@ acceptance run, with its peak tree RSS of 3718 MiB under the 6144 MiB guard,
 is recorded in `.tmp/qc-evidence/issue391-incidence-rows.log`.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
-
-
-def _coble_lattice():
-    r"""``T_Co = <2> + U(2) + E8(-2)``: Dolgachev--Kondo (3.6), p. 513."""
-    return NamedLattices.Tco
 
 
 def _span(form, family):
@@ -62,11 +59,11 @@ def _classes(lattice):
     }
 
 
-def _decomposition(lattice):
+def _decomposition(lattice, plane):
     r"""`A_{U(2)}`, the span of the `U(2)`-generators' classes in `A_{T_Co}`."""
     form = lattice.discriminant_group()
     classes = _classes(lattice)
-    return _span(form, (classes["ep"], classes["fp"]))
+    return _span(form, tuple(classes[label] for label in plane))
 
 
 def _assert_primitive_isotropic_plane(lattice, plane) -> None:
@@ -82,13 +79,26 @@ def _assert_primitive_isotropic_plane(lattice, plane) -> None:
     )
 
 
-def test_the_coble_gamma_co_2_plane_row_returns() -> None:
+@pytest.mark.parametrize(
+    "lattice, summand",
+    [
+        pytest.param(NamedLattices.Z_2 + NamedLattices.U_2 + NamedLattices.U_2, (1, 2), id="<2>+U(2)+U(2)"),
+        # ``T_Co = <2> + U(2) + E8(-2)``: Dolgachev--Kondo (3.6), p. 513.
+        pytest.param(
+            NamedLattices.Tco,
+            ("ep", "fp"),
+            id="Tco",
+            marks=pytest.mark.hard_computation(push_case="the same test at <2>+U(2)+U(2)"),
+        ),
+    ],
+)
+def test_the_coble_gamma_co_2_plane_row_returns(lattice, summand) -> None:
     r"""The Gamma_{Co,2} plane row returns primitive isotropic planes of T_Co."""
-    lattice = _coble_lattice()
-    A_U2 = _decomposition(lattice)
+    A_U2 = _decomposition(lattice, summand)
     subgroup = lattice.Aut().discriminant_point_stabilizer(A_U2)
 
     planes = tuple(subgroup.isotropic_orbit_representatives(2))
 
+    assert planes
     for plane in planes:
         _assert_primitive_isotropic_plane(lattice, plane)

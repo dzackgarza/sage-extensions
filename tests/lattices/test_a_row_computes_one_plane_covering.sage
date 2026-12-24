@@ -12,7 +12,7 @@ to another by the composite of the two planes' registered lifts *is* the
 covering of that other plane: same orbits, same count.  A row therefore
 computes it once, and every other plane costs one transport.
 
-This file reads that off ``U + U(2) + <-2>``, whose two kernel rows have two
+This file reads that off ``U + U(2)``, whose two kernel rows have two
 plane cusps and two ambient flag orbits each, so "once per row" and "once per
 plane" are different numbers there -- two and four -- and the difference is
 read without a clock.  The registry the covering is retained in is the
@@ -28,7 +28,7 @@ What is asserted, for both kernel rows of that lattice:
   there: the line cusps of the edges over that plane are exactly the line
   cusps of the carried family.
 
-Neither kernel row of ``U + U(2) + <-2>`` has a lattice-database card
+Neither kernel row of ``U + U(2)`` has a lattice-database card
 (lattice-database#13), so no number here is a card value: the two plane cusps,
 the two ambient flag orbits and the four edges are the row's own, and the two
 premises the counts rest on are asserted rather than typed.
@@ -37,9 +37,14 @@ premises the counts rest on are asserted rather than typed.
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u_m2():
-    r"""``U + U(2) + <-2>``: rank five, ``|A_L| = 2``, so neither kernel row is the ambient one."""
-    return Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]) + Lattices(ZZ)([[-2]])
+def _u_u_minus_two():
+    r"""``U + U(-2)``: rank four, ``|A_L| = 4``, so neither kernel row is the ambient one.
+
+    It is ``U + U(2)`` on the basis ``e, f, e', -f'``.  Equal Gram matrices give one lattice
+    object, whose character quotient releases a plane's lift once a row has consumed it;
+    the other files read ``U + U(2)``, and this one reads the lifts.
+    """
+    return Lattices(ZZ)("U") + Lattices(ZZ)([[0, -2], [-2, 0]])
 
 
 def _line_cusp_of(line_cusps, line):
@@ -92,13 +97,13 @@ def _assert_one_covering_per_row(subgroup) -> None:
 
 
 def test_the_otilde_row_computes_one_plane_covering() -> None:
-    r"""``Otilde`` on ``U + U(2) + <-2>``: one covering per row, carried to the other plane."""
-    lattice = _u_u_m2()
+    r"""``Otilde`` on ``U + U(-2)``: one covering per row, carried to the other plane."""
+    lattice = _u_u_minus_two()
     _assert_one_covering_per_row(lattice.stable_orthogonal_group())
 
 
 def test_the_otilde_plus_row_computes_one_plane_covering() -> None:
-    r"""``Otilde+`` on ``U + U(2) + <-2>``: one covering per row, carried to the other plane."""
-    lattice = _u_u_m2()
+    r"""``Otilde+`` on ``U + U(-2)``: one covering per row, carried to the other plane."""
+    lattice = _u_u_minus_two()
     stable = lattice.stable_orthogonal_group()
     _assert_one_covering_per_row(stable.intersection(lattice.O_plus()))

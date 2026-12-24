@@ -17,6 +17,8 @@ The two sides are compared as Python sets of the module's own classes, because a
 this session is an owned set and an owned set is not equal to a Python one.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -242,6 +244,7 @@ def test_the_locus_of_a_section_with_unequal_smith_steps_is_a_proper_subset() ->
     assert zero in reported
 
 
+@pytest.mark.hard_computation(push_case="test_the_locus_of_a_section_with_unequal_smith_steps_is_a_proper_subset")
 def test_the_locus_of_a_section_with_unequal_smith_steps_is_every_class_that_lifts() -> None:
     r"""On `U + A3(2)` at a marked line of divisibility two the section's steps are `(4, 2, 2)`.
 

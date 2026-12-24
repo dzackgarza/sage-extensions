@@ -26,7 +26,13 @@ import pytest
 
 from sage_extensions.all import *  # noqa: F401,F403
 
-_LATTICES = (1, 2, 4, 9, 36)
+_LATTICES = [
+    pytest.param(1, id="d=1"),
+    pytest.param(4, id="d=4"),
+    pytest.param(2, id="d=2", marks=pytest.mark.hard_computation(push_case="the same test at d=1 and d=4")),
+    pytest.param(9, id="d=9", marks=pytest.mark.hard_computation(push_case="the same test at d=1 and d=4")),
+    pytest.param(36, id="d=36", marks=pytest.mark.hard_computation(push_case="the same test at d=1 and d=4")),
+]
 
 
 def _lattice(d):
@@ -34,26 +40,24 @@ def _lattice(d):
     return Lattices(ZZ)("U") + Lattices(ZZ)("U") + Lattices(ZZ)([[-2 * ZZ(d)]])
 
 
-@pytest.mark.hard_computation
-def test_the_constant_term_agrees_with_the_line_orbit_call() -> None:
-    r"""Two routes to one count, on every ``L_d`` and every subgroup of ``O(L)``."""
-    for d in _LATTICES:
-        lattice = _lattice(d)
-        series = lattice.primitive_orbit_series()
-        stable = lattice.stable_orthogonal_group()
-        plus = lattice.O_plus()
-        subgroups = {
-            "O": lattice.Aut(),
-            "Otilde": stable,
-            "Otilde+": stable.intersection(plus),
-        }
-        for group, subgroup in subgroups.items():
-            assert series[group]["constant"] == subgroup.isotropic_orbit_representatives(1).cardinality()
+@pytest.mark.parametrize("d", _LATTICES)
+def test_the_constant_term_agrees_with_the_line_orbit_call(d) -> None:
+    r"""Two routes to one count, on ``L_d`` and every subgroup of ``O(L)``: one orbit at ``d = 1``, two at ``d = 4``."""
+    lattice = _lattice(d)
+    series = lattice.primitive_orbit_series()
+    stable = lattice.stable_orthogonal_group()
+    subgroups = {
+        "O": lattice.Aut(),
+        "Otilde": stable,
+        "Otilde+": stable.intersection(lattice.O_plus()),
+    }
+    for group, subgroup in subgroups.items():
+        assert series[group]["constant"] == subgroup.isotropic_orbit_representatives(1).cardinality()
 
 
 def test_the_series_bounds_nothing_on_an_indefinite_lattice() -> None:
     r"""``z`` and ``w`` empty: a bounded fibre is infinite here, so only the constant term exists."""
-    series = _lattice(9).primitive_orbit_series()
+    series = _lattice(1).primitive_orbit_series()
     for group in ("O", "Otilde", "Otilde+"):
         assert series[group]["z"] == []
         assert series[group]["w"] == []

@@ -39,8 +39,7 @@ word in those generators, so one walk realizes every double coset without a
 per-coset word problem.  The ``ker(rho, sn_RR)`` rows ride the same walk
 through the kernel-sign witness machinery their line rows already use.
 
-**The lattices.**  ``6JRS = U + U + <-2>``, ``U + U``, and
-``U + U(2) + <-2>``, whose ``Otilde`` row splits into two orbits -- a count
+**The lattices.**  ``6JRS = U + U + <-2>``, ``U + U``, and ``U + U(2)``, whose ``Otilde`` row splits into two orbits -- a count
 for which the equality with the double cosets is not vacuous.  The third
 lattice's ``is_parabolic_complete`` decision is observed to flip with the
 ambient row's per-process representative choice (the #373 Levi search is
@@ -123,8 +122,6 @@ def test_the_kernel_plane_rows_of_the_unimodular_plane_sum_equal_their_double_co
     _assert_both_kernel_rows(Lattices(ZZ)("U") + Lattices(ZZ)("U"))
 
 
-def test_the_kernel_plane_rows_of_u_plus_u2_plus_root_equal_their_double_coset_counts() -> None:
-    r"""``U + U(2) + <-2>``: the two-orbit ``Otilde`` row equals its double cosets exactly."""
-    _assert_both_kernel_rows(
-        Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]) + Lattices(ZZ)([[-2]])
-    )
+def test_the_kernel_plane_rows_of_u_plus_u2_equal_their_double_coset_counts() -> None:
+    r"""``U + U(2)``: the two-orbit ``Otilde`` row equals its double cosets exactly."""
+    _assert_both_kernel_rows(Lattices(ZZ)("U") + Lattices(ZZ)([[0, 2], [2, 0]]))

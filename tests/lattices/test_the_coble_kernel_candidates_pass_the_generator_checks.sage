@@ -24,6 +24,8 @@ state it.  A family known to generate only modulo a deeper congruence subgroup
 is not a generating set.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 CANDIDATE_ROOTS = (
@@ -133,36 +135,43 @@ def test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel() -> 
     _check(CANDIDATE_ROOTS[0:7])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_7_to_13_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[7:14])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_14_to_20_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[14:21])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_21_to_27_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[21:28])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_28_to_34_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[28:35])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_35_to_41_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[35:42])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_42_to_48_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[42:49])
 
 
+@pytest.mark.hard_computation(push_case="test_the_candidates_at_positions_0_to_6_lie_in_the_discriminant_kernel")
 def test_the_candidates_at_positions_49_to_55_lie_in_the_discriminant_kernel() -> None:
     r"""The reflections in a seventh of the family are isometries of `T_Co` with trivial discriminant action."""
     _check(CANDIDATE_ROOTS[49:56])

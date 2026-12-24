@@ -24,6 +24,8 @@ lattice; the invariant lattice $M = U(2) \oplus E_8(-2)$ that
 square $4d$ in $M$, and that is the square asked for below.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -90,11 +92,13 @@ def _assert_table3_has_one_identified_pair(degree):
     assert identified_pairs == 1
 
 
+@pytest.mark.hard_computation(push_case="test_the_degree_four_classes_define_groups_of_different_orders")
 def test_the_degree_twelve_group_classes_are_the_finite_conjugacy_classes() -> None:
     r"""Degree 12: four vector orbits, three group classes, one identified pair."""
     _assert_table3_has_one_identified_pair(12)
 
 
+@pytest.mark.hard_computation(push_case="test_the_degree_four_classes_define_groups_of_different_orders")
 def test_the_degree_twenty_group_classes_are_the_finite_conjugacy_classes() -> None:
     r"""Degree 20: five vector orbits, four group classes, one identified pair."""
     _assert_table3_has_one_identified_pair(20)

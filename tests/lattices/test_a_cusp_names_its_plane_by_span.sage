@@ -23,7 +23,6 @@ def test_a_cusp_of_a_null_plane_builds_its_plane_from_its_span() -> None:
     lattice = (
         Lattices(ZZ)("U")
         + Lattices(ZZ)("U").twist(2)
-        + Lattices(ZZ)([[-2]])
     )
     subgroup = lattice.stable_orthogonal_group()
     line_cusps = subgroup.cusps(1)
@@ -60,7 +59,6 @@ def test_each_incidence_certificate_carries_its_terms_to_its_cusps() -> None:
     lattice = (
         Lattices(ZZ)("U")
         + Lattices(ZZ)("U").twist(2)
-        + Lattices(ZZ)([[-2]])
     )
     subgroup = lattice.stable_orthogonal_group()
 
@@ -115,7 +113,6 @@ def test_a_plane_cusp_answers_the_lift_its_row_registered_for_it() -> None:
     lattice = (
         Lattices(ZZ)("U")
         + Lattices(ZZ)("U").twist(2)
-        + Lattices(ZZ)([[-2]])
     )
     subgroup = lattice.stable_orthogonal_group()
     subgroup.cusps.clear_cache()

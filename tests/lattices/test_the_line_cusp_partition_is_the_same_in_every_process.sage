@@ -40,9 +40,35 @@ def partitioned_line_cusps():
 
 
 @pytest.mark.timeout(1200)
+@pytest.mark.hard_computation(push_case="test_two_scaled_planes_have_one_line_cusp_for_each_isotropic_class_in_every_process")
 def test_the_line_cusp_partition_does_not_depend_on_the_process():
     first, second = in_fresh_processes(partitioned_line_cusps, [1, 2])
     assert first == second, (
         f"the line cusps' divided-class partition depends on the process: "
         f"{first[:12]} then {second[:12]}"
     )
+
+
+def line_cusp_class_multiplicities_of_two_scaled_planes():
+    r"""The multiplicities of the divided class pairs of the line cusps of `Otilde(U(2) + U(2))`."""
+    lattice = NamedLattices.U_2 + NamedLattices.U_2
+    counts = {}
+    for cusp in lattice.stable_orthogonal_group().cusps(1):
+        line = cusp.representative()
+        label = next(iter(line.module_generating_set()))
+        divided = lattice.divided_discriminant_class(line.inclusion()(line.module_generator(label)))
+        pair = frozenset([divided, -divided])
+        counts[pair] = counts.get(pair, 0) + 1
+    return [int(value) for value in sorted(counts.values(), reverse=True)]
+
+
+@pytest.mark.timeout(300)
+def test_two_scaled_planes_have_one_line_cusp_for_each_isotropic_class_in_every_process():
+    r"""Nine line cusps of nine different classes, in two processes with their own hash seeds.
+
+    `A_{U(2) + U(2)}` is the split quadratic space of dimension four over `F_2`, which has
+    `(2^2 - 1)(2 + 1) = 9` nonzero isotropic vectors.  Every primitive isotropic vector has
+    divisibility two, so its divided class is one of the nine, and `ker rho` has one orbit for each.
+    """
+    counts = in_fresh_processes(line_cusp_class_multiplicities_of_two_scaled_planes, [1, 2])
+    assert counts == ([1] * 9, [1] * 9)

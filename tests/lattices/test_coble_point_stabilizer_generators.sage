@@ -21,6 +21,8 @@ subgroup, so the *point* certificate is asserted separately on every generator
 rather than inferred from the order.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 _BASE = Lattices(ZZ)([[1]]) + Lattices(ZZ)("U") + Lattices(ZZ)("E8").twist(-1)
@@ -34,6 +36,7 @@ _POINT = next(
 )
 
 
+@pytest.mark.hard_computation(push_case="test_the_stabilizer_of_a_nonisotropic_class_of_two_scaled_planes_has_order_twelve")
 def test_the_coble_class_has_the_recorded_orbit_and_stabilizer_order() -> None:
     r"""``|O(A,q)| = 46 998 591 897 600``, ``|O(A,q).c| = 496``, stabilizer ``94 755 225 600``."""
     assert int(_FORM.cardinality()) == 2048
@@ -43,6 +46,7 @@ def test_the_coble_class_has_the_recorded_orbit_and_stabilizer_order() -> None:
     assert int(_GROUP.order()) // _GROUP.orbit_cardinality(_POINT) == 94755225600
 
 
+@pytest.mark.hard_computation(push_case="test_the_stabilizer_of_a_nonisotropic_class_of_two_scaled_planes_has_order_twelve")
 def test_stabilizer_generators_fix_the_point_and_generate_the_stabilizer() -> None:
     r"""Both certificates, on the generators the operation returns."""
     stabilizing = _GROUP.stabilizer_generators(_POINT)
@@ -56,3 +60,18 @@ def test_stabilizer_generators_fix_the_point_and_generate_the_stabilizer() -> No
         _GROUP.order() // _GROUP.orbit_cardinality(_POINT)
     )
     assert _GROUP.subgroup_on(stabilizing).cardinality() != _GROUP.order()
+
+
+def test_the_stabilizer_of_a_nonisotropic_class_of_two_scaled_planes_has_order_twelve() -> None:
+    r"""``A_{U(2) + U(2)}``: ``|O(q)| = 72`` acts transitively on the ``16 - 10 = 6`` classes of value one."""
+    form = (NamedLattices.U_2 + NamedLattices.U_2).discriminant_quadratic_form()
+    group = form.orthogonal_group()
+    value_one = form.value_module()(1)
+    point = next(element for element in form.elements() if form.q(element) == value_one)
+    assert int(group.order()) == 72
+    assert group.orbit_cardinality(point) == 6
+    stabilizing = group.stabilizer_generators(point)
+    for generator in stabilizing:
+        assert generator(point) == point
+        assert generator.validate_form_preservation(check=True) is None
+    assert group.subgroup_on(stabilizing).cardinality() == 12

@@ -41,6 +41,8 @@ is the acceptance row the repair must leave standing, and the measurement -- at
 both levels and on every plane -- that the earlier rows did not make.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 _GROUPS = {}
@@ -174,6 +176,7 @@ def test_the_stabilizer_has_its_reversing_half_at_the_first_type() -> None:
     _assert_the_cut_orbits("first", [8])
 
 
+@pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_second_type() -> None:
     r"""Type `{4,5}`: both levels realize determinant `-1`, with integral actions and one orbit of eight."""
     _assert_the_reversing_half_is_present("second")
@@ -181,6 +184,7 @@ def test_the_stabilizer_has_its_reversing_half_at_the_second_type() -> None:
     _assert_the_cut_orbits("second", [8])
 
 
+@pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_third_type() -> None:
     r"""Type `{3,5}`: both levels realize determinant `-1`, with integral actions and orbits of two and six."""
     _assert_the_reversing_half_is_present("third")
@@ -188,6 +192,7 @@ def test_the_stabilizer_has_its_reversing_half_at_the_third_type() -> None:
     _assert_the_cut_orbits("third", [2, 6])
 
 
+@pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_fourth_type() -> None:
     r"""Type `{3,4}`: both levels realize determinant `-1`, with integral actions and one orbit of eight."""
     _assert_the_reversing_half_is_present("fourth")
@@ -195,6 +200,7 @@ def test_the_stabilizer_has_its_reversing_half_at_the_fourth_type() -> None:
     _assert_the_cut_orbits("fourth", [8])
 
 
+@pytest.mark.hard_computation(push_case="test_the_stabilizer_has_its_reversing_half_at_the_first_type")
 def test_the_stabilizer_has_its_reversing_half_at_the_fifth_type() -> None:
     r"""Type `{5,5}`: both levels realize determinant `-1`, with integral actions and orbits of two and six."""
     _assert_the_reversing_half_is_present("fifth")

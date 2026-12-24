@@ -52,6 +52,8 @@ are named in `results/issue370-the-coble-root-orbits.md` to be filed on
 `dzackgarza/lattice-database`.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 _ENRIQUES_IMAGES = {}
@@ -278,6 +280,7 @@ def _orbit_partition(orbits, given, reduction):
         )
 
 
+@pytest.mark.hard_computation(push_case="test_a_wall_that_is_not_a_root_is_refused_and_a_root_round_trips")
 def test_the_cusps_four_and_five_have_their_root_class_orbits_in_the_boundary_lattice() -> None:
     r"""At Sterk's cusps 4 and 5 the `(-2)` classes of `K_J` are orbited by `Gamma_{En,2}`'s stabilizer.
 
@@ -326,6 +329,7 @@ def test_the_cusps_four_and_five_have_their_root_class_orbits_in_the_boundary_la
         _orbit_partition(orbits, tuple(roots_of_the_boundary), reduction)
 
 
+@pytest.mark.hard_computation(push_case="test_a_wall_that_is_not_a_root_is_refused_and_a_root_round_trips")
 def test_the_coble_cusps_three_four_and_five_have_their_root_class_orbits() -> None:
     r"""At `T_Co`'s cusps 3, 4 and 5 the walls are carried into `K_I` and their orbits returned.
 

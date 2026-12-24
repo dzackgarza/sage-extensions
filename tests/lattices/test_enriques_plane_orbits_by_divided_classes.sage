@@ -118,6 +118,7 @@ def test_the_two_representatives_are_primitive_isotropic_planes_with_different_c
     assert _divided_classes(lattice, first) != _divided_classes(lattice, second)
 
 
+@pytest.mark.hard_computation(push_case="test_the_stable_plane_rows_equal_their_double_coset_counts.sage::test_the_kernel_plane_rows_of_u_plus_u2_equal_their_double_coset_counts")
 def test_the_gamma_en_2_plane_row_is_nine() -> None:
     r"""``029J``, row ``gamma-en-2``: ``planes: 9`` primitive isotropic planes modulo $\Gamma_{En,2}$.
 
@@ -135,6 +136,7 @@ def test_the_gamma_en_2_plane_row_is_nine() -> None:
     assert orbits.cardinality() == cardinal(9)
 
 
+@pytest.mark.hard_computation(push_case="test_the_stable_plane_rows_equal_their_double_coset_counts.sage::test_the_kernel_plane_rows_of_u_plus_u2_equal_their_double_coset_counts")
 def test_the_otilde_plus_plane_row_is_24242() -> None:
     r"""``otilde-plus-t-en``: ``planes: 24242`` primitive isotropic planes modulo $\widetilde{O}^+(N)$.
 
@@ -155,6 +157,7 @@ def test_the_otilde_plus_plane_row_is_24242() -> None:
     assert orbits.cardinality() == cardinal(24242)
 
 
+@pytest.mark.hard_computation(push_case="test_the_stable_plane_rows_equal_their_double_coset_counts.sage::test_the_kernel_plane_rows_of_u_plus_u2_equal_their_double_coset_counts")
 def test_a_split_orbit_realizes_its_plane() -> None:
     r"""A $\Gamma_{En,2}$-orbit away from the representatives is realized by a plane.
 

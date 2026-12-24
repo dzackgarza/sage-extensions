@@ -7,11 +7,14 @@ released. Positive section positions resume at absolute positions, so a cusp
 belonging only to the consumed prefix is no longer in the resumed row.
 """
 
+import pytest
+
 from sage_extensions.all import *
 from sage_extensions.coble import Coble
 from sage_extensions.categories.isotropic_orbits import _arithmetic_cusp, _span_key
 
 
+@pytest.mark.hard_computation(push_case="test_a_cusp_row_admits_its_orbits.sage::test_the_plane_cusps_of_a_kernel_row_are_distinct_orbits")
 def test_equal_cusp_with_another_span_has_the_same_public_index() -> None:
     lattice = NamedLattices.Tco
     subgroup = lattice.stable_positive_orthogonal_group()

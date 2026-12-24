@@ -42,6 +42,8 @@ so those values determine `q` on all of `A`.  A generator of `O(q)` preserving `
 therefore preserves it on every image of `J` along the orbit walk as well.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -79,6 +81,7 @@ def _tco_plane_specimen():
     return lattice, form, plane, form.isotropic_subobject(images)
 
 
+@pytest.mark.hard_computation(push_case="test_isotropic_subobjects_of_finite_quadratic_modules.sage::test_the_small_specimen_checks_the_orbit_stabilizer_identity")
 def test_the_tco_plane_has_a_returning_orbit_and_setwise_stabilizer() -> None:
     r"""The orbit and the setwise stabilizer of `J` in `O(q)` return, and multiply to `|O(q)|`.
 
@@ -126,6 +129,7 @@ def test_the_tco_plane_has_a_returning_orbit_and_setwise_stabilizer() -> None:
         assert frozenset(isometry(element) for element in elements) == elements
 
 
+@pytest.mark.hard_computation(push_case="test_the_composed_automorphisms_of_two_scaled_planes_are_isometries")
 def test_the_composed_automorphisms_of_the_torsion_form_are_isometries() -> None:
     r"""Composing automorphisms of `A_{T_Co}` returns an isometry, without ending the process.
 
@@ -163,3 +167,27 @@ def test_the_composed_automorphisms_of_the_torsion_form_are_isometries() -> None
         composed.validate_inverse(check=True)
         composed.validate_form_preservation(check=True)
         assert all(composed(probe) == letter(letter(probe)) for probe in probes)
+
+
+def test_the_composed_automorphisms_of_two_scaled_planes_are_isometries() -> None:
+    r"""The composites of the preceding test on `A_{U(2) + U(2)}`, whose `O(q)` has order 72.
+
+    `q` is the split form of rank four over `F_2`, so `O(q) = O^+(4, 2)` is not commutative, and a
+    product taken in the wrong order is a different element.
+    """
+    lattice = NamedLattices.U_2 + NamedLattices.U_2
+    form = lattice.discriminant_quadratic_form()
+    labels = tuple(lattice.module_generating_set())
+    subobject = form.isotropic_subobject(
+        [lattice.divided_discriminant_class(lattice.module_generator(labels[0]))]
+    )
+    group = form.orthogonal_group()
+    assert int(group.order()) == 72
+    letters = tuple(group.group_generators()) + tuple(group.stabilizer(subobject).group_generators())
+    probes = tuple(form.module_generators())
+    products = [(left, right, left * right) for left in letters for right in letters]
+    for left, right, composed in products:
+        composed.validate_inverse(check=True)
+        composed.validate_form_preservation(check=True)
+        assert all(composed(probe) == left(right(probe)) for probe in probes)
+    assert any(composed != right * left for left, right, composed in products)

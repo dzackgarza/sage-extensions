@@ -80,9 +80,16 @@ def test_every_transported_line_of_a_kernel_row_keeps_its_word() -> None:
         recorded = [
             (quotient.isotropic_transport_of(line) is not None, line) for line in row
         ]
-        # The row's own source is its root: it records no word of its own, and
-        # every other representative records one.
-        assert sum(1 for has_word, _line in recorded if not has_word) == 1
+        # A representative that records no word of its own is a root, and a root is
+        # a source of the row: an O(L)-representative whose orbit the row splits.
+        # A source that reached the row along another flag has a word, so the
+        # roots are among the sources and need not be all of them.
+        sources = tuple(subgroup.supergroup().isotropic_orbit_representatives(1))
+        roots = [line for has_word, line in recorded if not has_word]
+        assert roots
+        assert all(
+            any(_spans_agree(root, source) for source in sources) for root in roots
+        )
         for has_word, line in recorded:
             if not has_word:
                 continue

@@ -35,33 +35,34 @@ kernel of the discriminant representation, so on a lattice with
 ``|O(A_L)| = 1`` it *is* ``O(L)``, and ``Otilde+ = ker(rho, sn_RR)`` is
 ``O^+(L)``; both kernel rows and both incidences are then the ambient ones, and
 that is the first check.  On a lattice with a non-trivial discriminant image
-the rows split -- on ``U + U(2) + <-2>`` each kernel row has three line cusps
+the rows split -- on ``U + U(2)`` each kernel row has three line cusps
 and two plane cusps of its own, and the flag row's four endpoint pairs are a
 strict subset of the six pairs of the two rows -- and the comparison that still
 holds is ``Otilde+ <= Otilde``: a subgroup has at least as many cusps of each
 kind as its supergroup.
 
-**The lattices.**  ``6JRS = U + U + <-2>``, the card-named ``U + U + <-2>`` of
-the kernel plane rows' gate (``test_the_stable_plane_rows_...``), and
-``U + U + <-4>``, whose discriminant group has order four and whose image has
-order two, so its kernel rows are genuinely smaller than the ambient ones and
-are read through the kernel subgroup.  No lattice-database card holds a row of
+**The lattices.**  On every push: ``U + U``, unimodular, and ``U + U(2)``, whose
+discriminant group has order four and whose image has order two.  Both have rank
+four, the least rank with a primitive isotropic plane, and the second has more
+than one cusp of each kind, so a wrong edge can show.  Every night, each
+under the same test: ``6JRS = U + U + <-2>`` and ``U + U + <-4>``, rank five with
+the same two orders of ``O(A_L)``.  No lattice-database card holds a row of
 either (lattice-database#13), and none holds a ``T_Co`` row
-(lattice-database#7), so no number here is a card value: each is computed.  The
-specimens are split per lattice so one costly row cannot hide another's.
+(lattice-database#7), so no number here is a card value: each is computed.
 
 The ``U + U(2) + <2k>`` family is not among them although the driver runs two
 of its members: its rows are the driver's, in the image's plain interpreter, and
-the relation this file gates is already read on ``6JRS`` and on ``U + U + <-4>``.
+the relation this file gates is already read on these four lattices.
 A plane of that family is a rank-two module carrying the zero form, so every
 primitive vector of one of them spans a null line in it, and the basis
 ``ModuleAutomorphismGroup.flag_stabilizer`` adapts to such a line is gated by
 ``tests/lattices/test_an_adapted_basis_of_a_null_flag_is_a_basis.sage``.
 
-The counts these rows return are recorded in the commit body of the push that
-lands this file -- one edge over one line and one plane cusp for each kernel
-row of either lattice.
+Each kernel row of the two rank-five lattices has one edge over one line and one
+plane cusp; each kernel row of ``U + U(2)`` has four edges.
 """
+
+import pytest
 
 from sage_extensions.all import *  # noqa: F401,F403
 
@@ -187,9 +188,15 @@ def _assert_kernel_incidence_contract(subgroup):
     return incidences
 
 
-def test_6jrs_kernel_rows_are_the_ambient_rows() -> None:
+@pytest.mark.parametrize(
+    "lattice",
+    [
+        pytest.param(NamedLattices.U + NamedLattices.U, id="U+U"),
+        pytest.param(_6jrs(), id="6JRS", marks=pytest.mark.hard_computation(push_case="the same test at U+U")),
+    ],
+)
+def test_the_kernel_rows_are_the_ambient_rows_where_the_discriminant_group_has_one_isometry(lattice) -> None:
     r"""``|O(A_L)| = 1``: ``Otilde = O(L)`` and ``Otilde+ = O^+(L)``, rows and incidences alike."""
-    lattice = _6jrs()
     assert lattice.discriminant_group().orthogonal_group().cardinality() == cardinal(1)
     for label, subgroup in _kernel_rows(lattice):
         ambient = lattice.Aut() if label == "Otilde" else lattice.O_plus()
@@ -200,9 +207,15 @@ def test_6jrs_kernel_rows_are_the_ambient_rows() -> None:
         assert incidences.cardinality() == cardinal(1)
 
 
-def test_u_u_m4_kernel_rows_join_lines_to_their_planes() -> None:
-    r"""``U + U + <-4>``: both kernel rows' edges join a line to the plane it lies in."""
-    lattice = _u_u_m4()
+@pytest.mark.parametrize(
+    "lattice, edges",
+    [
+        pytest.param(NamedLattices.U + NamedLattices.U_2, 4, id="U+U(2)"),
+        pytest.param(_u_u_m4(), 1, id="U+U+<-4>", marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)")),
+    ],
+)
+def test_the_kernel_rows_join_lines_to_their_planes(lattice, edges) -> None:
+    r"""``|O(A_L)| = 2``: both kernel rows' edges join a line to the plane it lies in."""
     assert lattice.discriminant_group().orthogonal_group().cardinality() == cardinal(2)
     stable = lattice.stable_orthogonal_group()
     plus = stable.intersection(lattice.O_plus())
@@ -210,7 +223,7 @@ def test_u_u_m4_kernel_rows_join_lines_to_their_planes() -> None:
     coarse = _assert_kernel_incidence_contract(stable)
     fine = _assert_kernel_incidence_contract(plus)
 
-    assert coarse.cardinality() == cardinal(1)
-    assert fine.cardinality() == cardinal(1)
+    assert coarse.cardinality() == cardinal(edges)
+    assert fine.cardinality() == cardinal(edges)
     assert plus.cusps(1).cardinality() >= stable.cusps(1).cardinality()
     assert plus.cusps(2).cardinality() >= stable.cusps(2).cardinality()

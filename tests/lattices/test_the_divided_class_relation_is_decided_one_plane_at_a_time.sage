@@ -7,7 +7,7 @@ and a caller streaming a walk's planes hands that call the walk itself: the
 covering is seeded at the first plane the call reaches, the plane's edges are
 decided there, and the plane's lift is released on the way past the yield.
 
-**What is asserted.**  On ``U + U(2) + <-2>``, whose kernel rows this gate can
+**What is asserted.**  On ``U + U(2)``, whose kernel rows this gate can
 afford:
 
 * the call yields the row's own plane cusps, one for each cusp of the row;
@@ -26,22 +26,14 @@ and two plane cusps -- and each is reached by its own route over the row.
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u2_m2():
-    r"""``U + U(2) + <-2>``: rank five, and its kernel rows have three line cusps."""
-    return (
-        Lattices(ZZ)("U")
-        + Lattices(ZZ)(((0, 2), (2, 0)))
-        + Lattices(ZZ)(((-2,),))
-    )
+def _u_u2():
+    r"""``U + U(2)``: rank four, and its kernel rows have three line cusps."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0)))
 
 
-def _u2_u_m2():
-    r"""The same lattice presented the other way round: ``U(2) + U + <-2>``."""
-    return (
-        Lattices(ZZ)(((0, 2), (2, 0)))
-        + Lattices(ZZ)("U")
-        + Lattices(ZZ)(((-2,),))
-    )
+def _u2_u():
+    r"""The same lattice presented the other way round: ``U(2) + U``."""
+    return Lattices(ZZ)(((0, 2), (2, 0))) + Lattices(ZZ)("U")
 
 
 def _kernel_rows(lattice):
@@ -92,14 +84,14 @@ def _assert_the_row_is_decided_one_plane_at_a_time(subgroup) -> None:
     assert subgroup.cusps(2).cardinality() == cardinal(2)
 
 
-def test_the_otilde_row_of_u_u2_m2_is_decided_one_plane_at_a_time() -> None:
-    r"""``ker rho`` on ``U + U(2) + <-2>``: four edges, decided plane by plane."""
-    _assert_the_row_is_decided_one_plane_at_a_time(_kernel_rows(_u_u2_m2())[0])
+def test_the_otilde_row_of_u_u2_is_decided_one_plane_at_a_time() -> None:
+    r"""``ker rho`` on ``U + U(2)``: four edges, decided plane by plane."""
+    _assert_the_row_is_decided_one_plane_at_a_time(_kernel_rows(_u_u2())[0])
 
 
-def test_the_otilde_plus_row_of_u_u2_m2_is_decided_one_plane_at_a_time() -> None:
+def test_the_otilde_plus_row_of_u_u2_is_decided_one_plane_at_a_time() -> None:
     r"""``ker(rho, sn_RR)`` on the same specimen: the finer group's row holds too."""
-    _assert_the_row_is_decided_one_plane_at_a_time(_kernel_rows(_u_u2_m2())[1])
+    _assert_the_row_is_decided_one_plane_at_a_time(_kernel_rows(_u_u2())[1])
 
 
 def test_the_whole_relation_is_the_composition_of_the_planes() -> None:
@@ -110,9 +102,9 @@ def test_the_whole_relation_is_the_composition_of_the_planes() -> None:
     lattice, whose rows are still registered: the two numbers are then one
     relation read by two routes, and not one route read twice.
     """
-    composed = _kernel_rows(_u2_u_m2())[0].tits_building_incidence_by_divided_classes()
+    composed = _kernel_rows(_u2_u())[0].tits_building_incidence_by_divided_classes()
     streamed = 0
-    finer = _kernel_rows(_u2_u_m2())[1]
+    finer = _kernel_rows(_u2_u())[1]
     for _cusp, edges in finer.divided_class_incidence_of_planes(tuple(finer.cusps(2))):
         for _incidence in edges:
             streamed += 1

@@ -12,6 +12,8 @@ type, and a subdiagram mixing roots of square \(-2\) and \(-4\) is of type
 from collections import Counter
 from fractions import Fraction
 
+import pytest
+
 from sage_extensions.all import *
 
 _ARCHIVED_TOTALS = {
@@ -132,20 +134,37 @@ _CONNECTED_ELLIPTIC_TYPES = {
 }
 
 
-def test_sterk_connected_elliptic_populations_match_the_committed_archive() -> None:
-    diagrams = Sterk.diagrams()
-    assert Set(diagrams) == Set(_ARCHIVED_TOTALS)
+# The second diagram has roots of two lengths and all five letters A to E, so a wrong rule for a type,
+# a scale or connectedness shows on it.  The other four are the rest of the published record.
+_BY_DIAGRAM = pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(
+            name,
+            id=name,
+            marks=() if name == "Sterk_2" else pytest.mark.hard_computation(push_case="the same test at Sterk_2"),
+        )
+        for name in _ARCHIVED_TOTALS
+    ],
+)
 
-    for name, expected_total in _ARCHIVED_TOTALS.items():
-        diagram = diagrams[name]
-        empty = diagram.induced_subdiagram(())
-        connected = diagram.elliptic_subdiagrams(connected=True)
 
-        assert empty.is_elliptic()
-        assert not empty.is_connected()
-        assert connected.cardinality() + 1 == expected_total
-        assert all(subdiagram.is_elliptic() for subdiagram in connected)
-        assert all(subdiagram.is_connected() for subdiagram in connected)
+def test_the_archive_records_every_sterk_diagram() -> None:
+    assert Set(Sterk.diagrams()) == Set(_ARCHIVED_TOTALS)
+    assert Set(_CONNECTED_ELLIPTIC_TYPES) == Set(_ARCHIVED_TOTALS)
+
+
+@_BY_DIAGRAM
+def test_sterk_connected_elliptic_populations_match_the_committed_archive(name) -> None:
+    diagram = Sterk.diagrams()[name]
+    empty = diagram.induced_subdiagram(())
+    connected = diagram.elliptic_subdiagrams(connected=True)
+
+    assert empty.is_elliptic()
+    assert not empty.is_connected()
+    assert connected.cardinality() + 1 == _ARCHIVED_TOTALS[name]
+    assert all(subdiagram.is_elliptic() for subdiagram in connected)
+    assert all(subdiagram.is_connected() for subdiagram in connected)
 
 
 def test_sterk_diagram_vertices_keep_the_zero_based_root_labels() -> None:
@@ -162,11 +181,10 @@ def test_sterk_diagram_vertices_keep_the_zero_based_root_labels() -> None:
         }
 
 
-def test_sterk_connected_elliptic_subdiagrams_have_the_recorded_types() -> None:
+@_BY_DIAGRAM
+def test_sterk_connected_elliptic_subdiagrams_have_the_recorded_types(name) -> None:
     r"""Each Sterk diagram's connected elliptic subdiagrams, counted by rank, Cartan
     letter and scale, form the multiset drawn in the committed artifacts."""
-    diagrams = Sterk.diagrams()
-
     def scaled_type(subdiagram):
         # B_n and C_n have one Coxeter diagram, which the archive records as B;
         # in rank two, however, the archived canonical Cartan label is C2.
@@ -182,17 +200,17 @@ def test_sterk_connected_elliptic_subdiagrams_have_the_recorded_types() -> None:
         scale_key = Fraction(int(scale.numerator()), int(scale.denominator()))
         return (rank, letter, scale_key)
 
-    for name, expected in _CONNECTED_ELLIPTIC_TYPES.items():
-        connected = diagrams[name].elliptic_subdiagrams(connected=True)
-        types = Counter(scaled_type(subdiagram) for subdiagram in connected)
-        # The recorded tables state the scale as an integer and ``scaled_type``
-        # states it as an exact ``Fraction``; the two are the same rational and
-        # must be compared in one representation, not through an owned set that
-        # decides element identity for a tuple by its entries.  The multiset
-        # comparison is the exact statement: same keys, same multiplicities.
-        recorded = Counter(
-            {(rank, letter, Fraction(int(scale))): count for (rank, letter, scale), count in expected.items()}
-        )
+    expected = _CONNECTED_ELLIPTIC_TYPES[name]
+    connected = Sterk.diagrams()[name].elliptic_subdiagrams(connected=True)
+    types = Counter(scaled_type(subdiagram) for subdiagram in connected)
+    # The recorded tables state the scale as an integer and ``scaled_type``
+    # states it as an exact ``Fraction``; the two are the same rational and
+    # must be compared in one representation, not through an owned set that
+    # decides element identity for a tuple by its entries.  The multiset
+    # comparison is the exact statement: same keys, same multiplicities.
+    recorded = Counter(
+        {(rank, letter, Fraction(int(scale))): count for (rank, letter, scale), count in expected.items()}
+    )
 
-        assert connected.cardinality() == sum(expected.values())
-        assert types == recorded
+    assert connected.cardinality() == sum(expected.values())
+    assert types == recorded

@@ -21,8 +21,9 @@ What is asserted is what the two public calls compute.  The orbit's cardinality 
 so `|P| * |orbit|` is `|O(q)|`, with `|P|` read from the preimage's own discriminant image in
 `O(q)` --- two routes to one number, no typed constant.  The generator family is the Schreier
 family of that orbit with its trivial members dropped, so its cardinality is `|S| * |orbit|`
-minus the `|orbit| - 1` orbit-tree pairs, `|S|` being the number of selected generators of
-`O(L)`; a truncated or incomplete transversal fails that count.  Individual generators are
+minus the `|orbit| - 1` orbit-tree pairs on card `0125`, `|S|` being the number of selected
+generators of `O(L)`; a truncated or incomplete transversal fails that count.  On `U(2) + U(2)` the
+whole family is read and generates `P`.  Individual generators are
 checked to lie in the preimage and to preserve `A_{U(2)}`.
 
 `rho_L` is surjective here: `|rho_L(O(L))| = |O(q)|` is asserted, so the stabilizer in `O(L)`
@@ -32,12 +33,13 @@ the family at this orbit has `15 * 67456 - 67455` members, and no route to an or
 `696729600` inside `O(q)` from that family was run.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _lattice():
-    r"""`U(2) + E_8(-2)` as an integral lattice, from the named lattice's Gram (card `0125`)."""
-    named = NamedLattices.E10_2
+def _lattice(named):
+    r"""``named`` as a bare integral lattice, from its Gram tensor."""
     rank = int(named.module_rank())
     gram = named.gram_tensor()
     return Lattices(ZZ)([[int(gram[i, j]) for j in range(rank)] for i in range(rank)])
@@ -57,22 +59,22 @@ def _decomposition_point(lattice):
     return frozenset({form.zero(), first, second, first + second})
 
 
-def _summand_orders():
-    r"""`(|O(q_{U(2)})|, |O(q_{E8(-2)})|)`: the two factors of the decomposition stabilizer's order.
+def _summand_orders(complement):
+    r"""`(|O(q_{U(2)})|, |O(q_K)|)` for `L = U(2) + K`: the two factors of the decomposition stabilizer's order.
 
-    `A_L = A_{U(2)} + A_{E8(-2)}` is an orthogonal decomposition with both summands
+    `A_L = A_{U(2)} + A_K` is an orthogonal decomposition with both summands
     nondegenerate, so an isometry of `A_L` preserves one summand exactly when it preserves the
-    other, and restriction is an isomorphism `P -> O(A_{U(2)}) x O(A_{E8(-2)})`.  `|P|` is
+    other, and restriction is an isomorphism `P -> O(A_{U(2)}) x O(A_K)`.  `|P|` is
     therefore the product of the two summands' isometry-group orders, each read on the summand
     lattice itself --- a route to `|P|` that does not pass through the orbit.
     """
     return (
         int(NamedLattices.U_2.discriminant_group().orthogonal_group().cardinality()),
-        int(NamedLattices.E8_2.discriminant_group().orthogonal_group().cardinality()),
+        int(complement.discriminant_group().orthogonal_group().cardinality()),
     )
 
 
-def test_the_decomposition_preimage_returns_generators() -> None:
+def _stabilizer_and_its_family(named, complement):
     r"""The preimage's orbit index, its generator family, and the stabilizer's order agree.
 
     The computations are: the orbit of `A_{U(2)}` under `O(L)` (its cardinality is the index
@@ -83,7 +85,7 @@ def test_the_decomposition_preimage_returns_generators() -> None:
     stabilizer in `O(L)` map onto `P`; a wrong point, a wrong stabilizer and a truncated
     family each break one of them.
     """
-    lattice = _lattice()
+    lattice = _lattice(named)
     form = lattice.discriminant_group()
     orthogonal = form.orthogonal_group()
     group = lattice.Aut()
@@ -93,7 +95,7 @@ def test_the_decomposition_preimage_returns_generators() -> None:
     index = int(orbit.cardinality())
     order = int(orthogonal.cardinality())
 
-    first_summand, second_summand = _summand_orders()
+    first_summand, second_summand = _summand_orders(complement)
     assert first_summand * second_summand * index == order
 
     assert int(lattice.discriminant_image().cardinality()) == order
@@ -101,7 +103,8 @@ def test_the_decomposition_preimage_returns_generators() -> None:
     letters = int(group.group_generators().cardinality())
     family = preimage.group_generators()
     count = int(family.cardinality())
-    assert count == letters * index - (index - 1)
+    # The ``index - 1`` orbit-tree pairs are trivial members, and trivial members are dropped.
+    assert count <= letters * index - (index - 1)
 
     rho = preimage.preimage_morphism()
     for label in (0, 1, 2, letters - 1, count - 1):
@@ -113,11 +116,37 @@ def test_the_decomposition_preimage_returns_generators() -> None:
     assert int(subfamily.cardinality()) > 0
     assert int(subfamily.cardinality()) < count
     members = tuple(subfamily)
-    generated = orthogonal.subgroup(
-        tuple(rho(member) for member in members),
-        "the image of the selected subfamily",
-    )
+    generated = orthogonal.subgroup(tuple(rho(member) for member in members))
     assert int(generated.cardinality()) == first_summand * second_summand
     for member in members:
         assert member in preimage
         assert frozenset(rho(member)(class_) for class_ in point) == point
+    return orthogonal, preimage, letters, index, first_summand * second_summand
+
+
+def test_the_decomposition_preimage_of_two_scaled_planes_returns_generators() -> None:
+    r"""`U(2) + U(2)`: the whole family is read, holds no trivial member, and generates `P`.
+
+    `|O(q)| = 72` and the orbit of `A_{U(2)}` has 18 members, so the family is short enough
+    to take the order that card `0125` leaves out.
+    """
+    orthogonal, preimage, letters, index, stabilizer_order = _stabilizer_and_its_family(
+        NamedLattices.U_2 + NamedLattices.U_2, NamedLattices.U_2
+    )
+    assert index == 18
+    assert stabilizer_order == 4
+    family = tuple(preimage.group_generators())
+    one = preimage.supergroup().one()
+    assert all(member != one for member in family)
+    rho = preimage.preimage_morphism()
+    generated = orthogonal.subgroup(tuple(rho(member) for member in family))
+    assert int(generated.cardinality()) == stabilizer_order
+
+
+@pytest.mark.hard_computation(push_case="test_the_decomposition_preimage_of_two_scaled_planes_returns_generators")
+def test_the_decomposition_preimage_returns_generators() -> None:
+    r"""Card `0125`: the only trivial members of the family are the orbit-tree pairs."""
+    _orthogonal, preimage, letters, index, _order = _stabilizer_and_its_family(
+        NamedLattices.E10_2, NamedLattices.E8_2
+    )
+    assert int(preimage.group_generators().cardinality()) == letters * index - (index - 1)

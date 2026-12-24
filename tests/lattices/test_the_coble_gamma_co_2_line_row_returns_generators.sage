@@ -69,6 +69,8 @@ stabilizer or a wrong image each break one of the assertions.  The row itself
 value this test does not.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -88,14 +90,14 @@ def _classes(lattice):
     }
 
 
-def _decomposition(lattice):
-    r"""`(A_{U(2)}, A_{E8(-2)}, [h/2])`, the three summands of `A_{T_Co}` by construction."""
+def _decomposition(lattice, half, plane, rest):
+    r"""`(A_{U(2)}, A_K, [h/2])`, the summands of `A_L`, `L = <2> + U(2) + K`, by the summands' labels."""
     form = lattice.discriminant_group()
     classes = _classes(lattice)
     return (
-        _span(form, (classes["ep"], classes["fp"])),
-        _span(form, tuple(classes[f"a{index}"] for index in range(1, 9))),
-        frozenset({form.zero(), classes["h"]}),
+        _span(form, tuple(classes[label] for label in plane)),
+        _span(form, tuple(classes[label] for label in rest)),
+        frozenset({form.zero(), classes[half]}),
     )
 
 
@@ -113,16 +115,16 @@ def _same_class_set(left, right):
     ) and all(any(member == other for member in left) for other in right)
 
 
-def _summand_orders():
-    r"""`(|O(q_{U(2)})|, |O(q_{E8(-2) + <2>})|)`: the two factors of `|P|`, computed in O(q).
+def _summand_orders(complement):
+    r"""`(|O(q_{U(2)})|, |O(q_{K + <2>})|)`: the two factors of `|P|`, computed in O(q).
 
     The decomposition's complement is the discriminant form of the lattice
-    `E8(-2) + <2>`, whose orthogonal group is read on that lattice's own discriminant group.
+    `K + <2>`, whose orthogonal group is read on that lattice's own discriminant group.
     """
     return (
         int(NamedLattices.U_2.discriminant_group().orthogonal_group().cardinality()),
         int(
-            (NamedLattices.E8_2 + NamedLattices.Z_2)
+            (complement + NamedLattices.Z_2)
             .discriminant_group()
             .orthogonal_group()
             .cardinality()
@@ -130,7 +132,29 @@ def _summand_orders():
     )
 
 
-def test_the_coble_gamma_co_2_line_row_returns_its_stabilizer_image() -> None:
+@pytest.mark.parametrize(
+    "lattice, half, plane, rest, complement",
+    [
+        pytest.param(
+            NamedLattices.Z_2 + NamedLattices.U_2 + NamedLattices.U_2,
+            0,
+            (1, 2),
+            (3, 4),
+            NamedLattices.U_2,
+            id="<2>+U(2)+U(2)",
+        ),
+        pytest.param(
+            NamedLattices.Tco,
+            "h",
+            ("ep", "fp"),
+            tuple(f"a{index}" for index in range(1, 9)),
+            NamedLattices.E8_2,
+            id="Tco",
+            marks=pytest.mark.hard_computation(push_case="the same test at <2>+U(2)+U(2)"),
+        ),
+    ],
+)
+def test_the_coble_gamma_co_2_line_row_returns_its_stabilizer_image(lattice, half, plane, rest, complement) -> None:
     r"""The decomposition, `|P|`, the index, and `Gamma_{Co,2}`'s image in `O(q)`.
 
     The computations are: the three summands of `A_{T_Co}` from the lattice's own Gram data, the
@@ -140,14 +164,13 @@ def test_the_coble_gamma_co_2_line_row_returns_its_stabilizer_image() -> None:
     the right is computed, and the two routes to `|P|` are independent -- one from the two
     summands' orthogonal groups, one from `|O(q)|` and the index.
     """
-    lattice = NamedLattices.Tco
     form = lattice.discriminant_group()
     orthogonal = form.orthogonal_group()
     order = int(orthogonal.cardinality())
     zero = form.zero()
     zero_q = form.b(zero, zero)
 
-    A_U2, A_E8, half = _decomposition(lattice)
+    A_U2, A_E8, half = _decomposition(lattice, half, plane, rest)
     point = A_U2
 
     # The decomposition is by construction, not by a described list: three pairwise orthogonal
@@ -180,7 +203,7 @@ def test_the_coble_gamma_co_2_line_row_returns_its_stabilizer_image() -> None:
     )
 
     # |P|, first route: the two summand lattices' own orthogonal groups.
-    first_summand, second_summand = _summand_orders()
+    first_summand, second_summand = _summand_orders(complement)
     product = first_summand * second_summand
 
     # |P|, second route: the engine's own setwise stabilizer of the point in O(q), which is the

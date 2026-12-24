@@ -55,6 +55,8 @@ checked against representatives from both the pinned and the image's
 indefinite-port checkouts, not a number imported from a card.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -98,6 +100,7 @@ def _assert_orbit_incidence(incidence) -> None:
     _assert_line_in_plane(moved_line, incidence.plane_cusp().representative())
 
 
+@pytest.mark.hard_computation(push_case="test_the_kernel_incidence_rows.sage::test_6jrs_kernel_rows_are_the_ambient_rows")
 def test_the_coble_gamma_co_2_incidence_joins_lines_to_their_planes() -> None:
     r"""Each edge of the Gamma_{Co,2} incidence joins a line that lies in its plane."""
     lattice = NamedLattices.Tco
@@ -128,6 +131,7 @@ def test_the_coble_gamma_co_2_incidence_joins_lines_to_their_planes() -> None:
         assert cusp in plane_vertices
 
 
+@pytest.mark.hard_computation(push_case="test_the_kernel_incidence_rows.sage::test_6jrs_kernel_rows_are_the_ambient_rows")
 def test_the_coble_ambient_incidence_has_one_edge() -> None:
     r"""The O(T_Co) incidence through this route is one edge."""
     lattice = NamedLattices.Tco

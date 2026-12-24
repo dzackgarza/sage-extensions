@@ -20,7 +20,8 @@ Three properties are checked here for both families and both values of
 * ``subdiagram_orbit_poset`` accepts the orbit set, one member per orbit, and two
   distinct maximal members are incomparable in the order inclusion induces.
 
-The specimens are `E_6`, whose diagram automorphism group has order two, and
+The specimens are `E_6` and an extended affine `A_2`, whose diagram automorphism
+groups have order two, and
 Sterk's five 0-cusp diagrams of the Enriques period lattice
 `T_{\mathrm{En}} = U \oplus U(2) \oplus E_8(-2)` (H. Sterk, *Compactifications of
 the period space of Enriques surfaces, Part I*, Math. Z. 207 (1991),
@@ -58,15 +59,31 @@ def _cusp_diagram(row):
     return CoxeterDiagrams()(rows)
 
 
-def specimens():
-    r"""`E_6` and Sterk's five cusp diagrams, each under the label it is reported by."""
+def cusp_specimens():
+    r"""Sterk's five cusp diagrams, each under the label it is reported by."""
     cusps = card("cusp_diagrams", "029J")["rows"]["gamma-en-2"]
-    return (("E6", CoxeterDiagrams().from_cartan_type(["E", 6])),) + tuple(
-        (f"cusp {row['statement']}", _cusp_diagram(row)) for row in cusps
-    )
+    return tuple((f"cusp {row['statement']}", _cusp_diagram(row)) for row in cusps)
 
 
-SPECIMENS = specimens()
+#: ``\tilde A_2`` with one more vertex joined to one of its three: hyperbolic, with one reflection.
+#: Its maximal parabolic subdiagram is the triangle; its maximal elliptic ones are ``A_3``, twice, and
+#: ``A_2 + A_1``, so ``Aut`` has two orbits on them, of two members and of one.
+SMALL = (
+    ("E6", CoxeterDiagrams().from_cartan_type(["E", 6])),
+    ("extended affine A2", CoxeterDiagrams()([[1, 3, 3, 2], [3, 1, 3, 2], [3, 3, 1, 3], [2, 2, 3, 1]])),
+)
+CUSPS = cusp_specimens()
+_ON_EACH_FAMILY = pytest.mark.parametrize(
+    "specimens",
+    [
+        pytest.param(SMALL, id="small"),
+        pytest.param(
+            CUSPS,
+            id="sterk_cusps",
+            marks=pytest.mark.hard_computation(push_case="the same test at small"),
+        ),
+    ],
+)
 KEYS = tuple(
     (family, connected) for family in ("elliptic", "parabolic") for connected in (False, True)
 )
@@ -116,8 +133,8 @@ def reached_ranks(orbits):
     return sorted(int(rank) for orbit in orbits for rank in orbit.points())
 
 
-@pytest.mark.hard_computation
-def test_the_orbits_partition_the_maximal_elliptic_subdiagrams() -> None:
+@_ON_EACH_FAMILY
+def test_the_orbits_partition_the_maximal_elliptic_subdiagrams(specimens) -> None:
     r"""The maximal elliptic family is nonempty on every specimen, and its orbits cover it.
 
     The public query is the authority on the family and the orbit set is built on
@@ -126,7 +143,7 @@ def test_the_orbits_partition_the_maximal_elliptic_subdiagrams() -> None:
     is named twice.  The nonemptiness guard keeps the equality from holding of two
     empty families.
     """
-    for label, diagram in SPECIMENS:
+    for label, diagram in specimens:
         for connected in (False, True):
             family = maximal_families(label, diagram)[("elliptic", connected)]
             orbits = orbit_sets(label, diagram)[("elliptic", connected)]
@@ -135,7 +152,8 @@ def test_the_orbits_partition_the_maximal_elliptic_subdiagrams() -> None:
             assert stated_ranks(diagram, family) == reached_ranks(orbits)
 
 
-def test_the_orbits_partition_the_maximal_parabolic_subdiagrams() -> None:
+@_ON_EACH_FAMILY
+def test_the_orbits_partition_the_maximal_parabolic_subdiagrams(specimens) -> None:
     r"""The parabolic counterpart, with the emptiness of `E_6`'s family stated rather than skipped.
 
     `E_6` is elliptic, so it has no parabolic induced subdiagram at all; the cusp
@@ -144,7 +162,7 @@ def test_the_orbits_partition_the_maximal_parabolic_subdiagrams() -> None:
     check.
     """
     families = {}
-    for label, diagram in SPECIMENS:
+    for label, diagram in specimens:
         for connected in (False, True):
             family = maximal_families(label, diagram)[("parabolic", connected)]
             orbits = orbit_sets(label, diagram)[("parabolic", connected)]
@@ -154,21 +172,22 @@ def test_the_orbits_partition_the_maximal_parabolic_subdiagrams() -> None:
 
     assert all(
         families[(label, connected)] > 0
-        for label, _diagram in SPECIMENS
+        for label, _diagram in specimens
         if label != "E6"
         for connected in (False, True)
     )
-    assert families[("E6", False)] == 0
+    assert families.get(("E6", False), 0) == 0
 
 
-def test_each_maximal_elliptic_orbit_is_one_automorphism_orbit() -> None:
+@_ON_EACH_FAMILY
+def test_each_maximal_elliptic_orbit_is_one_automorphism_orbit(specimens) -> None:
     r"""An orbit is the full image of its representative, and orbit-stabilizer holds there.
 
     The action is the one the orbit set carries, evaluated at every element of
     ``Aut``; the image of the representative therefore has to be the orbit's own
     point set, which is stronger than being contained in it.
     """
-    for label, diagram in SPECIMENS:
+    for label, diagram in specimens:
         for key in KEYS:
             if key[0] != "elliptic":
                 continue
@@ -186,9 +205,10 @@ def test_each_maximal_elliptic_orbit_is_one_automorphism_orbit() -> None:
                 )
 
 
-def test_each_maximal_parabolic_orbit_is_one_automorphism_orbit() -> None:
+@_ON_EACH_FAMILY
+def test_each_maximal_parabolic_orbit_is_one_automorphism_orbit(specimens) -> None:
     r"""The parabolic counterpart of the elliptic orbit check, on the same action."""
-    for label, diagram in SPECIMENS:
+    for label, diagram in specimens:
         for key in KEYS:
             if key[0] != "parabolic":
                 continue
@@ -206,7 +226,8 @@ def test_each_maximal_parabolic_orbit_is_one_automorphism_orbit() -> None:
                 )
 
 
-def test_the_maximal_orbit_sets_feed_the_subdiagram_orbit_poset() -> None:
+@_ON_EACH_FAMILY
+def test_the_maximal_orbit_sets_feed_the_subdiagram_orbit_poset(specimens) -> None:
     r"""``subdiagram_orbit_poset`` accepts each of them, and distinct maximal orbits are incomparable.
 
     Two distinct maximal members are incomparable as vertex sets, and ``Aut``
@@ -215,7 +236,7 @@ def test_the_maximal_orbit_sets_feed_the_subdiagram_orbit_poset() -> None:
     between distinct ones.  Reflexivity is asserted alongside, so the negative
     reading is not an empty relation.
     """
-    for label, diagram in SPECIMENS:
+    for label, diagram in specimens:
         for key in KEYS:
             orbits = orbit_sets(label, diagram)[key]
             poset = orbit_poset(label, diagram, key)
@@ -230,21 +251,24 @@ def test_the_maximal_orbit_sets_feed_the_subdiagram_orbit_poset() -> None:
                         assert not poset.le(element, elements[int(other.representative())])
 
 
-def test_the_rank_of_a_subdiagram_is_its_rank_in_the_induced_enumeration() -> None:
+@_ON_EACH_FAMILY
+def test_the_rank_of_a_subdiagram_is_its_rank_in_the_induced_enumeration(specimens) -> None:
     r"""``subdiagram_rank`` agrees with the enumeration on the diagrams cheap to enumerate.
 
     The orbit sets are built on ranks computed from subsets rather than looked up
     in ``induced_subdiagrams``, so the two readings of a rank are compared here on
-    every induced subdiagram of the specimens whose enumeration is small: `E_6`,
-    the smallest cusp diagram, affine `\tilde A_2` and `D_4`.
+    every induced subdiagram of affine `\tilde A_2`, `D_4` and the small specimens,
+    and of the smallest cusp diagram.
     """
-    small = (
+    enumerable = (
         ("affine A2", CoxeterDiagrams()([[1, 3, 3], [3, 1, 3], [3, 3, 1]])),
         ("D4", CoxeterDiagrams()([[1, 3, 3, 3], [3, 1, 2, 2], [3, 2, 1, 2], [3, 2, 2, 1]])),
-        SPECIMENS[0],
-        min(SPECIMENS[1:], key=lambda specimen: int(specimen[1].cardinality())),
+    ) + (
+        specimens
+        if specimens is SMALL
+        else (min(specimens, key=lambda specimen: int(specimen[1].cardinality())),)
     )
-    for label, diagram in small:
+    for label, diagram in enumerable:
         enumerated = diagram.induced_subdiagrams()
         ranking = enumerated.ranking_map()
         assert int(diagram.subdiagram_rank(diagram.index_set())) == int(
@@ -254,8 +278,8 @@ def test_the_rank_of_a_subdiagram_is_its_rank_in_the_induced_enumeration() -> No
             assert int(diagram.subdiagram_rank(subdiagram.index_set())) == int(ranking(subdiagram))
 
 
-@pytest.mark.hard_computation
-def test_a_vertex_relabelling_leaves_the_orbit_counts_unchanged() -> None:
+@_ON_EACH_FAMILY
+def test_a_vertex_relabelling_leaves_the_orbit_counts_unchanged(specimens) -> None:
     r"""Reversing and cyclically shifting the vertex order permute the subdiagrams and their orbits.
 
     The relabelled diagram is this one's Coxeter matrix with its vertices in a
@@ -264,7 +288,7 @@ def test_a_vertex_relabelling_leaves_the_orbit_counts_unchanged() -> None:
     families are compared, since a relabelling that preserved nothing would still
     leave the group order alone.
     """
-    for label, diagram in SPECIMENS:
+    for label, diagram in specimens:
         total = int(diagram.cardinality())
         matrix = tuple(
             tuple(diagram.coxeter_entry(left, right) for right in diagram.index_set())
@@ -286,3 +310,13 @@ def test_a_vertex_relabelling_leaves_the_orbit_counts_unchanged() -> None:
             assert int(relabelled.maximal_parabolic_subdiagram_orbits().cardinality()) == int(
                 diagram.maximal_parabolic_subdiagram_orbits().cardinality()
             )
+
+
+def test_the_small_hyperbolic_specimen_has_its_hand_counted_orbits() -> None:
+    r"""One parabolic triangle, and the elliptic orbits ``{A_3, A_3}`` and ``{A_2 + A_1}``."""
+    _label, diagram = SMALL[1]
+    assert int(diagram.Aut().cardinality()) == 2
+    elliptic = diagram.maximal_elliptic_subdiagram_orbits(connected=False)
+    assert sorted(int(orbit.cardinality()) for orbit in elliptic) == [1, 2]
+    parabolic = diagram.maximal_parabolic_subdiagram_orbits(connected=False)
+    assert sorted(int(orbit.cardinality()) for orbit in parabolic) == [1]

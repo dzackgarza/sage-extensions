@@ -95,7 +95,7 @@ def test_levi_image_of_the_standard_frame_is_all_sixteen_pairs():
     frame = _frame(field, lattice, middle, field.one(), field.one())
     units = [i**k for k in range(4)]
     pairs = [(sage_matrix(field, 1, 1, [a]), sage_matrix(field, 1, 1, [b])) for a in units for b in units]
-    assert len(frame.liftable_levi_image(pairs)) == int(16)
+    assert sum(1 for _ in frame.liftable_levi_image(pairs)) == 16
 
 
 def test_witt_frame_of_a_null_vector_in_the_odd_lattice_has_centre_zi():
@@ -130,7 +130,7 @@ def _skew(field, value):
     return sage_matrix(field, 2, 2, [value, field.zero(), field.zero(), field.zero()])
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_glued_gaussian_line_has_a_levi_image_of_index_two")
 def test_glued_eisenstein_line_has_a_proper_liftable_levi_image():
     r"""L = <e, theta f, w, (e+w)/theta> with h(w,w) = 9: a unit pair lifts iff a = u mod theta.
 
@@ -160,7 +160,7 @@ def test_glued_eisenstein_line_has_a_proper_liftable_levi_image():
     assert list(image) == expected
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_glued_gaussian_line_has_a_levi_image_of_index_two")
 def test_glued_eisenstein_line_schreier_index_matches_the_hand_count():
     r"""The glued line above: pairs with a = u mod theta have index 2 in mu_6 x mu_6."""
     field = SageCyclotomicField(int(3))
@@ -196,10 +196,11 @@ def test_split_gaussian_line_lifts_every_candidate():
     witt = sage_matrix(field, int(3), int(3), [zero, zero, one, zero, one, zero, one, zero, zero])
     lattice = HermitianLattice((one, field.gen()), witt)
     frame = HermitianWittFrame(lattice, witt.parent().identity_matrix(), sage_matrix(field, int(1), int(1), [one]), int(1))
-    assert len(frame.levi_candidates()) == int(16)
-    assert len(frame.levi_image()) == int(16)
+    assert sum(1 for _ in frame.levi_candidates()) == 16
+    assert sum(1 for _ in frame.levi_image()) == 16
 
 
+@pytest.mark.hard_computation(push_case="test_glued_gaussian_line_has_a_levi_image_of_index_two")
 def test_glued_eisenstein_line_stabilizers_have_the_hand_levi_counts():
     r"""A = 1 forces u = 1 modulo theta, which three of the six units satisfy."""
     field = SageCyclotomicField(int(3))
@@ -385,3 +386,44 @@ def _glued_eisenstein():
     lattice = HermitianLattice((one, omega), gram.transpose())
     return field, theta, lattice, HermitianWittFrame(lattice, ~basis, sage_matrix(field, int(1), int(1), [middle]), int(1))
 
+
+def test_glued_gaussian_line_has_a_levi_image_of_index_two():
+    r"""L = <e, 2f, w, (e+w)/2> over Z[i] with h(w,w) = 8: a unit pair lifts iff a = u mod 2.
+
+    A lift l(a,u) n(Z,T) moves (e+w)/2 by ((a-u)e + ...)/2, and Z cannot absorb it, because
+    h((e+w)/2, (e+w)/2) = 2 makes the glued line no orthogonal summand.  The units 1, -1 agree modulo 2,
+    and so do i, -i, while 1 and i do not, so the liftable pairs have index 2 in mu_4 x mu_4.  With
+    a = 1 the two units u = 1, -1 remain.
+    """
+    field = SageCyclotomicField(int(4))
+    i = field.gen()
+    zero, one, half = field.zero(), field.one(), field(int(2)) ** int(-1)
+    middle = field(int(8))
+    witt = sage_matrix(field, int(3), int(3), [zero, zero, one, zero, middle, zero, one, zero, zero])
+    basis = sage_matrix(field, int(3), int(3), [one, half, zero, zero, half, zero, zero, zero, field(int(2))])
+    gram = basis.conjugate_transpose() * witt * basis
+    lattice = HermitianLattice((one, i), gram.transpose())
+    inverse = ~basis
+    frame = HermitianWittFrame(lattice, inverse, sage_matrix(field, int(1), int(1), [middle]), int(1))
+    units = [i ** int(k) for k in range(int(4))]
+    pairs = [
+        (sage_matrix(field, int(1), int(1), [a]), sage_matrix(field, int(1), int(1), [u]))
+        for a in units
+        for u in units
+    ]
+    expected = [
+        pair for pair in pairs
+        if ((pair[0][int(0), int(0)] - pair[1][int(0), int(0)]) * half).is_integral()
+    ]
+    assert sum(1 for _ in expected) == 8
+    assert sum(1 for _ in frame.levi_candidates()) == 16
+    assert list(frame.liftable_levi_image(pairs)) == expected
+    index, _generators = frame.levi_image_schreier()
+    assert index == int(2)
+    assert sum(1 for _ in frame.pointwise_levi_image()) == 2
+    isotropic = inverse.column(int(0))
+    for generator in frame.stabilizer_generators(True):
+        assert generator * isotropic == isotropic
+        assert generator.conjugate_transpose() * gram * generator == gram
+        assert all(entry.is_integral() for entry in generator.list())
+        assert all(entry.is_integral() for entry in (~generator).list())

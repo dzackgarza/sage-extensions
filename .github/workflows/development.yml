@@ -13,9 +13,11 @@ jobs:
       profile: 'sage'
       infra_ref: 'main'
       setup_recipe: '_ci-tensor-tools'
+      # Every test the push runs is a small case; the long computations run in
+      # hard-computations.yml on a schedule, each naming the push case for its claim.
       # The checks that need no Sage run without its image. `develop-ci` is the Sage image
       # without the Lean layers, which these checks and tests do not use.
-      parts: '["checks-static", "checks-sage", "tests-1-of-16", "tests-2-of-16", "tests-3-of-16", "tests-4-of-16", "tests-5-of-16", "tests-6-of-16", "tests-7-of-16", "tests-8-of-16", "tests-9-of-16", "tests-10-of-16", "tests-11-of-16", "tests-12-of-16", "tests-13-of-16", "tests-14-of-16", "tests-15-of-16", "tests-16-of-16"]'
+      parts: '["checks-static", "checks-sage", "tests-1-of-8", "tests-2-of-8", "tests-3-of-8", "tests-4-of-8", "tests-5-of-8", "tests-6-of-8", "tests-7-of-8", "tests-8-of-8"]'
       sage_image: ghcr.io/dzackgarza/sage:develop-ci
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

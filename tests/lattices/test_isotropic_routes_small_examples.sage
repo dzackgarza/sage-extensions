@@ -13,6 +13,8 @@ GL(I') is transitive on lines of I'/3I', so one orbit.
 on I and A^{-T} on L/I, so has determinant one. O(L)-orbits (one) split in two.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -30,6 +32,7 @@ def test_spacelike_lorentzian_vector_orbits():
     assert sorted(int(point.divisor()) for point in representatives) == [1, 2]
 
 
+@pytest.mark.hard_computation(push_case="test_null_planes_of_one_plane_and_a_scaled_plane_are_one_orbit")
 def test_rank_three_null_planes_with_proper_levi_image():
     r"""L = 2U + U(3) has one orbit of primitive isotropic rank-three sublattices.
 
@@ -54,3 +57,14 @@ def test_partial_flags_of_type_one_three_split_under_so():
     type_ = FlagType((1, 3))
     assert ambient.O().isotropic_orbit_representatives(type_, flag=True).cardinality() == cardinal(1)
     assert ambient.SO().isotropic_orbit_representatives(type_, flag=True).cardinality() == cardinal(2)
+
+
+def test_null_planes_of_one_plane_and_a_scaled_plane_are_one_orbit():
+    r"""L = U + U(3) has one orbit of primitive isotropic planes; the argument above with one U fewer.
+
+    Here the plane I is Lagrangian in M = 2U, I' is again a Lagrangian with I = I' meet L of index
+    three, and the image of the stabilizer of I in GL(I) is the proper subgroup that fixes a line of
+    I/3I, so an answer computed with all of GL(I) would be wrong.
+    """
+    ambient = _hyperbolic(1) + Lattices(ZZ)("U").twist(3)
+    assert ambient.O().isotropic_orbit_representatives(2).cardinality() == cardinal(1)

@@ -32,16 +32,17 @@ The measured values themselves, and the stop of the line row, are recorded in
 ``results/issue359-tco-restricted-stabilizers.md``.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _delta_and_perpendicular():
+def _delta_and_perpendicular(lattice):
     r"""``delta = e - f`` of ``T_{\mathrm{En}}``'s hyperbolic plane, with ``q(delta) = -2``."""
-    lattice = NamedLattices.TEn
     labels = tuple(lattice.module_generating_set())
     delta = lattice.module_generator(labels[0]) - lattice.module_generator(labels[1])
     perp = lattice.subobject_on((delta,)).inclusion().orthogonal_complement()
-    return lattice, delta, perp
+    return delta, perp
 
 
 def _restricted(isometries, perp):
@@ -82,7 +83,23 @@ def _character_group(perp, family):
     return character_group, finite_image, signs
 
 
-def test_the_restricted_stabilizer_agrees_with_the_character_group_it_describes() -> None:
+@pytest.mark.parametrize(
+    "lattice, perpendicular",
+    [
+        pytest.param(
+            NamedLattices.U + NamedLattices.U_2,
+            Lattices(ZZ)([[2]]) + NamedLattices.U_2,
+            id="U+U(2)",
+        ),
+        pytest.param(
+            NamedLattices.TEn,
+            NamedLattices.Tco,
+            id="TEn",
+            marks=pytest.mark.hard_computation(push_case="the same test at U+U(2)"),
+        ),
+    ],
+)
+def test_the_restricted_stabilizer_agrees_with_the_character_group_it_describes(lattice, perpendicular) -> None:
     r"""The constructed image's finite data against the character group's own.
 
     The stabilizer of ``delta`` in ``O(T_{\mathrm{En}})`` generates the image
@@ -90,8 +107,8 @@ def test_the_restricted_stabilizer_agrees_with_the_character_group_it_describes(
     ``sn_{\mathbb R}`` generate the finite data of ``R``.  Every comparison below
     is between two quantities computed here.
     """
-    lattice, delta, perp = _delta_and_perpendicular()
-    assert perp.is_isometric(NamedLattices.Tco) is True
+    delta, perp = _delta_and_perpendicular(lattice)
+    assert perp.is_isometric(perpendicular) is True
 
     stabilizer_family = tuple(lattice.Aut().stabilizer(delta).group_generators())
     restricted = _restricted(stabilizer_family, perp)

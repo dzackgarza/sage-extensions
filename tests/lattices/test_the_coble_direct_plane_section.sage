@@ -13,7 +13,25 @@ import pytest
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-@pytest.mark.hard_computation
+def test_the_plane_class_index_of_two_scaled_planes_is_the_full_stabilizer_index() -> None:
+    r"""``U(2) + U(2)``: the class ``<[e/2], [e'/2]>`` is one of six, so both groups have order ``72 / 6 = 12``.
+
+    The split quadratic space of dimension four over ``F_2`` has six maximal totally singular planes,
+    three in each ruling, on which ``O(q)``, of order 72, is transitive.  The right-hand group is the
+    full stabilizer's image, of order 12; the character ``(rho, sn)`` of ``Otilde+`` has a larger target.
+    """
+    lattice = NamedLattices.U_2 + NamedLattices.U_2
+    basis = tuple(lattice.module_generators())
+    plane = lattice.primitive_isotropic_subobject(basis[0], basis[2])
+    assert int(plane.stabilizer_discriminant_image().cardinality()) == 12
+    quotient = lattice.stable_positive_orthogonal_group().finite_character_quotient()
+    _classes, finite_order, image_order, index = quotient.plane_class_index(plane)
+    assert int(finite_order) == 12
+    assert int(image_order) == 12
+    assert index == 1
+
+
+@pytest.mark.hard_computation(push_case="test_the_plane_class_index_of_two_scaled_planes_is_the_full_stabilizer_index")
 def test_the_coble_plane_class_index_is_the_full_stabilizer_index() -> None:
     r"""The character route returns the index computed by the plane's full parabolic."""
     lattice = NamedLattices.Tco

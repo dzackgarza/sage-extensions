@@ -18,12 +18,13 @@ states the measurement that the two are one object, and these four laws are the
 part of the contract that can fail.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _lattice():
-    r"""`U(2) + E_8(-2)` as an integral lattice, from the named lattice's Gram (card `0125`)."""
-    named = NamedLattices.E10_2
+def _lattice(named):
+    r"""``named`` as a bare integral lattice, from its Gram tensor."""
     rank = int(named.module_rank())
     gram = named.gram_tensor()
     return Lattices(ZZ)([[int(gram[i, j]) for j in range(rank)] for i in range(rank)])
@@ -38,14 +39,25 @@ def _decomposition_point(lattice):
     return frozenset({form.zero(), first, second, first + second})
 
 
-def test_each_sampled_family_member_induces_the_map_rho_l_gives() -> None:
+@pytest.mark.parametrize(
+    "named",
+    [
+        pytest.param(NamedLattices.U_2 + NamedLattices.U_2, id="U(2)+U(2)"),
+        pytest.param(
+            NamedLattices.E10_2,
+            id="0125",
+            marks=pytest.mark.hard_computation(push_case="the same test at U(2)+U(2)"),
+        ),
+    ],
+)
+def test_each_sampled_family_member_induces_the_map_rho_l_gives(named) -> None:
     r"""`discriminant_morphism()` of a family member is `rho_L` of it, with its consequences.
 
     The members sampled are the family's first, the last, and labels spread over
-    its 944 385 positions; one product of two of them is checked as well.  The
+    its positions (944 385 on card `0125`); one product of two of them is checked as well.  The
     family, the point and `rho_L` all come from the public call.
     """
-    lattice = _lattice()
+    lattice = _lattice(named)
     group = lattice.Aut()
     form = lattice.discriminant_group()
     orthogonal = form.orthogonal_group()
@@ -57,7 +69,11 @@ def test_each_sampled_family_member_induces_the_map_rho_l_gives() -> None:
     rho = preimage.preimage_morphism()
     letters = int(group.group_generators().cardinality())
 
-    samples = (0, 1, 2, letters - 1, letters * 100, letters * 10_000, count - 1)
+    samples = tuple(
+        label
+        for label in (0, 1, 2, letters - 1, count // 2, letters * 100, letters * 10_000, count - 1)
+        if label < count
+    )
     identity_of_form = orthogonal.one()
     for label in samples:
         member = family.value(label)

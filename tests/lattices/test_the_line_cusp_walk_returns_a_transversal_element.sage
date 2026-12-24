@@ -36,6 +36,7 @@ def line_cusp_count():
 
 
 @pytest.mark.timeout(1200)
+@pytest.mark.hard_computation(push_case="test_the_line_cusp_partition_is_the_same_in_every_process.sage::test_two_scaled_planes_have_one_line_cusp_for_each_isotropic_class_in_every_process")
 def test_the_line_cusp_walk_returns_a_transversal_in_every_process():
     counts = in_fresh_processes(line_cusp_count, [1, 2, 3, 4])
     assert counts == (527, 527, 527, 527), (

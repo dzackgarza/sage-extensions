@@ -27,6 +27,8 @@ distinguish the unoriented stable line orbits. Equality of the stabilizer
 image with the class stabilizer proves completeness of the class list.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -50,6 +52,7 @@ def _is_a_primitive_isotropic_line(lattice, subobject) -> bool:
     return True
 
 
+@pytest.mark.hard_computation(push_case="test_the_stable_line_row_of_two_scaled_planes_has_the_index_of_the_line_stabilizer")
 def test_the_stable_line_orbit_row_returns_with_the_index_of_the_discriminant_image() -> None:
     r"""The row returns, and its orbit count is ``[rho(O(T_Co)) : rho(Stab(line))]``."""
     lattice = _coble_lattice()
@@ -88,3 +91,23 @@ def test_the_stable_line_orbit_row_returns_with_the_index_of_the_discriminant_im
         assert divided != lattice.discriminant_group().zero()
         assert divided not in classes
         classes.add(divided)
+
+
+def test_the_stable_line_row_of_two_scaled_planes_has_the_index_of_the_line_stabilizer() -> None:
+    r"""``U(2) + U(2)``: ``O(L)`` maps onto ``O(q)`` of order 72, a line's stabilizer has image of order 8.
+
+    The quotient ``72 / 8 = 9`` is the number of line orbits of ``ker rho``.
+    """
+    lattice = NamedLattices.U_2 + NamedLattices.U_2
+    labels = tuple(lattice.module_generating_set())
+    subobject = lattice.primitive_isotropic_subobject(lattice.module_generator(labels[0]))
+    image_of_group = lattice.Aut().discriminant_image()
+    image_of_stabilizer = subobject.stabilizer_discriminant_image()
+    assert image_of_group.cardinality().finite_value() == 72
+    assert image_of_stabilizer.cardinality().finite_value() == 8
+    assert all(
+        generator in image_of_group for generator in image_of_stabilizer.group_generators()
+    )
+    lines = lattice.stable_orthogonal_group().isotropic_orbit_representatives(1)
+    assert lines.cardinality() == cardinal(9)
+    assert all(_is_a_primitive_isotropic_line(lattice, line) for line in lines)

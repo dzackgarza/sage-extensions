@@ -90,6 +90,7 @@ def test_the_odd_unimodular_rank_three_pair_has_its_isometry_matrix() -> None:
     assert converse.transpose() * right.gram_matrix() * converse == left.gram_matrix()
 
 
+@pytest.mark.hard_computation(push_case="test_the_odd_unimodular_rank_three_pair_has_its_isometry_matrix")
 def test_the_indefinite_rank_eleven_pair_has_its_isometry_matrix() -> None:
     r"""`U + U + <-1>^7` and `U + I_{1,8}` are isometric, and their transporter is exhibited.
 

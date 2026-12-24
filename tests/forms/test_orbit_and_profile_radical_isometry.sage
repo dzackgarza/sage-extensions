@@ -165,7 +165,7 @@ def test_a_refused_witness_is_undecided_never_false(monkeypatch) -> None:
     )
 
 
-@pytest.mark.hard_computation
+@pytest.mark.hard_computation(push_case="test_a_refused_witness_is_undecided_never_false")
 def test_a_deep_regrading_past_the_search_budget_is_undecided_not_false() -> None:
     r"""An isometric regrading of ``(Z/16)^3`` buried past the candidate budget.
 

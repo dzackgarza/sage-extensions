@@ -60,6 +60,8 @@ unipotent family whose index in the radical is 1, and its two Levi projections f
 premises is asserted below, at every plane.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 _GROUPS = {}
@@ -261,21 +263,25 @@ def test_the_character_is_evaluated_on_a_generator_of_the_public_stabilizer() ->
     assert _the_character(generator) is True
 
 
+@pytest.mark.hard_computation(push_case="test_the_character_decides_every_generator_at_the_fifth_type")
 def test_the_character_decides_every_generator_at_the_first_type() -> None:
     r"""Type `{2,4,5}`: every generator's image under `rho_{L^-}` is admitted exactly when it carries the span."""
     _assert_every_generator_lies_by_the_character("first")
 
 
+@pytest.mark.hard_computation(push_case="test_the_character_decides_every_generator_at_the_fifth_type")
 def test_the_character_decides_every_generator_at_the_second_type() -> None:
     r"""Type `{4,5}`: every generator's image under `rho_{L^-}` is admitted exactly when it carries the span."""
     _assert_every_generator_lies_by_the_character("second")
 
 
+@pytest.mark.hard_computation(push_case="test_the_character_decides_every_generator_at_the_fifth_type")
 def test_the_character_decides_every_generator_at_the_third_type() -> None:
     r"""Type `{3,5}`: every generator's image under `rho_{L^-}` is admitted exactly when it carries the span."""
     _assert_every_generator_lies_by_the_character("third")
 
 
+@pytest.mark.hard_computation(push_case="test_the_character_decides_every_generator_at_the_fifth_type")
 def test_the_character_decides_every_generator_at_the_fourth_type() -> None:
     r"""Type `{3,4}`: every generator's image under `rho_{L^-}` is admitted exactly when it carries the span."""
     _assert_every_generator_lies_by_the_character("fourth")
@@ -286,21 +292,25 @@ def test_the_character_decides_every_generator_at_the_fifth_type() -> None:
     _assert_every_generator_lies_by_the_character("fifth")
 
 
+@pytest.mark.hard_computation(push_case="test_the_family_generates_the_parabolic_at_the_fifth_type")
 def test_the_family_generates_the_parabolic_at_the_first_type() -> None:
     r"""Type `{2,4,5}`: the returned family's radical part and image are `U_I` and `M`."""
     _assert_the_family_generates_the_parabolic("first")
 
 
+@pytest.mark.hard_computation(push_case="test_the_family_generates_the_parabolic_at_the_fifth_type")
 def test_the_family_generates_the_parabolic_at_the_second_type() -> None:
     r"""Type `{4,5}`: the returned family's radical part and image are `U_I` and `M`."""
     _assert_the_family_generates_the_parabolic("second")
 
 
+@pytest.mark.hard_computation(push_case="test_the_family_generates_the_parabolic_at_the_fifth_type")
 def test_the_family_generates_the_parabolic_at_the_third_type() -> None:
     r"""Type `{3,5}`: the returned family's radical part and image are `U_I` and `M`."""
     _assert_the_family_generates_the_parabolic("third")
 
 
+@pytest.mark.hard_computation(push_case="test_the_family_generates_the_parabolic_at_the_fifth_type")
 def test_the_family_generates_the_parabolic_at_the_fourth_type() -> None:
     r"""Type `{3,4}`: the returned family's radical part and image are `U_I` and `M`."""
     _assert_the_family_generates_the_parabolic("fourth")
@@ -311,21 +321,25 @@ def test_the_family_generates_the_parabolic_at_the_fifth_type() -> None:
     _assert_the_family_generates_the_parabolic("fifth")
 
 
+@pytest.mark.hard_computation(push_case="test_the_defining_relation_at_the_fifth_type")
 def test_the_defining_relation_at_the_first_type() -> None:
     r"""Type `{2,4,5}`: each of the 134 generators lies in `Gamma_{En,2}` exactly when it carries the span."""
     _assert_the_defining_relation("first")
 
 
+@pytest.mark.hard_computation(push_case="test_the_defining_relation_at_the_fifth_type")
 def test_the_defining_relation_at_the_second_type() -> None:
     r"""Type `{4,5}`: each of the 134 generators lies in `Gamma_{En,2}` exactly when it carries the span."""
     _assert_the_defining_relation("second")
 
 
+@pytest.mark.hard_computation(push_case="test_the_defining_relation_at_the_fifth_type")
 def test_the_defining_relation_at_the_third_type() -> None:
     r"""Type `{3,5}`: each of the 134 generators lies in `Gamma_{En,2}` exactly when it carries the span."""
     _assert_the_defining_relation("third")
 
 
+@pytest.mark.hard_computation(push_case="test_the_defining_relation_at_the_fifth_type")
 def test_the_defining_relation_at_the_fourth_type() -> None:
     r"""Type `{3,4}`: each of the 133 generators lies in `Gamma_{En,2}` exactly when it carries the span."""
     _assert_the_defining_relation("fourth")
@@ -336,21 +350,25 @@ def test_the_defining_relation_at_the_fifth_type() -> None:
     _assert_the_defining_relation("fifth")
 
 
+@pytest.mark.hard_computation(push_case="test_the_cut_orbits_at_the_fifth_type")
 def test_the_cut_orbits_at_the_first_type() -> None:
     r"""Type `{2,4,5}`: the cut is transitive on the eight pairs, one orbit of eight."""
     _assert_the_cut_orbits("first", [8])
 
 
+@pytest.mark.hard_computation(push_case="test_the_cut_orbits_at_the_fifth_type")
 def test_the_cut_orbits_at_the_second_type() -> None:
     r"""Type `{4,5}`: the cut is transitive, one orbit of eight."""
     _assert_the_cut_orbits("second", [8])
 
 
+@pytest.mark.hard_computation(push_case="test_the_cut_orbits_at_the_fifth_type")
 def test_the_cut_orbits_at_the_third_type() -> None:
     r"""Type `{3,5}`: the cut splits the eight pairs into orbits of two and six."""
     _assert_the_cut_orbits("third", [2, 6])
 
 
+@pytest.mark.hard_computation(push_case="test_the_cut_orbits_at_the_fifth_type")
 def test_the_cut_orbits_at_the_fourth_type() -> None:
     r"""Type `{3,4}`: the cut is transitive, one orbit of eight."""
     _assert_the_cut_orbits("fourth", [8])

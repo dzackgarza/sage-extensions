@@ -32,6 +32,8 @@ hyperbolic summand of ``N`` lies in ``ker ρ`` with real spinor norm ``-1`` — 
 statement supplies one (sage-extensions#17's reading, ``results/issue17-kernel-generation-blocker.md``).
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -58,6 +60,7 @@ def _stable_plus(lattice):
     )
 
 
+@pytest.mark.hard_computation(push_case="test_isotropic_line_orbits_of_small_indefinite_lattices.sage::test_the_line_count_of_a_card_row_is_the_cards_constant_term")
 def test_the_ambient_line_row_is_the_card_o_row() -> None:
     r"""The input side: two ``O(N)``-orbits of primitive isotropic lines, as the card states."""
     lattice = _enriques_period_lattice()
@@ -67,6 +70,7 @@ def test_the_ambient_line_row_is_the_card_o_row() -> None:
     assert cardinal(sum(1 for _ in representatives)) == cardinal(expected)
 
 
+@pytest.mark.hard_computation(push_case="test_isotropic_line_orbits_of_small_indefinite_lattices.sage::test_the_line_count_of_a_card_row_is_the_cards_constant_term")
 def test_the_stable_plus_line_row_is_the_card_otilde_plus_row() -> None:
     r"""528 lines for ``Õ⁺(N)``, the card's ``Otilde+`` row, from the double cosets."""
     lattice = _enriques_period_lattice()

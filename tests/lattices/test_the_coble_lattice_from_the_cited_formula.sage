@@ -21,6 +21,8 @@ nonzero; the record of those two values is research's ``coble_528_isotropic_clas
 below costs about sixty seconds on the adopted runtime.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -52,6 +54,7 @@ def test_the_coble_lattice_has_the_signature_and_discriminant_of_the_source() ->
     assert lattice.discriminant_group().cardinality() == cardinal(2048)
 
 
+@pytest.mark.hard_computation(push_case="test_two_scaled_planes_have_ten_isotropic_classes")
 def test_the_coble_discriminant_form_has_528_isotropic_classes_and_527_of_them_nonzero() -> None:
     r"""The isotropic class count of ``A_{T_Co}``, compared with the record of the source list."""
     lattice = _coble_lattice()
@@ -67,3 +70,12 @@ def test_the_coble_discriminant_form_has_528_isotropic_classes_and_527_of_them_n
                 nonzero += 1
     assert isotropic == 528
     assert nonzero == 527
+
+
+def test_two_scaled_planes_have_ten_isotropic_classes() -> None:
+    r"""``U(2) + U(2)``: ``2^{2n-1} + 2^{n-1} = 10`` classes of value zero for the split form with ``n = 2``."""
+    discriminant = (NamedLattices.U_2 + NamedLattices.U_2).discriminant_group()
+    zero_value = discriminant.q(discriminant.zero())
+    classes = tuple(discriminant.elements())
+    assert cardinal(sum(1 for _ in classes)) == cardinal(16)
+    assert sum(1 for candidate in classes if discriminant.q(candidate) == zero_value) == 10

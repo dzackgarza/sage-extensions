@@ -20,6 +20,8 @@ that are not generators are the ones a decision reading the defining family
 instead of the module would miss.
 """
 
+import pytest
+
 from sage_extensions.all import *
 
 
@@ -186,32 +188,38 @@ def test_a_class_is_characteristic_exactly_when_the_definition_says_so() -> None
         )
 
 
-def test_the_rank_four_decision_agrees_with_the_definition_on_generators_and_their_sums(record_property) -> None:
-    r"""At ranks two and four every class, generators and sums included, agrees.
+@pytest.mark.parametrize(
+    "rank",
+    [
+        pytest.param(2, id="rank2"),
+        pytest.param(4, id="rank4", marks=pytest.mark.hard_computation(push_case="the same test at rank2")),
+    ],
+)
+def test_every_decision_agrees_with_the_definition(rank, record_property) -> None:
+    r"""On ``A_{<2> + U(2)^rank}`` every class, generators and sums included, agrees.
 
-    Each module has one characteristic class, the ``<2>`` class of norm
+    The module has one characteristic class, the ``<2>`` class of norm
     ``1/2``.  The definition is read independently through the actual formula
     ``q(a) - b(a, c) in ZZ`` for every pair of classes.  The comparison count
-    must equal the determinant-derived module order at both ranks, so the
-    rank-four check makes all 512 decisions rather than only the 46 decisions
-    on zero, nine generators and their pairwise sums.
+    must equal the determinant-derived module order, 32 or 512, so the check
+    makes every decision rather than only those on zero, the generators and
+    their pairwise sums.
     """
-    for rank in (2, 4):
-        lattice = NamedLattices.Z_2 + NamedLattices.U_2**rank
-        module = lattice.discriminant_group()
-        cardinality = abs(int(lattice.gram_matrix().determinant()))
-        comparison_count, characteristic_count = (
-            _compare_every_characteristic_decision_with_definition(module)
-        )
-        assert comparison_count == cardinality, (
-            f"k={rank}: compared {comparison_count} of {cardinality} classes"
-        )
-        assert characteristic_count == 1
-        record_property(f"comparison_k_{rank}_count", comparison_count)
-        record_property(f"comparison_k_{rank}_cardinality", cardinality)
-        record_property(
-            f"comparison_k_{rank}_characteristic_classes", characteristic_count
-        )
+    lattice = NamedLattices.Z_2 + NamedLattices.U_2**rank
+    module = lattice.discriminant_group()
+    cardinality = abs(int(lattice.gram_matrix().determinant()))
+    comparison_count, characteristic_count = (
+        _compare_every_characteristic_decision_with_definition(module)
+    )
+    assert comparison_count == cardinality, (
+        f"k={rank}: compared {comparison_count} of {cardinality} classes"
+    )
+    assert characteristic_count == 1
+    record_property(f"comparison_k_{rank}_count", comparison_count)
+    record_property(f"comparison_k_{rank}_cardinality", cardinality)
+    record_property(
+        f"comparison_k_{rank}_characteristic_classes", characteristic_count
+    )
 
 
 def test_the_zero_class_is_not_characteristic_when_the_norm_is_not_integer_valued() -> None:

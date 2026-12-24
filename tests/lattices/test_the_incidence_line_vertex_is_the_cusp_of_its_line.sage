@@ -11,7 +11,7 @@ exactly one contains the edge's line, and it is the cusp the edge names, and
 the same holds for the plane.  A vertex read off any invariant has to give
 that, so an answer naming another cusp fails here.
 
-The specimen is ``U + U(2) + <-2>``, whose kernel rows split the ambient rows
+The specimen is ``U + U(2)``, whose kernel rows split the ambient rows
 into three line cusps and two plane cusps of their own and have four edges
 each.  No lattice-database card holds this row, so the numbers are computed
 here.
@@ -20,13 +20,9 @@ here.
 from sage_extensions.all import *  # noqa: F401,F403
 
 
-def _u_u2_m2():
-    r"""``U + U(2) + <-2>``: the smallest specimen whose kernel rows split off their own cusps."""
-    return (
-        Lattices(ZZ)("U")
-        + Lattices(ZZ)(((0, 2), (2, 0)))
-        + Lattices(ZZ)(((-2,),))
-    )
+def _u_u2():
+    r"""``U + U(2)``: the smallest specimen whose kernel rows split off their own cusps."""
+    return Lattices(ZZ)("U") + Lattices(ZZ)(((0, 2), (2, 0)))
 
 
 def _kernel_rows(lattice):
@@ -55,7 +51,7 @@ def _only_cusp_containing(cusps, term):
 
 def test_a_kernel_row_incidence_names_its_line_and_plane_vertices() -> None:
     r"""Four edges over three line and two plane cusps, each edge naming the cusps that contain its terms."""
-    lattice = _u_u2_m2()
+    lattice = _u_u2()
     assert lattice.discriminant_group().orthogonal_group().cardinality() == cardinal(2)
     for subgroup in _kernel_rows(lattice):
         row = subgroup.tits_building_incidence()

@@ -21,6 +21,8 @@ kernel; and that the kernel's own selected resolution is the family, so
 finite image's 46 998 591 897 600 cosets.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -53,6 +55,7 @@ def test_the_named_coble_lattice_returns_the_same_fifty_six_kernel_generators() 
     assert sum(1 for _generator in lattice.stable_orthogonal_group().group_generators()) == 56
 
 
+@pytest.mark.hard_computation(push_case="test_the_named_coble_lattice_returns_the_same_fifty_six_kernel_generators")
 def test_the_coble_lattice_returns_ninety_five_certified_positive_kernel_generators() -> None:
     r"""The positive kernel's family is the order-two Schreier subfamily of the same certificate."""
     lattice = NamedLattices.Tco

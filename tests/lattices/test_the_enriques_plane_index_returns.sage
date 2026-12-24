@@ -42,6 +42,8 @@ Closing #325 means completing that family; this module states the acceptance so
 that the refusal cannot pass for success.
 """
 
+import pytest
+
 from sage_extensions.all import *  # noqa: F401,F403
 
 
@@ -79,6 +81,7 @@ def _enriques_plane_representatives(lattice):
     )
 
 
+@pytest.mark.hard_computation(push_case="test_setwise_stabilizer_discriminant_images.sage::test_the_divided_class_plane_call_takes_the_setwise_stabilizer_generators")
 def test_the_o_row_of_the_plane_index_returns_on_the_enriques_lattice() -> None:
     r"""Both of Sterk's representatives are split out, and the count is ``029J``'s ``O`` row.
 
@@ -104,6 +107,7 @@ def test_the_o_row_of_the_plane_index_returns_on_the_enriques_lattice() -> None:
                 assert lattice.b(plane.inclusion()(left), plane.inclusion()(right)) == ZZ(0)
 
 
+@pytest.mark.hard_computation(push_case="test_setwise_stabilizer_discriminant_images.sage::test_the_divided_class_plane_call_takes_the_setwise_stabilizer_generators")
 def test_the_supplied_setwise_stabilizer_generators_close_the_plane_index() -> None:
     r"""The setwise stabilizer's own generators make the plane index return (#325's acceptance).
 
