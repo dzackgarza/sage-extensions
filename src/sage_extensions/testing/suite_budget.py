@@ -155,6 +155,22 @@ def pytest_collection_finish(session: pytest.Session) -> None:
     )
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item: pytest.Item):
+    r"""Report a time limit that ended a GAP call as the failure of its test.
+
+    pytest-timeout stops a test by ``SIGALRM``.  While a GAP command runs,
+    ``sage.libs.gap.util.gap_sig_on`` handles that signal itself and raises
+    ``AlarmInterrupt``, a ``KeyboardInterrupt``, which ends a pytest session.
+    """
+    from cysignals.signals import AlarmInterrupt
+
+    try:
+        return (yield)
+    except AlarmInterrupt as interruption:
+        raise pytest.fail.Exception(f"Timeout: {item.nodeid} reached its time limit inside a GAP call") from interruption
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item):
     outcome = yield

@@ -39,6 +39,8 @@ def test_a_test_stopped_by_its_time_limit_still_leaves_the_others_to_run(probe_r
         "test_the_probes.py": (
             "import time\n\n\n"
             "def test_a_probe_that_blocks():\n    time.sleep(30)\n    assert 1 + 1 == 2\n\n\n"
+            "def test_a_probe_that_blocks_in_gap():\n    from sage.libs.gap.libgap import libgap\n\n"
+            "    libgap.eval('while true do od;')\n    assert 1 + 1 == 2\n\n\n"
             "def test_the_probe_after_it():\n    assert 1 + 1 == 2\n"
         ),
     }
@@ -47,6 +49,7 @@ def test_a_test_stopped_by_its_time_limit_still_leaves_the_others_to_run(probe_r
 
     assert run.outcomes == {
         "test_the_probes.py::test_a_probe_that_blocks": "failed",
+        "test_the_probes.py::test_a_probe_that_blocks_in_gap": "failed",
         "test_the_probes.py::test_the_probe_after_it": "passed",
     }
     assert run.exit_status == 1
