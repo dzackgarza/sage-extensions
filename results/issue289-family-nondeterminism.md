@@ -217,3 +217,17 @@ integer entries, `json.dumps(rows)`):
 ```
 
 The second process ran with `PYTHONHASHSEED=98765`; both match the closing-run digest above.
+
+Re-verified again on `origin/main` tip `780819c` (2026-12-26), port `08a9f75a` (as recorded in this workspace): two fresh
+`/sage/.venv/bin/python -u` processes printed the count and SHA-256 of the row-action
+matrices of every returned isometry over `tuple(T.module_generating_set())` (row-major
+integer entries, `json.dumps(rows)`):
+
+```
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+```
+
+The second process ran with `PYTHONHASHSEED=98765`; both match the closing-run digest above.
+The port's own revision has advanced from `3eb09a5e` to `08a9f75a`, and the pinned family is
+unchanged.
