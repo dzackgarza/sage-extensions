@@ -274,13 +274,23 @@ sentence is corrected in that report and in the docstring of
 `quotient_reflection_generators`, where the same sentence stood, with the
 measurement of §2 beside it.
 
-## 6. Where #325 stands
+## 6. Acceptance of #325
 
-The issue's premise is refuted and its acceptance is not met.  The `TypeError` is
-a stale-port setup error; the port at its pin answers every call in the recorded
-stack.  The plane index on $T_{\mathrm{En}}$ does not return from the supplied
-stabilizer generators because those generators are short of
-$\rho(G_{P_1})$ by $256$, so the sandwich stays open at
-$527 \le [Q : \rho(G_x)] \le 134912$ and the call refuses rather than returning
-an unestablished count.  Completing the family is the next unit; #326 (Sterk's
-non-split $P_2$) is untouched.
+The issue's premise is refuted: the `TypeError` is a stale-port setup error,
+and the pinned port `991b88b0` answers every call in the recorded stack (§1).
+The defect on this side was the missing half-vector Eichler transvections in
+`parabolic_stabilizer_generators` (§2c), now repaired.  Every criterion of the
+issue is met:
+
+* `O(T_En).isotropic_plane_orbits(..., stabilizer_generators=...)` returns on
+  $T_{\mathrm{En}}$ —
+  `tests/lattices/test_the_enriques_plane_index_returns.sage::test_the_supplied_setwise_stabilizer_generators_close_the_plane_index`.
+* The index per finite class equals card `029J`: for $P_1$, the computed
+  index $527 = \min(\texttt{card\_plane\_orbit\_lengths("029J", "Otilde+")})$,
+  and for $P_2$, $23715$, with $527 + 23715 = 24242 =
+  \texttt{card\_plane\_orbit\_row("029J", "Otilde+")}$ — asserted by tag in
+  `tests/lattices/test_the_enriques_plane_index_returns.sage` and
+  `tests/lattices/test_the_enriques_plane_discriminant_image_bound.sage`.
+* The five plane-orbit modules listed in §4 pass, including the tests that
+  failed with the recorded `TypeError` on `e5f5ce291b`.
+* #326 (Sterk's non-split $P_2$) is untouched.

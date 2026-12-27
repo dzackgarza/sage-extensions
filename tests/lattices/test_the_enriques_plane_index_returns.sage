@@ -8,8 +8,9 @@ Two calls, one per route into :meth:`isotropic_plane_orbits`:
 * the supplied-stabilizer route, where the setwise stabilizer's own generators
   are handed to the call so that ``[Q : rho(G_x)]`` closes the sandwich.
 
-The second is the #325 acceptance and is **red on main at the time of this
-commit**, for a reason that is not the issue's.  The issue records
+The second is #325's acceptance; it was red before the half-vector Eichler
+transvections joined :meth:`parabolic_stabilizer_generators`, for a reason that
+was not the issue's.  The issue records
 ``TypeError: int() argument must be a string, a bytes-like object or a real
 number, not 'OwnedJoinCategory.element_class'`` at
 ``sage_indefinite_port/indefinite/recursive.py:154`` as the obstruction.  That
@@ -35,11 +36,12 @@ subgroup of index ``134912 = 527 * 256`` in $Q = \rho(O(T_{\mathrm{En}}))$,
 while the divided class set of $P_1$ has a $Q$-orbit of ``527`` points
 (Dutour Sikirić--Hulek, arXiv:2302.01679v2, §3.6, p. 22, supplies the two
 indices ``527`` and ``23715`` and the ``24242`` one-dimensional cusps).  So the
-family :meth:`parabolic_stabilizer_generators` returns is short of
+family :meth:`parabolic_stabilizer_generators` returned was short of
 $\rho(G_{P_1})$ by a factor $256$, and :meth:`_establish_by_stabilizer_generators`
 refuses the sandwich rather than returning a count it has not established.
-Closing #325 means completing that family; this module states the acceptance so
-that the refusal cannot pass for success.
+Completing that family with the half-vector Eichler transvections closes the
+sandwich at index $527$; this module states the acceptance so that a refusal
+cannot pass for success.
 """
 
 import pytest
@@ -137,10 +139,10 @@ def test_the_supplied_setwise_stabilizer_generators_close_the_plane_index() -> N
     `writing/coble/computations/discriminant-form-descent.md`) are page proofs:
     they are cited as the source of the construction and certify nothing here.
     The expected values this module asserts are card `029J`'s rows, read by tag
-    through `card_plane_orbit_row` — the `O` row for the ambient orbit count and
-    the `Otilde+` row for the sum of the per-class indices, which the two calls
-    in this module and in
-    `test_enriques_plane_orbits_by_divided_classes.sage` reproduce.
+    through `card_plane_orbit_row` and `card_plane_orbit_lengths` — the `O` row
+    for the ambient orbit count and the `Otilde+` row's per-class orbit lengths
+    (`527` for $P_1$, `23715` for $P_2$), which the two calls in this module and
+    in `test_enriques_plane_orbits_by_divided_classes.sage` reproduce.
     """
     lattice = NamedLattices.TEn
     plane = _enriques_plane_representatives(lattice)[0]
@@ -152,7 +154,12 @@ def test_the_supplied_setwise_stabilizer_generators_close_the_plane_index() -> N
 
     orbits = group.isotropic_plane_orbits((plane,), stabilizer_generators={0: family})
 
-    assert orbits.cardinality() != cardinal(0)
+    # The index per class is card 029J's Otilde+ orbit length for P_1: the call
+    # closes [rho(O(L)) : rho(G_{P_1})] = |Q . J_{P_1}| = 527, read by tag.
+    assert int(plane.stabilizer_discriminant_index()) == min(
+        card_plane_orbit_lengths("029J", "Otilde+")
+    )
+    assert orbits.cardinality() == cardinal(1)
     for orbit in orbits:
         representative = orbit.representative()
         assert representative.inclusion().codomain() is lattice
