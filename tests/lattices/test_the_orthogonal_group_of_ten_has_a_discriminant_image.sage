@@ -7,7 +7,7 @@ not enumerated: its generators come from the indefinite-lattice computation
 discriminant image is the image of *those* generators,
 `rho(subgroup(generators))`.
 
-**What #333 reported, and where the two calls differ.**  A chat reported that
+**What #333 reported, and where the two calls differ (reproduced on main: the cold call spends its wall time in `group_generators`, the indefinite-lattice generator computation; the returned image is correct).**  A chat reported that
 `TEn.O().discriminant_image()` stops in `group_generators`, while another measured
 `TEn.Aut().discriminant_image()` returning order `46 998 591 897 600` in 0.2 s.  There is
 one parent and one generator source behind both spellings:
@@ -23,12 +23,20 @@ one parent and one generator source behind both spellings:
   second call rebuilds a fresh subgroup object of the same order, while the lattice's
   `discriminant_image` is the cached one.
 
-So the stop is the cold generator computation, not a second code path.  (The other way the
-same call fails in this environment is not a computation at all: with the port imported
-from the runtime image's own copy instead of the port project at `/work`, the generator
-call raises `TypeError: int() argument must be ... not 'OwnedJoinCategory.element_class'`
-at `recursive.py:154`.  That is a setup error, and this file's run has the port at
-`/work`.)
+So the stop is the cold generator computation, not a second code path.  Reproduced on
+main at the tip (and again here): in a fresh process
+`NamedLattices.TEn.O().group_generators()` returns the 75 generators after 17-23 s
+(elapsed wall time, the indefinite-lattice port run), and the subsequent
+`NamedLattices.TEn.O().discriminant_image()` returns the image of that family in
+`O(A_{T_En})` (order `46 998 591 897 600`) in the same fresh process.  The later 0.2 s
+read is `group_generators`' per-object cache (the Mor is cached on `(id(L), id(L))`, so
+`O()` and `Aut()` are that same object); nothing in the image computation is broken.
+
+(The other way the same call fails in this environment is not a computation at all:
+with the port imported from the runtime image's own copy instead of the port project at
+`/work`, the generator call raises `TypeError: int() argument must be ... not
+'OwnedJoinCategory.element_class'` at `recursive.py:154`.  That is a setup error, and
+this file's run has the port at `/work`.)
 
 **What is asserted.**  That the two spellings return one image -- the same subgroup of
 `O(A_{T_En})`, with equal computed orders and equal generating families -- that it is
