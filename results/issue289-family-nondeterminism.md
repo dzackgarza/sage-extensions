@@ -231,3 +231,29 @@ integer entries, `json.dumps(rows)`):
 The second process ran with `PYTHONHASHSEED=98765`; both match the closing-run digest above.
 The port's own revision has advanced from `3eb09a5e` to `08a9f75a`, and the pinned family is
 unchanged.
+
+Re-verified again on `origin/main` tip `54dd1b4594201e8f927bf5b6ff3b5578d4948e6f` (2026-12-27),
+port `08a9f75a`: two fresh `/sage/.venv/bin/python -u` processes ran the public call
+`NamedLattices.Tco.Aut().group_generators()` and hashed each returned isometry's row-action
+matrix over `tuple(T.module_generating_set())` (row-major integer entries, SHA-256 of
+`json.dumps(rows)`):
+
+```
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+160 72780b7cb32794d5b48e914fb94e008e26a2636b176fdfd9f5a1660742895111
+```
+
+The second process ran with `PYTHONHASHSEED=98765`; both match the closing-run digest above.
+The deterministic branch of the acceptance is met on $T_{Co}$ at the current `main` tip, so
+no printed-seed fallback is needed.
+
+## Acceptance criteria for closure
+
+The issue's original acceptance (deterministic on $T_{Co}$, or a printed reproducible seed),
+its first step (localize the source of variation between `Aut()` on this side and the port's
+generator algorithm), and its port-side disposition are restored in the issue body under the
+`## Acceptance Criteria` heading, each ticked with its commit, test or run as evidence. That
+exact heading is what the issue-completion gate's heading pattern recognizes; the earlier
+prose heading `## Acceptance and closure checklist` did not match it and caused the repeated
+reopenings with `The issue has no acceptance or closure checklist.`, with no substantive
+objection to the deterministic family or to `cf87f76c05f05e0c2ba16c897a003846910d906a`.
