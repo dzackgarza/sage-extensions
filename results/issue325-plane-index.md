@@ -292,5 +292,9 @@ issue is met:
   `tests/lattices/test_the_enriques_plane_index_returns.sage` and
   `tests/lattices/test_the_enriques_plane_discriminant_image_bound.sage`.
 * The five plane-orbit modules listed in §4 pass, including the tests that
-  failed with the recorded `TypeError` on `e5f5ce291b`.
+  failed with the recorded `TypeError` on `e5f5ce291b`.  Verified on main
+  (`2bb0c2c`): the five modules together with
+  `test_the_enriques_plane_index_returns.sage` and
+  `test_the_enriques_plane_discriminant_image_bound.sage` give
+  `19 passed in 117.32s (0:01:57)`.
 * #326 (Sterk's non-split $P_2$) is untouched.
