@@ -9,7 +9,8 @@ The period of the affine rational parameter divides $|\det J|$, but this does
 not imply that an integral solution is represented by an integral parameter.
 The actual lift solves the integer symmetric system and allows the mixed
 block Q2 in the third equation. The Enriques examples test the period and
-integral lifts; the nonsplit example requires a nonzero mixed block.
+integral lifts; the nonsplit example requires a nonzero mixed block, and one
+explicit lift has an admissible parameter outside the old search range.
 """
 
 import pytest
@@ -200,3 +201,98 @@ def test_coupled_plane_and_quotient_actions_generate_the_actual_image() -> None:
     reduction = plane.isotropic_reduction()
     assert reduction.pointwise_levi_lift(levi(swap)) is None
     assert plane.levi_quotient_image_index(trivial_on_plane=True) == 2
+
+
+def test_admissible_parameter_outside_the_old_range_still_lifts() -> None:
+    r"""A plane action with an admissible parameter outside the old range lifts.
+
+    At the first plane $P_1$ of $U \oplus U(2) \oplus 2\langle -4 \rangle$ the
+    block data of Dutour Sikirić--Hulek, Theorem 4.9, printed pp. 33--34, is
+    $H = K = 0$, $J = \mathrm{diag}(1,2)$ and $A = -4\cdot 1_2$.  For the plane
+    action $Q_1 = \mathrm{diag}(-1,1)$ the leading blocks are
+    $P_1 = \mathrm{diag}(-1,1)$ and $P_3 = 0$, so the $P_2$ equation is
+    $(P_1 J P_2^t)^t + P_1 J P_2^t = 0$ with solutions
+    $P_2 = (sK)^t (P_1J)^{-t}$ over $K = \binom{0\ -1}{1\ \ 0}$.  Its linear
+    part has denominator $2$, so the integral parameters are the even $s$, a
+    single coset of the period $2$ (`plane_block_parameter_period`).
+
+    The old bound $2|\det J| + 2 = 6$ was larger than that period, so the range
+    $[-6,6]$ did contain the residue class $0 \bmod 2$; what the exact coset
+    search removes is the reliance on that inequality.  Taking the explicit
+    admissible parameter $s = 8 > 6$ outside the old range gives an integral
+    isometry of the ambient lattice carrying $P_1$ by $Q_1$.  `plane_block_lift`
+    returns a lift of the same action, at the parameter $0$ in that same coset,
+    so the existence of the lift does not depend on an unbounded search.
+    """
+    lattice = (
+        Lattices(ZZ)("U")
+        + Lattices(ZZ)([[0, 2], [2, 0]])
+        + Lattices(ZZ)([[-4, 0], [0, -4]])
+    )
+    vectors = tuple(lattice.module_generators())
+    plane = lattice.primitive_isotropic_subobject(vectors[0], vectors[2])
+    change, inverse, H, J, K, A = plane.plane_block_gram()
+    action = J.parent()([[-1, 0], [0, 1]])
+    determinant = abs(int(J.determinant()))
+    old_bound = 2 * determinant + 2
+    period = int(plane.plane_block_parameter_period(action))
+    assert period == determinant
+    parameter = old_bound + period
+    assert int(parameter) > int(old_bound)
+
+    first = J * action.transpose().inverse() * J.inverse()
+    third = (K - first * K) * A.inverse()
+    remainder = (
+        H - first * H * first.transpose()
+        - third * A * third.transpose()
+        - third * K.transpose() * first.transpose()
+        - first * K * third.transpose()
+    )
+    assert first == action
+    assert third.is_zero()
+    assert remainder.is_zero()
+    skew = J.parent()([[0, -int(parameter)], [int(parameter), 0]])
+    second = skew.transpose() * (first * J).transpose().inverse()
+    assert all(entry.denominator().is_one() for entry in second.list())
+    assert int(second[1, 0]) == int(parameter)
+
+    rank = change.nrows()
+    block = change.parent()([[0] * rank for _ in range(rank)])
+    block[0:2, 0:2] = first
+    block[0:2, 2:4] = second
+    block[2:4, 2:4] = action
+    for position in range(4, rank):
+        block[position, position] = 1
+    lifted = change.transpose() * block.transpose() * inverse.transpose()
+    assert all(entry.denominator().is_one() for entry in lifted.list())
+    labels = tuple(lattice.module_generating_set())
+    ring = lattice.base_ring()
+    images = {
+        label: lattice.linear_combination({
+            other: ring(int(lifted[row, column]))
+            for row, other in enumerate(labels)
+            if lifted[row, column]
+        })
+        for column, label in enumerate(labels)
+    }
+    explicit = lattice.Aut()(images)
+    assert explicit in lattice.O()
+    assert plane.stabilizes(explicit) is True
+    assert [plane.coordinates(explicit(vector)) for vector in plane.plane_basis()] == [
+        (-plane.coordinates(vector)[0], *plane.coordinates(vector)[1:])
+        for vector in plane.plane_basis()
+    ]
+
+    lift = plane.plane_block_lift(action)
+    assert lift in lattice.O()
+    assert plane.stabilizes(lift) is True
+    assert [plane.coordinates(lift(vector)) for vector in plane.plane_basis()] == [
+        (-plane.coordinates(vector)[0], *plane.coordinates(vector)[1:])
+        for vector in plane.plane_basis()
+    ]
+    returned = change.parent()([
+        [int(lattice.rational_coordinates(lift(label))[row, 0]) for label in labels]
+        for row in range(rank)
+    ])
+    returned_block = inverse * returned * change
+    assert int(returned_block[1, 0]) % period == int(parameter) % period
