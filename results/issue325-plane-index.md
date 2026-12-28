@@ -296,5 +296,11 @@ issue is met:
   (`2bb0c2c`): the five modules together with
   `test_the_enriques_plane_index_returns.sage` and
   `test_the_enriques_plane_discriminant_image_bound.sage` give
-  `19 passed in 117.32s (0:01:57)`.
+  `19 passed in 117.32s (0:01:57)`; re-verified on the main tip `1b93a21`,
+  `19 passed in 110.05s (0:01:50)`.
+* The acceptance and closure checklist of the issue is restored in full: the
+  diagnosis and repair of the `TypeError` and of the $2^8$ shortfall, the
+  supplied-generator call and its per-class index `527`, the `029J`
+  `Otilde+` row `24242` read by tag through `card_plane_orbit_row`, and the
+  seven-module gate above.
 * #326 (Sterk's non-split $P_2$) is untouched.
