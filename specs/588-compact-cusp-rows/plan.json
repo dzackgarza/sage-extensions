@@ -1,0 +1,58 @@
+{
+  "schema_version": "speckit.plan.v1",
+  "feature": "588-compact-cusp-rows",
+  "title": "Tasks: Compact exact arithmetic cusp rows",
+  "issue": "dzackgarza/sage-extensions#588",
+  "workflow": "owner-sdd",
+  "requirements": [],
+  "milestones": [
+    {
+      "id": "v1.0",
+      "title": "Tasks: Compact exact arithmetic cusp rows",
+      "deliverable": "Tasks: Compact exact arithmetic cusp rows",
+      "inspect": "see plan.md",
+      "acceptance_cmd": "just test",
+      "budget_hours": 2
+    }
+  ],
+  "units": [
+    {
+      "id": "U01",
+      "milestone_id": "v1.0",
+      "paths": [],
+      "budget_hours": 1,
+      "agent_class": "standard",
+      "task_ids": [
+        "T001"
+      ]
+    },
+    {
+      "id": "U02",
+      "milestone_id": "v1.0",
+      "paths": [],
+      "budget_hours": 1,
+      "agent_class": "standard",
+      "task_ids": [
+        "T002"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T001",
+      "description": "(FR-001\u2013003) Verify the existing compact span-based cusp path, representative construction, exact subgroup/orbit identity, primitive isotropy and release of previously materialized parents on decisive real specimens for both group paths, using the named existing focused owner tests and small-lattice command in plan.md. Repair a demonstrated defect at its actual owner with focused red/green assertions, preserving the existing mathematical operations. **Acceptance:** actual mathematical assertions and retention check, not another proposed cache.",
+      "prerequisites": [],
+      "requirements": [],
+      "acceptance": "see spec.md and plan.md",
+      "expected_evidence": "verification output"
+    },
+    {
+      "id": "T002",
+      "description": "(FR-001\u2013003) Establish the complete #588 acceptance with the exact full-incidence command and public kernel-row acceptance in plan.md and the original completeness argument for both Otilde(T_Co) and Otilde+(T_Co): 189720 public plane cusps in each, representative contract, exact unchanged incidence relations, actual full peak under 2.5 GiB and required 4 GiB runner result. Reuse unchanged accepted evidence and repair actual remaining failures at their owner before affected certification. **After:** T001.",
+      "prerequisites": [],
+      "requirements": [],
+      "acceptance": "see spec.md and plan.md",
+      "expected_evidence": "verification output"
+    }
+  ]
+}
