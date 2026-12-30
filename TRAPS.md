@@ -4469,6 +4469,12 @@ Two defects seen in the same code, not repaired in this unit:
    that lie in the radical are the ones satisfying both, and which of the 21 named
    transvections do is not recorded by the method.  Any caller that reads it as "the
    radical" gets a subgroup of the parabolic that is not the kernel.
+   **Repaired in #337**: `parabolic_transvection_generators()` returns the plane's
+   Eichler transvections, named for what they are, and `unipotent_radical_generators()`
+   returns only elements checked to fix `I` pointwise and to act trivially on
+   `I^\perp/I` (14 of the 21 transvections at `P_2`, together with the block
+   generators); `tests/lattices/test_the_unipotent_radical_of_a_plane.sage` checks
+   both properties at `P_2` for every returned element.
 2. `plane_block_lift` searches the free parameter of the `P_2` equation over
    `range(-bound, bound + 1)` with `bound = 2|det J| + 2` (10 at `P_2`) instead of over a
    complete residue system of the denominators of the linear part.  **Confirmed and
