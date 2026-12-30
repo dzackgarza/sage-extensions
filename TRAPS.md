@@ -4471,14 +4471,15 @@ Two defects seen in the same code, not repaired in this unit:
    radical" gets a subgroup of the parabolic that is not the kernel.
 2. `plane_block_lift` searches the free parameter of the `P_2` equation over
    `range(-bound, bound + 1)` with `bound = 2|det J| + 2` (10 at `P_2`) instead of over a
-   complete residue system of the denominators of the linear part.  **Retracted in #336,
-   which measured and then proved the range sufficient**: the linear part is
-   `K (P_1 J)^{-t} = K J^{-t} Q_1` with `Q_1` the integral plane action, so its
-   denominators divide `det J`, its period divides `|det J|`, and `2|det J| + 2` integers
-   on each side is a complete residue system.  Over every integral action with entries in
-   `[-4,4]` at both planes of `T_En` (124 and 360 with `P_1`, `P_3` integral) no admissible
-   parameter falls outside, and none needs a non-integral one.  #336 removes the unstated
-   inequality by computing the period (`plane_block_parameter_period`); the magic constant
-   was redundant, not wrong.  What remains open in `levi_lift_generators` is a different
-   thing: it searches a fixed list of candidate plane actions, so an action outside that
-   list is not tried at all.
+   complete residue system of the denominators of the linear part.  **Confirmed and
+   repaired in #336**: an earlier reading claimed that the linear part
+   `K (P_1 J)^{-t} = K J^{-t} Q_1` has period dividing `|det J|` and that the range was
+   therefore sufficient, but the integral mixed-block system admits solutions outside it.
+   At the first plane of `U + U(2) + 2<-4>` (`J = diag(1,2)`, `det J = 2`), the plane action
+   `Q_1 = diag(-1,1)` carries the explicit admissible parameter `s = 8 > 2|det J| + 2 = 6`,
+   so the old bounded search could report `None` for a lift that exists.
+   Commit `3ee2b6d2` replaced the bounded search in `_plane_block_lift_for` with an exact
+   Smith-normal-form solve of the full integral mixed-block system and finite residue orbits
+   modulo `d` or `2*d` (dividing `2|det J|`); `levi_lift_generators` now raises
+   `ArithmeticError` instead of silently dropping a candidate.  Commit `1b93a21` adds the
+   regression `tests/lattices/test_the_plane_block_lift_coset.sage::test_admissible_parameter_outside_the_old_range_still_lifts`.
