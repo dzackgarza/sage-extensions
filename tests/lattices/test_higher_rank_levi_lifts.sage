@@ -6,6 +6,7 @@ of the last U + <2> is an integral ambient lift. The quotient transvection
 """
 
 from sage_extensions.all import *
+import pytest
 
 
 def test_null_plane_levi_section_lifts_a_quotient_transvection():
@@ -76,6 +77,8 @@ def test_glued_null_plane_quotient_exchange_has_no_levi_lift():
     swapped = general_linear(dict(zip(labels, (y, x, w), strict=True)))
     permutation = swapped * ~chart
     exchange = reduction.O()({label: permutation(reduction.module_generator(label)) for label in labels})
+    with pytest.raises(LeviQuotientLiftAbsent):
+        isotropic.levi_quotient_lift(exchange)
     image_locus = reduction.levi_action().selected_section().domain()
     assert exchange not in image_locus
 
@@ -126,7 +129,8 @@ def test_null_plane_levi_image_is_proper_in_a_split_binary_quotient():
     glued = Lattices(ZZ)([[0, 2, 0, 0], [2, 0, 1, 0], [0, 1, 0, 2], [0, 0, 2, 0]])
     ambient = glued + Lattices(ZZ)("U")
     e, f, x, y, u, v = tuple(ambient.module_generators())
-    reduction = ambient.primitive_isotropic_subobject(e, u).isotropic_reduction()
+    plane = ambient.primitive_isotropic_subobject(e, u)
+    reduction = plane.isotropic_reduction()
     perpendicular = reduction.orthogonal_complement().inclusion()
     projection = reduction.projection()
     first, second = (projection(perpendicular.lift(point)) for point in (x, y))
@@ -137,6 +141,8 @@ def test_null_plane_levi_image_is_proper_in_a_split_binary_quotient():
     permutation = swapped * ~chart
     exchange = reduction.O()({label: permutation(reduction.module_generator(label)) for label in labels})
     minus = reduction.O()({label: -reduction.module_generator(label) for label in labels})
+    with pytest.raises(LeviQuotientLiftAbsent):
+        plane.levi_quotient_lift(exchange)
     image = reduction.levi_image()
     assert minus in image
     assert exchange not in image
@@ -153,7 +159,8 @@ def test_odd_glued_exchange_has_no_lift_over_an_infinite_quotient():
     glued = Lattices(ZZ)([[0, 2, 0, 0], [2, 0, 1, 0], [0, 1, 0, 2], [0, 0, 2, 0]])
     ambient = glued + Lattices(ZZ)("U") + Lattices(ZZ)("U")
     e, f, x, y, u, v, p, q = tuple(ambient.module_generators())
-    reduction = ambient.primitive_isotropic_subobject(e, u).isotropic_reduction()
+    plane = ambient.primitive_isotropic_subobject(e, u)
+    reduction = plane.isotropic_reduction()
     perpendicular = reduction.orthogonal_complement().inclusion()
     projection = reduction.projection()
     images = tuple(projection(perpendicular.lift(point)) for point in (x, y, p, q))
@@ -164,6 +171,8 @@ def test_odd_glued_exchange_has_no_lift_over_an_infinite_quotient():
     permutation = swapped * ~chart
     exchange = reduction.O()({label: permutation(reduction.module_generator(label)) for label in labels})
     minus = reduction.O()({label: -reduction.module_generator(label) for label in labels})
+    with pytest.raises(LeviQuotientLiftAbsent):
+        plane.levi_quotient_lift(exchange)
     image = reduction.levi_image()
     assert minus in image
     assert exchange not in image

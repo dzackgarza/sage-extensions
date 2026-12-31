@@ -42,7 +42,7 @@ def _coble_plane():
     r"""The plane of `T_{Co}` that #360 measured: `P = <ep + fp - sum a_i, 2h - (...)>`."""
     lattice = NamedLattices.Tco
     named = {
-        str(label): lattice.module_generator(label)
+        label: lattice.module_generator(label)
         for label in lattice.module_generating_set()
     }
     first = named["ep"] + named["fp"] - sum(
@@ -78,7 +78,6 @@ def _check_the_setwise_action(plane):
     assert any(
         generator(vector) != vector for generator in kernel for vector in basis
     ), "the kernel of the class action is the pointwise radical, and no plane action lifts"
-    return len(kernel), len(radical)
 
 
 def test_the_setwise_action_returns_at_the_split_tenriques_plane() -> None:
@@ -110,5 +109,5 @@ def test_the_tenriques_plane_row_is_the_card_row() -> None:
     plane row; the count is the public call's, and the value compared with it is
     the card's.
     """
-    rows = tuple(NamedLattices.TEn.Aut().isotropic_orbit_representatives(2))
-    assert cardinal(len(rows)) == card_plane_orbit_row("029J", "O")
+    rows = NamedLattices.TEn.Aut().isotropic_orbit_representatives(2)
+    assert rows.cardinality() == card_plane_orbit_row("029J", "O")
