@@ -574,3 +574,13 @@ membership checks 5.8%, ring element construction 4.0%, `class_of`'s class arith
   over `QQ`. `lifts_integrally` as a separate closure no longer exists on current main;
   its coordinate successor `_integral_lift` carries the GHS `arXiv:0810.1614` §3.1
   equation (4) citation.
+
+## 6. Landing re-verification
+
+Re-verified on this landing commit before pushing to `main`:
+- `NamedLattices.Tco.Aut().isotropic_orbit_representatives(1)` returns one rank-1
+  primitive isotropic line (`q = 0`), with zero lift-locus builds, in well under the
+  66 s target on 4 logical CPUs.
+- `tests/lattices/test_the_coble_lattice_line_orbit_call_returns.sage` and
+  `tests/lattices/test_the_ambient_line_orbit_of_a_scaled_odd_rank_unimodular_lattice.sage`
+  pass (`pytest -q -p qc_sage_session`).
