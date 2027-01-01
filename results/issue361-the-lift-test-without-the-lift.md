@@ -259,8 +259,9 @@ on the same commit or the same load, despite the issue body's phrasing "at c32f8
     `isotropic_lifts.py`. So `1017.69 s` ran `9fa28c1f51`'s listed-union locus code on a
     VM carrying four other container jobs.
   - (The docstring of `tests/lattices/test_the_coble_lattice_line_orbit_call_returns.sage`
-    loosely calls 1017.69 s "a less loaded machine"; `4b0a59c19`'s own commit message and
-    #292's closing comment are the primary record and state four other container jobs.)
+    originally called 1017.69 s "a less loaded machine"; `4b0a59c19`'s own commit message and
+    #292's closing comment are the primary record and state four other container jobs. The
+    test docstring now records four other container jobs and cites this file.)
 - **770.73 s**: measured at **`c32f8c1374`** with port **`991b88b0`** as the row inside
   its committed test during the #286 gate run of four test files (`8 passed in
   783.30 s`, row itself `770.73 s`), on a 4-CPU machine with three foreign heavy jobs
@@ -561,10 +562,18 @@ membership checks 5.8%, ring element construction 4.0%, `class_of`'s class arith
 
 - The public row's returned orbit count and representative type are unchanged on
   current main: one orbit, whose representative is a primitive isotropic line
-  (`q = 0`, `is_primitive()`, rank one), pinned by
-  `tests/lattices/test_the_coble_lattice_line_orbit_call_returns.sage`. (As recorded in
-  `4b0a59c19`, no literature card fixes this count; the test asserts the primitive
-  isotropic line properties and returns, while our runs all observed count 1.)
+  (`q = 0`, `is_primitive()`, rank one). Both
+  `tests/lattices/test_the_coble_lattice_line_orbit_call_returns.sage` (on the
+  catalogue specimen `NamedLattices.Tco` and on the category-constructed formula)
+  and `tests/lattices/test_the_ambient_line_orbit_of_a_scaled_odd_rank_unimodular_lattice.sage`
+  assert `cardinality() == cardinal(1)` and the primitive isotropic line properties.
+  The count 1 is fixed by theorem, not by a literature card: Peters--Sterk,
+  *Symmetric and Quadratic Forms*, Theorem 2.3.1 gives one orbit of primitive
+  isotropic vectors on the unimodular form divided by content `d = 2` (odd rank 11,
+  `abs(det) = 2048 = 2^11`, signature `(2, 9)`), and scaling the form by `d` does
+  not change `O(L)` (`isotropic_orbits._isotropic_orbit_representatives`, commit
+  `36c1d779b`). The 2 classes on lattice-database card `6JRR` count
+  `O(A_{T_Co}, q)`-orbits on the discriminant form, not `O(T_Co)`-orbits on lines.
 - Two distinct mechanisms make current main fast, and they are never conflated in the
   numbers above: the public row on current main uses `36c1d779b`'s proved transitivity
   route (0 lift loci built, ~0.1 s here), while the general lift-locus route underneath
