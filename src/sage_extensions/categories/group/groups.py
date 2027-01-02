@@ -71,6 +71,8 @@ from sage_extensions.categories.abstract_categories.mor_categories import (
     CategoricalMor,
     CategoryPacketMethods,
     EndCategoryConstruction,
+    EpiCategoryConstruction,
+    MonoCategoryConstruction,
     MorCategoryConstruction,
     MorCategories,
     IsoCategoryConstruction,
@@ -5531,6 +5533,34 @@ class GeneralGroupMor(_GroupMorRealizationMixin, CategoricalMor):
                 )
 
 
+class GroupMonoCategoryConstruction(MonoCategoryConstruction):
+    r"""The declared monomorphisms of owned groups.
+
+    In \(\mathbf{Grp}\) the monomorphisms are exactly the injective group
+    homomorphisms, so this family decides monicity on the represented arrow.
+    """
+
+    def accepts(self, arrow):
+        if arrow.domain() not in OwnedGroups() or arrow.codomain() not in OwnedGroups():
+            return False
+        maps = OwnedGroups().Mor(arrow.domain(), arrow.codomain())
+        return arrow in maps and maps(arrow).is_injective() is True
+
+
+class GroupEpiCategoryConstruction(EpiCategoryConstruction):
+    r"""The declared epimorphisms of owned groups.
+
+    In \(\mathbf{Grp}\) the epimorphisms are exactly the surjective group
+    homomorphisms.
+    """
+
+    def accepts(self, arrow):
+        if arrow.domain() not in OwnedGroups() or arrow.codomain() not in OwnedGroups():
+            return False
+        maps = OwnedGroups().Mor(arrow.domain(), arrow.codomain())
+        return arrow in maps and maps(arrow).is_surjective() is True
+
+
 class GroupMorCategoryConstruction(MorCategoryConstruction):
     r"""The represented Mor categories of owned groups."""
 
@@ -5754,6 +5784,8 @@ class OwnedGroups(CategoryPacketMethods, OwnedCategory):
     _MorCategory = GroupMorCategoryConstruction
     _EndCategory = GroupEndCategoryConstruction
     _IsoCategory = GroupIsoCategoryConstruction
+    _MonoCategory = GroupMonoCategoryConstruction
+    _EpiCategory = GroupEpiCategoryConstruction
 
     @classmethod
     def _repr_object_names(cls):

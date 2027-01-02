@@ -1765,16 +1765,12 @@ class SubobjectCategory(OwnedCategoryBase):
 
     def admits_arrow(self, arrow: Morphism) -> bool:
         base = self.base_category()
-        if not (
+        return (
             arrow.domain() in base
             and arrow.codomain() is self.base_object()
             and _category_accepts_morphism(base, arrow.domain(), arrow.codomain(), arrow)
-        ):
-            return False
-        if base.MonomorphismArrowCategory().admits_arrow(arrow):
-            return True
-        is_injective = getattr(arrow, "is_injective", None)
-        return callable(is_injective) and is_injective() is True
+            and base.MonomorphismArrowCategory().admits_arrow(arrow)
+        )
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -1790,9 +1786,8 @@ class SubobjectCategory(OwnedCategoryBase):
         slice_category = self.slice_category()
         if candidate in slice_category:
             return self.admits_arrow(slice_category.arrow(candidate))
-        inclusion = getattr(candidate, "inclusion", None)
-        if candidate in self.base_category() and callable(inclusion):
-            return self.admits_arrow(inclusion())
+        if candidate in self.base_category():
+            return self.admits_arrow(candidate.inclusion())
         return False
 
     def object(self, arrow: Morphism, *, categories=(), construction_data=None, _engine=None):
