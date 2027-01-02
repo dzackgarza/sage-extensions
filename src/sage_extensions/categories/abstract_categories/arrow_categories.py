@@ -1773,7 +1773,8 @@ class SubobjectCategory(OwnedCategoryBase):
             return False
         if base.MonomorphismArrowCategory().admits_arrow(arrow):
             return True
-        return arrow.is_injective() is True
+        is_injective = getattr(arrow, "is_injective", None)
+        return callable(is_injective) and is_injective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -1786,28 +1787,29 @@ class SubobjectCategory(OwnedCategoryBase):
                 return self.admits_arrow(candidate)
             case _:
                 pass
-        if candidate in self.base_category() and callable(getattr(type(candidate), "inclusion", None)):
-            return self.admits_arrow(candidate.inclusion())
-        # A represented arrow may be retained as an object without exposing
-        # an inclusion() method; recover the arrow when it is a slice object.
-        slice_category = SliceCategory(self.base_category(), self.base_object())
+        slice_category = self.slice_category()
         if candidate in slice_category:
-            try:
-                arrow = slice_category.arrow(candidate)
-            except Exception:
-                return False
-            return self.admits_arrow(arrow)
+            return self.admits_arrow(slice_category.arrow(candidate))
+        inclusion = getattr(candidate, "inclusion", None)
+        if candidate in self.base_category() and callable(inclusion):
+            return self.admits_arrow(inclusion())
         return False
 
     def object(self, arrow: Morphism, *, categories=(), construction_data=None, _engine=None):
+        r"""The subobject on a monomorphism ``arrow: A -> X`` of the base category.
+
+        Construct through the slice ``C/X`` so the retained defining datum is
+        the actual arrow, exposed as the slice arrow of the result.
+        """
         if not self.admits_arrow(arrow):
             raise TypeError(
                 f"{arrow} is not an object of {self}: it is not a monomorphism of the base category ending at the base object"
             )
-        return arrow.domain()._with_structure(
-            (self, *tuple(categories)),
-            dict(construction_data or {}),
-            engine=_engine,
+        return self.slice_category().object(
+            arrow,
+            categories=(self, *tuple(categories)),
+            construction_data=construction_data,
+            _engine=_engine,
         )
 
     __call__ = object
@@ -2131,10 +2133,10 @@ class SuperobjectCategory(CosliceCategory):
     def admits_arrow(self, arrow: Morphism) -> bool:
         if not super().admits_arrow(arrow):
             return False
-        base = self.base_category()
-        if base.MonomorphismArrowCategory().admits_arrow(arrow):
+        if self.base_category().MonomorphismArrowCategory().admits_arrow(arrow):
             return True
-        return arrow.is_injective() is True
+        is_injective = getattr(arrow, "is_injective", None)
+        return callable(is_injective) and is_injective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2142,32 +2144,18 @@ class SuperobjectCategory(CosliceCategory):
                 return True
             case _:
                 pass
-        if candidate not in self.base_category():
-            return False
-        inclusion = None
         match candidate:
             case Morphism():
-                inclusion = candidate
+                return self.admits_arrow(candidate)
             case _:
-                if not callable(getattr(type(candidate), "inclusion", None)):
-                    return False
-                inclusion = candidate.inclusion()
-        if inclusion.domain() is not self.base_object():
-            return False
-        return self.base_category().MonomorphismArrowCategory().admits_arrow(inclusion)
-
-    def object(self, arrow: Morphism, *, categories=(), construction_data=None, _engine=None):
-        if not self.admits_arrow(arrow):
-            raise TypeError(
-                f"{arrow} is not an object of {self}: it is not a monomorphism of the base category starting at the base object"
-            )
-        return arrow.codomain()._with_structure(
-            (self, *tuple(categories)),
-            dict(construction_data or {}),
-            engine=_engine,
-        )
-
-    __call__ = object
+                pass
+        coslice_category = CosliceCategory(self.base_category(), self.base_object())
+        if candidate in coslice_category:
+            return self.admits_arrow(coslice_category.arrow(candidate))
+        inclusion = getattr(candidate, "inclusion", None)
+        if candidate in self.base_category() and callable(inclusion):
+            return self.admits_arrow(inclusion())
+        return False
 
     def _repr_(self) -> str:
         return f"Superobjects of {self.base_object()}"
@@ -2182,10 +2170,10 @@ class CoveringObjectCategory(SliceCategory):
     def admits_arrow(self, arrow: Morphism) -> bool:
         if not super().admits_arrow(arrow):
             return False
-        base = self.base_category()
-        if base.EpimorphismArrowCategory().admits_arrow(arrow):
+        if self.base_category().EpimorphismArrowCategory().admits_arrow(arrow):
             return True
-        return arrow.is_surjective() is True
+        is_surjective = getattr(arrow, "is_surjective", None)
+        return callable(is_surjective) and is_surjective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2193,32 +2181,18 @@ class CoveringObjectCategory(SliceCategory):
                 return True
             case _:
                 pass
-        if candidate not in self.base_category():
-            return False
-        projection = None
         match candidate:
             case Morphism():
-                projection = candidate
+                return self.admits_arrow(candidate)
             case _:
-                if not callable(getattr(type(candidate), "projection", None)):
-                    return False
-                projection = candidate.projection()
-        if projection.codomain() is not self.base_object():
-            return False
-        return self.base_category().EpimorphismArrowCategory().admits_arrow(projection)
-
-    def object(self, arrow: Morphism, *, categories=(), construction_data=None, _engine=None):
-        if not self.admits_arrow(arrow):
-            raise TypeError(
-                f"{arrow} is not an object of {self}: it is not an epimorphism of the base category ending at the base object"
-            )
-        return arrow.domain()._with_structure(
-            (self, *tuple(categories)),
-            dict(construction_data or {}),
-            engine=_engine,
-        )
-
-    __call__ = object
+                pass
+        slice_category = SliceCategory(self.base_category(), self.base_object())
+        if candidate in slice_category:
+            return self.admits_arrow(slice_category.arrow(candidate))
+        projection = getattr(candidate, "projection", None)
+        if candidate in self.base_category() and callable(projection):
+            return self.admits_arrow(projection())
+        return False
 
     def _repr_(self) -> str:
         return f"Covering objects of {self.base_object()}"
@@ -2233,10 +2207,10 @@ class CoveredObjectCategory(CosliceCategory):
     def admits_arrow(self, arrow: Morphism) -> bool:
         if not super().admits_arrow(arrow):
             return False
-        base = self.base_category()
-        if base.EpimorphismArrowCategory().admits_arrow(arrow):
+        if self.base_category().EpimorphismArrowCategory().admits_arrow(arrow):
             return True
-        return arrow.is_surjective() is True
+        is_surjective = getattr(arrow, "is_surjective", None)
+        return callable(is_surjective) and is_surjective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2244,32 +2218,18 @@ class CoveredObjectCategory(CosliceCategory):
                 return True
             case _:
                 pass
-        if candidate not in self.base_category():
-            return False
-        projection = None
         match candidate:
             case Morphism():
-                projection = candidate
+                return self.admits_arrow(candidate)
             case _:
-                if not callable(getattr(type(candidate), "projection", None)):
-                    return False
-                projection = candidate.projection()
-        if projection.domain() is not self.base_object():
-            return False
-        return self.base_category().EpimorphismArrowCategory().admits_arrow(projection)
-
-    def object(self, arrow: Morphism, *, categories=(), construction_data=None, _engine=None):
-        if not self.admits_arrow(arrow):
-            raise TypeError(
-                f"{arrow} is not an object of {self}: it is not an epimorphism of the base category starting at the base object"
-            )
-        return arrow.codomain()._with_structure(
-            (self, *tuple(categories)),
-            dict(construction_data or {}),
-            engine=_engine,
-        )
-
-    __call__ = object
+                pass
+        coslice_category = CosliceCategory(self.base_category(), self.base_object())
+        if candidate in coslice_category:
+            return self.admits_arrow(coslice_category.arrow(candidate))
+        projection = getattr(candidate, "projection", None)
+        if candidate in self.base_category() and callable(projection):
+            return self.admits_arrow(projection())
+        return False
 
     def _repr_(self) -> str:
         return f"Covered objects of {self.base_object()}"
@@ -2315,6 +2275,17 @@ class CokernelCategory(CoveredObjectCategory):
 
     def super_categories(self):
         return [CoveredObjectCategory(self.base_category(), self._cokernel_morphism.codomain())]
+
+    def __contains__(self, candidate: Any) -> bool:
+        match super().__contains__(candidate):
+            case True:
+                return True
+            case _:
+                pass
+        # The cokernel owner is the morphism that computes the quotient and its
+        # projection; the canonical cokernel object carries no projection field,
+        # so recognize it directly by its defining construction.
+        return candidate is self._cokernel_morphism.cokernel()
 
 
 class FixedWideMorCategory(FixedRestrictedMorCategory):
