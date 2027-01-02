@@ -1773,10 +1773,7 @@ class SubobjectCategory(OwnedCategoryBase):
             return False
         if base.MonomorphismArrowCategory().admits_arrow(arrow):
             return True
-        is_injective = getattr(arrow, "is_injective", None)
-        if callable(is_injective):
-            return is_injective() is True
-        return False
+        return arrow.is_injective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -1784,17 +1781,23 @@ class SubobjectCategory(OwnedCategoryBase):
                 return True
             case _:
                 pass
-        if candidate not in self.base_category():
-            return False
-        inclusion = None
         match candidate:
             case Morphism():
-                inclusion = candidate
+                return self.admits_arrow(candidate)
             case _:
-                if not callable(getattr(type(candidate), "inclusion", None)):
-                    return False
-                inclusion = candidate.inclusion()
-        return self.admits_arrow(inclusion)
+                pass
+        if candidate in self.base_category() and callable(getattr(type(candidate), "inclusion", None)):
+            return self.admits_arrow(candidate.inclusion())
+        # A represented arrow may be retained as an object without exposing
+        # an inclusion() method; recover the arrow when it is a slice object.
+        slice_category = SliceCategory(self.base_category(), self.base_object())
+        if candidate in slice_category:
+            try:
+                arrow = slice_category.arrow(candidate)
+            except Exception:
+                return False
+            return self.admits_arrow(arrow)
+        return False
 
     def object(self, arrow: Morphism, *, categories=(), construction_data=None, _engine=None):
         if not self.admits_arrow(arrow):
@@ -2131,10 +2134,7 @@ class SuperobjectCategory(CosliceCategory):
         base = self.base_category()
         if base.MonomorphismArrowCategory().admits_arrow(arrow):
             return True
-        is_injective = getattr(arrow, "is_injective", None)
-        if callable(is_injective):
-            return is_injective() is True
-        return False
+        return arrow.is_injective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2185,10 +2185,7 @@ class CoveringObjectCategory(SliceCategory):
         base = self.base_category()
         if base.EpimorphismArrowCategory().admits_arrow(arrow):
             return True
-        is_surjective = getattr(arrow, "is_surjective", None)
-        if callable(is_surjective):
-            return is_surjective() is True
-        return False
+        return arrow.is_surjective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2239,10 +2236,7 @@ class CoveredObjectCategory(CosliceCategory):
         base = self.base_category()
         if base.EpimorphismArrowCategory().admits_arrow(arrow):
             return True
-        is_surjective = getattr(arrow, "is_surjective", None)
-        if callable(is_surjective):
-            return is_surjective() is True
-        return False
+        return arrow.is_surjective() is True
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
