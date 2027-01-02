@@ -2126,12 +2126,7 @@ class SuperobjectCategory(CosliceCategory):
         return [CosliceCategory(self.base_category(), self.base_object())]
 
     def admits_arrow(self, arrow: Morphism) -> bool:
-        if not super().admits_arrow(arrow):
-            return False
-        if self.base_category().MonomorphismArrowCategory().admits_arrow(arrow):
-            return True
-        is_injective = getattr(arrow, "is_injective", None)
-        return callable(is_injective) and is_injective() is True
+        return super().admits_arrow(arrow) and self.base_category().MonomorphismArrowCategory().admits_arrow(arrow)
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2163,12 +2158,7 @@ class CoveringObjectCategory(SliceCategory):
         return [SliceCategory(self.base_category(), self.base_object())]
 
     def admits_arrow(self, arrow: Morphism) -> bool:
-        if not super().admits_arrow(arrow):
-            return False
-        if self.base_category().EpimorphismArrowCategory().admits_arrow(arrow):
-            return True
-        is_surjective = getattr(arrow, "is_surjective", None)
-        return callable(is_surjective) and is_surjective() is True
+        return super().admits_arrow(arrow) and self.base_category().EpimorphismArrowCategory().admits_arrow(arrow)
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
@@ -2200,12 +2190,7 @@ class CoveredObjectCategory(CosliceCategory):
         return [CosliceCategory(self.base_category(), self.base_object())]
 
     def admits_arrow(self, arrow: Morphism) -> bool:
-        if not super().admits_arrow(arrow):
-            return False
-        if self.base_category().EpimorphismArrowCategory().admits_arrow(arrow):
-            return True
-        is_surjective = getattr(arrow, "is_surjective", None)
-        return callable(is_surjective) and is_surjective() is True
+        return super().admits_arrow(arrow) and self.base_category().EpimorphismArrowCategory().admits_arrow(arrow)
 
     def __contains__(self, candidate: Any) -> bool:
         match super().__contains__(candidate):
